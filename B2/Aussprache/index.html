@@ -5,122 +5,151 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#09111f">
 <title>Aussprache AI — Luyện phát âm tiếng Đức</title>
+
 <style>
-:root{--bg:#09111f;--panel:#111e32;--panel2:#172741;--line:#ffffff19;--text:#f2f6ff;--muted:#9aabc5;--cyan:#6de4dc;--blue:#91aaff;--violet:#c5a1ff;--good:#8de0b0}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 8% 0%,#1a3656 0,transparent 36%),radial-gradient(ellipse at 92% 12%,#29244b 0,transparent 30%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
-button,select{font:inherit}button{cursor:pointer}.wrap{width:min(1120px,calc(100% - 34px));margin:auto}
-header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.brand{display:flex;align-items:center;gap:11px;font-weight:850;font-size:17px}.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,var(--cyan),var(--blue));display:grid;place-items:center;color:#071426;font-size:20px}.brand small{display:block;color:var(--muted);font-size:10px;font-weight:500;margin-top:2px}
-.header-right{font-size:12px;color:var(--muted)}
-.hero{text-align:center;padding:54px 0 28px}.eyebrow{display:inline-block;padding:7px 12px;border-radius:99px;border:1px solid #6de4dc55;background:#6de4dc12;color:var(--cyan);font-size:10px;font-weight:900;letter-spacing:1.2px}
-h1{font-size:clamp(34px,5vw,54px);line-height:1.05;letter-spacing:-1.8px;margin:17px 0 12px}.grad{background:linear-gradient(90deg,var(--cyan),var(--blue),var(--violet));color:transparent;background-clip:text}.hero p{max-width:650px;margin:auto;color:var(--muted);line-height:1.7;font-size:14px}
-.workspace{display:grid;grid-template-columns:300px 1fr;gap:17px;align-items:start;margin:24px 0 60px}
-.panel{background:linear-gradient(155deg,#152640,#101a2d);border:1px solid var(--line);border-radius:19px;padding:20px;box-shadow:0 20px 50px #0002}
-.panel h2{font-size:16px;margin:0 0 7px}.hint{color:var(--muted);font-size:11px;line-height:1.6;margin:0 0 17px}
-.levels{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 16px}
-.level{border:1px solid var(--line);border-radius:10px;background:#ffffff08;color:#b8c6de;padding:10px 2px;font-size:12px;font-weight:850}
-.level.active{background:linear-gradient(140deg,#6de4dc,#91aaff);color:#071426;border-color:transparent;box-shadow:0 7px 20px #6de4dc25}
-.level-desc{border:1px solid var(--line);border-radius:12px;padding:12px;background:#ffffff06;margin-bottom:17px}
-.level-desc strong{font-size:13px}.level-desc p{font-size:11px;color:var(--muted);line-height:1.5;margin:5px 0 0}
-.field-label{font-size:11px;color:#c4d0e4;font-weight:750;display:block;margin:15px 0 7px}
-select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0b1628;color:var(--text);outline:none}
-.checkrow{display:flex;align-items:flex-start;gap:9px;color:var(--muted);font-size:11px;line-height:1.5;margin-top:14px}.checkrow input{accent-color:#6de4dc;margin-top:2px}
-.primary,.secondary{border:0;border-radius:11px;padding:12px 15px;font-size:12px;font-weight:850}
-.primary{background:linear-gradient(100deg,var(--cyan),var(--blue));color:#081426}.secondary{background:#ffffff0b;border:1px solid var(--line);color:#e9f0ff}
-.full{width:100%;margin-top:17px}
-.mainpanel{padding:22px}.topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.pill{font-size:10px;font-weight:850;color:var(--cyan);background:#6de4dc13;border:1px solid #6de4dc35;padding:7px 10px;border-radius:99px}
-.exercise-title{font-size:21px;font-weight:850;letter-spacing:-.5px;margin:0 0 5px}.exercise-sub{font-size:12px;color:var(--muted);margin:0 0 18px}
-.word-card{background:linear-gradient(135deg,#1b3150,#17233e);border:1px solid #91aaff30;border-radius:17px;padding:24px;text-align:center;margin-bottom:15px}
-.word{font-size:clamp(31px,5vw,46px);font-weight:850;letter-spacing:-1px}.translation{font-size:12px;color:#b7c6df;margin-top:5px}.ipa{font-size:13px;color:var(--cyan);margin-top:12px;font-family:ui-monospace,monospace}
-.audio-row{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:17px}
-.action{padding:10px 13px;border-radius:10px;border:1px solid var(--line);background:#ffffff0b;color:#eaf1ff;font-size:11px;font-weight:750}.action:hover{background:#ffffff15}
-.recorder{border:1px solid var(--line);border-radius:15px;padding:17px;margin:15px 0;background:#ffffff05}
-.recorder-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.recorder-head strong{font-size:13px}.record-state{font-size:10px;color:var(--muted)}
-.mic{width:62px;height:62px;border-radius:50%;border:1px solid #6de4dc66;background:#6de4dc12;color:var(--cyan);display:grid;place-items:center;font-size:25px;margin:16px auto 10px;transition:.2s}.mic.recording{background:#ff647b25;border-color:#ff647b;color:#ff8394;box-shadow:0 0 0 9px #ff647b13}
-.timer{text-align:center;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}.rec-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:13px}
-.feedback{border:1px solid #6de4dc33;background:#6de4dc0b;border-radius:14px;padding:15px;margin-top:15px;display:none}.feedback.show{display:block}.feedback h3{font-size:13px;margin:0 0 7px}.feedback p{font-size:11px;color:#c2d1e6;line-height:1.65;margin:0}.submit-row{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:13px}.submit-btn{background:linear-gradient(100deg,#6de4dc,#91aaff);color:#081426;border:0;border-radius:10px;padding:12px 17px;font-size:12px;font-weight:900}.submit-btn:disabled{opacity:.45;cursor:not-allowed}.assessment{display:none;margin-top:16px;border:1px solid #91aaff45;background:#91aaff0c;border-radius:15px;padding:16px}.assessment.show{display:block}.assessment-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.assessment h3{font-size:14px;margin:0}.score{font-size:27px;font-weight:900;color:var(--cyan)}.assessment p,.assessment li{font-size:11px;color:#c5d2e7;line-height:1.6}.assessment ul{padding-left:18px}.assessment .disclaimer{font-size:10px;color:#91a0ba;border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}.step{border:1px solid var(--line);border-radius:12px;padding:12px}.step b{font-size:11px;display:block;margin-bottom:5px}.step span{font-size:10px;color:var(--muted);line-height:1.5}
-footer{padding:0 0 28px;color:#7485a3;font-size:10px;line-height:1.6;text-align:center}
-@media(max-width:800px){.workspace{grid-template-columns:1fr}.levels{max-width:430px}.hero{padding-top:40px}}
-@media(max-width:480px){.wrap{width:calc(100% - 22px)}header{height:66px}.header-right{display:none}.panel{padding:16px}.mainpanel{padding:15px}.steps{grid-template-columns:1fr}.word-card{padding:19px 12px}}
+:root{--bg:#f5f8fc;--panel:#fff;--line:#dce5f0;--text:#17233d;--muted:#62718a;--blue:#3478f6;--violet:#8058e8;--cyan:#55a5f8;--good:#239c50}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#f8fbff,#eef5ff 55%,#fbfcff);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}
+button,select{font:inherit}button{cursor:pointer}.wrap{width:min(1240px,calc(100% - 36px));margin:auto}
+.new-header{height:70px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e4eaf3}
+.brand{display:flex;align-items:center;gap:13px;font-weight:850;font-size:22px;letter-spacing:-.5px}.logo{width:44px;height:38px;border-radius:13px;background:linear-gradient(135deg,#438bf9,#6b8df6);display:grid;place-items:center;color:white;font-size:26px}.brand small{display:block;color:#8290a6;font-size:10px;font-weight:600;margin-top:2px;letter-spacing:.4px}.grad{color:#536fe7}.header-right{font-size:12px;color:#71809a}
+.settings-strip{display:flex;align-items:end;gap:16px;flex-wrap:wrap;padding:13px 15px;margin:14px 0;background:#fff;border:1px solid #e1e8f2;border-radius:15px;box-shadow:0 4px 16px #243c6010}
+.setting-group label{display:block;font-size:10px;font-weight:800;color:#687994;margin-bottom:5px}.setting-group select{min-width:165px}
+select{padding:9px 11px;border-radius:9px;border:1px solid #dbe4f0;background:#fff;color:#24314b;outline:none;font-size:12px}
+.levels{display:flex;gap:5px}.level{border:1px solid #dce5f1;border-radius:8px;background:#fff;color:#53627b;padding:8px 11px;font-size:11px;font-weight:850}.level.active{background:#e9f1ff;color:#2868db;border-color:#9fc2ff}
+.checkrow{display:flex;align-items:center;gap:7px;color:#5e6d85;font-size:11px;white-space:nowrap}.checkrow input{accent-color:#3478f6}
+.primary,.secondary{border:0;border-radius:9px;padding:10px 13px;font-size:11px;font-weight:850}.primary{background:#3478f6;color:#fff}.secondary{background:#eef3fb;border:1px solid #dce5f0;color:#34435e}
+.level-desc{margin-left:auto;max-width:245px;padding:7px 11px;background:#f7f9fd;border-radius:9px;border:1px solid #e7edf5}.level-desc strong{font-size:11px}.level-desc p{font-size:10px;color:#74829a;line-height:1.4;margin:3px 0 0}
+.exercise-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:17px 2px 13px}.exercise-heading h1{font-size:20px;margin:8px 0 3px;letter-spacing:-.4px}.exercise-heading p{font-size:11px;color:#728099;margin:0}.pill{font-size:10px;font-weight:850;color:#3d73dd;background:#edf4ff;border:1px solid #d7e6ff;padding:5px 9px;border-radius:99px}.sample-no{font-size:10px;color:#8794a8;font-weight:800;letter-spacing:.8px}
+.guide-layout{display:grid;grid-template-columns:1.05fr 1.15fr 1.15fr;gap:12px;align-items:stretch}
+.guide-card{background:#fff;border:1px solid #dfe7f1;border-radius:15px;padding:15px;box-shadow:0 5px 16px #263d5b08;min-width:0}
+.section-heading{display:flex;align-items:center;gap:9px;margin-bottom:12px}.section-heading h2{font-size:13px;line-height:1.3;margin:0;font-weight:850}.section-heading h2 small{display:block;color:#77859b;font-size:10px;font-weight:550;margin-top:2px}.section-icon{width:27px;height:27px;display:grid;place-items:center;border-radius:9px;background:#edf4ff;color:#3478f6;font-size:16px}
+.word-panel{text-align:center}.word-visual{height:90px;border-radius:11px;background:linear-gradient(135deg,#dcecff,#eff3ff);display:grid;place-items:center;color:#6592df;font-size:28px;position:relative;overflow:hidden}.word-visual:before,.word-visual:after{content:"";position:absolute;border:1px solid #fff9;border-radius:50%;width:145px;height:145px}.word-visual:after{width:90px;height:90px}.word-visual span{z-index:1}.word-visual span:last-child{position:absolute;bottom:8px;right:12px;font-size:8px;font-weight:900;letter-spacing:2px;color:#7f9ac5}
+.word{font-size:27px;font-weight:900;margin:9px 0 1px;color:#1d2b48}.ipa{font:15px ui-monospace,monospace;color:#202c45;margin-top:4px}.translation{font-size:12px;color:#66758c;margin-top:4px}.audio-row{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:12px}.action{padding:8px 10px;border-radius:9px;border:1px solid #dce6f4;background:#f5f8ff;color:#315fae;font-size:10px;font-weight:800}.action:hover{background:#eaf2ff}
+.approximation-panel{grid-column:span 1}.approximation{font-size:25px;font-weight:900;letter-spacing:.4px;color:#7951dc;background:#f1eaff;border-radius:11px;padding:13px 15px;margin:13px 0 9px}.approximation-panel p,.guide-card p,.guide-card li{font-size:11px;line-height:1.65;color:#33415b;margin:0}.helper-tag{display:inline-block;background:#f4f0ff;color:#7957ce;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:800;margin-top:8px}
+.syllable-panel{grid-column:span 1}.syllable-content{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px}.syllables{display:flex;gap:7px;flex-wrap:wrap;margin:5px 0}.syllable{padding:7px 10px;border-radius:8px;background:#f0f4fa;border:1px solid #e1e8f2;font-size:16px;color:#233453;font-weight:800}.syllable.stressed{background:#e4efff;border-color:#b8d1ff;color:#173c83}.stress-legend{display:grid;gap:6px;font-size:10px;color:#566782;white-space:nowrap}.stress-legend span{display:flex;align-items:center;gap:6px}.dot{width:10px;height:10px;border:2px solid #4385ef;border-radius:50%;display:inline-block}.primary-dot{background:#4385ef}.syllable-panel>p{margin-top:8px;color:#6c7b92}
+.articulation-panel{grid-column:span 2;background:linear-gradient(120deg,#edf5ff,#f8fbff);border-color:#d5e7ff}.articulation-content{display:grid;grid-template-columns:150px 1fr;gap:15px;align-items:center}.mouth-illustration{height:108px;border-radius:12px;background:linear-gradient(135deg,#f9d8d9,#f5e8e8);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#9c5a76;font-size:10px;font-weight:700}.mouth-symbol{font-size:55px;line-height:1;color:#c75b7b;transform:rotate(180deg);text-shadow:0 2px #fff}.articulation-content ul,.phonetic-panel ul{padding-left:18px;margin:0}.articulation-content li,.phonetic-panel li{margin:4px 0}.sound-label{margin-left:auto;background:#e9e1ff;color:#7958d7;border-radius:20px;padding:5px 9px;font-size:9px;font-weight:850}
+.phonetic-panel{grid-column:span 1}.phonetic-focus{display:inline-block;background:#f0eaff;color:#754cda;border-radius:9px;padding:8px 12px;font-size:17px;font-weight:900;margin:0 0 9px}.guide-note{font-size:9px!important;color:#8491a5!important;margin-top:10px!important}
+.speed-panel{grid-column:span 1}.speed-controls{display:flex;flex-wrap:wrap;gap:7px}.speed-btn{border:1px solid #dce5f0;border-radius:9px;padding:9px 10px;background:#f8faff;color:#53637e;font-size:10px;font-weight:800}.speed-btn.active{background:#ece7ff;color:#704bd2;border-color:#c9b9ff}
+.training-panel{grid-column:1/-1;background:linear-gradient(110deg,#f1fbf4,#fbfffc);border-color:#d9f1e1}.training-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:14px}.recorder{border:1px solid #dce8e2;border-radius:13px;padding:13px;background:#fff}.recorder-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.recorder-head strong{font-size:12px}.record-state{font-size:10px;color:#75869b}.mic{width:48px;height:48px;border-radius:50%;border:1px solid #b8d9c5;background:#effaf2;color:#299c55;display:grid;place-items:center;font-size:21px;margin:10px auto 5px}.mic.recording{background:#ffe9ec;border-color:#ed8796;color:#d94a62;box-shadow:0 0 0 7px #ff647b13}.timer{text-align:center;color:#6e7d90;font-variant-numeric:tabular-nums;font-size:11px}.rec-actions{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;margin-top:10px}.submit-row{display:flex;justify-content:center;margin-top:10px}.submit-btn{background:#2d9c56;color:white;border:0;border-radius:9px;padding:10px 14px;font-size:11px;font-weight:900}.submit-btn:disabled{opacity:.45;cursor:not-allowed}
+.training-steps{display:grid;gap:8px;align-content:center}.mini-step{border:1px solid #e0eee5;background:#fff;border-radius:10px;padding:10px 12px}.mini-step b{display:block;font-size:11px;color:#278b4c;margin-bottom:3px}.mini-step span{font-size:10px;color:#687a70;line-height:1.5}
+.feedback{border:1px solid #bfe4cb;background:#f1fbf4;border-radius:11px;padding:13px;margin-top:12px;display:none}.feedback.show{display:block}.feedback h3{font-size:12px;margin:0 0 6px}.feedback p{font-size:11px;color:#40594a;line-height:1.6;margin:0}.assessment{display:none;margin-top:12px;border:1px solid #cbdcff;background:#f5f8ff;border-radius:12px;padding:14px}.assessment.show{display:block}.assessment-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.assessment h3{font-size:13px;margin:0}.score{font-size:25px;font-weight:900;color:#3478f6}.assessment p,.assessment li{font-size:11px;color:#4c5b72;line-height:1.6}.assessment ul{padding-left:18px}.assessment .disclaimer{font-size:9px;color:#8491a5;border-top:1px solid #e0e7f0;padding-top:9px;margin-top:10px}
+footer{padding:18px 0 25px;color:#8491a5;font-size:10px;line-height:1.6;text-align:center}
+@media(max-width:850px){.guide-layout{grid-template-columns:repeat(2,minmax(0,1fr))}.articulation-panel{grid-column:1/-1}.training-grid{grid-template-columns:1fr}.settings-strip{align-items:center}.level-desc{margin-left:0}}
+@media(max-width:560px){.wrap{width:calc(100% - 20px)}.new-header{height:62px}.brand{font-size:16px}.header-right,.sample-no{display:none}.settings-strip{gap:10px;padding:11px}.setting-group{flex:1 1 135px}.setting-group select{width:100%;min-width:0}.level-desc{max-width:none;width:100%}.guide-layout{grid-template-columns:1fr}.guide-card,.articulation-panel,.training-panel,.phonetic-panel,.speed-panel,.approximation-panel,.syllable-panel{grid-column:1}.articulation-content{grid-template-columns:100px 1fr}.syllable-content{align-items:flex-start;flex-direction:column}.exercise-heading h1{font-size:17px}.word-visual{height:75px}}
 </style>
-</head>
 <body>
-<div class="wrap">
-<header>
-  <div class="brand"><div class="logo">Ä</div><div>Aussprache <span class="grad">AI</span><small>Deutsch pronunciation trainer</small></div></div>
-  <div class="header-right">Học phát âm tiếng Đức cùng AI</div>
+<div class="wrap redesigned">
+<header class="new-header">
+  <div class="brand"><div class="logo">≋</div><div>Pronunciation Guide <span class="grad">– Hướng dẫn phát âm</span><small>Aussprache AI · Deutsch lernen</small></div></div>
+  <div class="header-right">A1 – C1 · Aussprachetraining</div>
 </header>
-<section class="hero">
-  <div class="eyebrow">✦ DEUTSCHE AUSSPRACHE</div>
-  <h1>Phát âm chuẩn hơn,<br><span class="grad">tự tin hơn mỗi ngày.</span></h1>
-  <p>Chọn trình độ từ A1 đến C1, nghe phát âm mẫu và luyện đọc theo từng cấp độ. Bắt đầu từ âm đơn, từ vựng đến câu nói tự nhiên.</p>
-</section>
-<div class="workspace">
-  <aside class="panel">
-    <h2>Thiết lập bài luyện</h2>
-    <p class="hint">Chọn cấp độ phù hợp với năng lực hiện tại. Bạn có thể thay đổi bất cứ lúc nào.</p>
-    <span class="field-label">Trình độ tiếng Đức</span>
-    <div class="levels" role="group" aria-label="Chọn trình độ">
-      <button class="level active" data-level="A1">A1</button><button class="level" data-level="A2">A2</button><button class="level" data-level="B1">B1</button><button class="level" data-level="B2">B2</button><button class="level" data-level="C1">C1</button>
-    </div>
-    <div class="level-desc"><strong id="levelName">A1 · Anfänger</strong><p id="levelDesc">Làm quen với âm cơ bản, từ thông dụng và câu ngắn trong giao tiếp hằng ngày.</p></div>
-    <label class="field-label" for="topic">Chủ đề luyện tập</label>
+
+<section class="settings-strip" aria-label="Thiết lập bài luyện">
+  <div class="setting-group">
+    <label for="topic">Chủ đề</label>
     <select id="topic">
       <option value="basics">Âm cơ bản & nguyên âm</option>
       <option value="words">Từ vựng và trọng âm</option>
       <option value="sentences">Đọc câu hoàn chỉnh</option>
       <option value="dialogue">Hội thoại thực tế</option>
     </select>
-    <label class="field-label" for="voice">Giọng mẫu</label>
-    <select id="voice">
-      <option value="de-DE">Hochdeutsch · Đức chuẩn</option>
-      <option value="de-AT">Österreichisches Deutsch · Áo</option>
-    </select>
-    <label class="checkrow"><input type="checkbox" id="showIPA" checked> Hiển thị phiên âm IPA và hướng dẫn khẩu hình.</label>
-    <button class="primary full" id="newExercise">↻ Đổi bài luyện</button>
-  </aside>
-  <main class="panel mainpanel">
-    <div class="topline"><span class="pill" id="levelPill">A1 · BASICS</span><span class="record-state">Bài luyện mẫu · 01</span></div>
-    <h2 class="exercise-title" id="exerciseTitle">Làm quen với nguyên âm Ü</h2>
-    <p class="exercise-sub" id="exerciseSub">Nghe mẫu trước, sau đó ghi âm giọng đọc của bạn.</p>
-    <div class="word-card">
-      <div class="word" id="target">über</div>
-      <div class="translation" id="meaning">ở phía trên · qua</div>
-      <div class="ipa" id="ipa">/ˈyːbɐ/</div>
-      <div class="audio-row">
-        <button class="action" id="speak">▶ Nghe phát âm mẫu</button>
-        <button class="action" id="slowSpeak">◷ Nghe chậm</button>
-      </div>
+  </div>
+  <div class="setting-group">
+    <label>Trình độ</label>
+    <div class="levels" role="group" aria-label="Chọn trình độ">
+      <button class="level active" data-level="A1">A1</button><button class="level" data-level="A2">A2</button><button class="level" data-level="B1">B1</button><button class="level" data-level="B2">B2</button><button class="level" data-level="C1">C1</button>
     </div>
-    <div class="recorder">
-      <div class="recorder-head"><strong>🎙️ Ghi âm phát âm của bạn</strong><span class="record-state" id="recordState">Chưa ghi âm</span></div>
-      <button class="mic" id="mic" aria-label="Bắt đầu ghi âm">🎙</button>
-      <div class="timer" id="timer">00:00</div>
-      <div class="rec-actions">
-        <button class="primary" id="start">Bắt đầu ghi âm</button>
-        <button class="secondary" id="stop" disabled>Dừng ghi âm</button>
-        <button class="secondary" id="playback" disabled>▶ Nghe lại</button>
+  </div>
+  <div class="setting-group">
+    <label for="voice">Giọng mẫu</label>
+    <select id="voice"><option value="de-DE">Hochdeutsch · Đức chuẩn</option><option value="de-AT">Österreichisch · Áo</option></select>
+  </div>
+  <label class="checkrow"><input type="checkbox" id="showIPA" checked> Hiện IPA</label>
+  <button class="primary" id="newExercise">↻ Đổi bài</button>
+  <span class="level-desc"><strong id="levelName">A1 · Anfänger</strong><p id="levelDesc">Làm quen với âm cơ bản, từ thông dụng và câu ngắn.</p></span>
+</section>
+
+<div class="exercise-heading">
+  <div><span class="pill" id="levelPill">A1 · BASICS</span><h1 id="exerciseTitle">Làm quen với nguyên âm Ü</h1><p id="exerciseSub">Nghe mẫu trước, sau đó ghi âm giọng đọc của bạn.</p></div>
+  <span class="sample-no">BÀI LUYỆN AUSSPRACHE</span>
+</div>
+
+<main class="guide-layout">
+  <!-- 1. Wort & IPA -->
+  <section class="guide-card word-panel">
+    <div class="section-heading"><span class="section-icon">🔊</span><h2>1. Wort &amp; IPA <small>Từ vựng và phiên âm</small></h2></div>
+    <div class="word-visual"><span class="sound-wave">〰</span><span>DEUTSCH</span></div>
+    <div class="word" id="target">über</div>
+    <div class="ipa" id="ipa">/ˈyːbɐ/</div>
+    <div class="translation" id="meaning">ở phía trên · qua</div>
+    <div class="audio-row"><button class="action" id="speak">▶ Nghe phát âm mẫu</button><button class="action" id="slowSpeak">◷ Nghe chậm</button></div>
+  </section>
+
+  <!-- 2. Ausspracheapproximation -->
+  <section class="guide-card approximation-panel">
+    <div class="section-heading"><span class="section-icon">💬</span><h2>2. Ausspracheapproximation <small>Cách đọc gần đúng (hỗ trợ người Việt)</small></h2></div>
+    <div class="approximation" id="approximation">ư-bờ</div>
+    <p id="approximationNote">Gợi âm tiếng Việt chỉ hỗ trợ bước làm quen; hãy ưu tiên âm thanh mẫu và IPA.</p>
+    <div class="helper-tag">Gợi âm tham khảo · Không thay thế IPA</div>
+  </section>
+
+  <!-- 3. Silben & Betonung -->
+  <section class="guide-card syllable-panel">
+    <div class="section-heading"><span class="section-icon">▰</span><h2>3. Silben &amp; Betonung <small>Chia âm tiết và trọng âm</small></h2></div>
+    <div class="syllable-content"><div class="syllables" id="syllables"><span class="syllable">ü</span><span class="syllable">ber</span></div><div class="stress-legend"><span><i class="dot primary-dot"></i> Trọng âm chính</span><span><i class="dot"></i> Trọng âm phụ</span></div></div>
+    <p id="stressHint">Chú ý vị trí trọng âm chính của từ.</p>
+  </section>
+
+  <!-- 4. Artikulationshilfe -->
+  <section class="guide-card articulation-panel">
+    <div class="section-heading"><span class="section-icon">👄</span><h2>4. Artikulationshilfe <small>Hướng dẫn đặt khẩu hình</small></h2><span class="sound-label">Artikulation</span></div>
+    <div class="articulation-content">
+      <div class="mouth-illustration"><div class="mouth-symbol">◡</div><span>Vị trí môi &amp; lưỡi</span></div>
+      <ul id="articulationHelp"><li>Quan sát vị trí lưỡi, độ mở hàm và hình dáng môi khi phát âm.</li></ul>
+    </div>
+  </section>
+
+  <!-- 5. Phonetik-Hinweise -->
+  <section class="guide-card phonetic-panel">
+    <div class="section-heading"><span class="section-icon">🎯</span><h2>5. Phonetik-Hinweise <small>Âm cần chú ý</small></h2></div>
+    <div class="phonetic-focus" id="phoneticFocus">IPA</div>
+    <ul id="phoneticHints"><li>Không thay thế âm tiếng Đức bằng âm tiếng Việt nếu hai âm không tương đương.</li></ul>
+    <p class="guide-note">Gợi âm và hướng dẫn khẩu hình chỉ hỗ trợ học tập, không tham gia chấm điểm IPA.</p>
+  </section>
+
+  <!-- 6. Sprechgeschwindigkeit -->
+  <section class="guide-card speed-panel">
+    <div class="section-heading"><span class="section-icon">⏱</span><h2>6. Sprechgeschwindigkeit <small>Tốc độ phát âm</small></h2></div>
+    <div class="speed-controls" role="group" aria-label="Chọn tốc độ phát âm">
+      <button class="speed-btn" data-rate="0.65">Langsam · 0.65×</button>
+      <button class="speed-btn active" data-rate="0.8">Lernmodus · 0.80×</button>
+      <button class="speed-btn" data-rate="1">Original · 1.00×</button>
+    </div>
+    <p class="guide-note">Cùng một giọng đọc mẫu, chỉ thay đổi tốc độ phát.</p>
+  </section>
+
+  <!-- 7. Aussprachetraining -->
+  <section class="guide-card training-panel">
+    <div class="section-heading"><span class="section-icon">🎙</span><h2>7. Aussprachetraining <small>Luyện tập và nhận phản hồi</small></h2></div>
+    <div class="training-grid">
+      <div class="recorder">
+        <div class="recorder-head"><strong>Ghi âm phát âm của bạn</strong><span class="record-state" id="recordState">Chưa ghi âm</span></div>
+        <button class="mic" id="mic" aria-label="Bắt đầu ghi âm">🎙</button>
+        <div class="timer" id="timer">00:00</div>
+        <div class="rec-actions"><button class="primary" id="start">Bắt đầu ghi âm</button><button class="secondary" id="stop" disabled>Dừng ghi âm</button><button class="secondary" id="playback" disabled>▶ Nghe lại</button></div>
+        <div class="submit-row"><button class="submit-btn" id="submitRecording" disabled>Gửi bài &amp; đánh giá phát âm</button></div>
       </div>
-      <div class="submit-row">
-        <button class="submit-btn" id="submitRecording" disabled>Gửi bài &amp; đánh giá phát âm</button>
+      <div class="training-steps">
+        <div class="mini-step"><b>01 · Listen</b><span>Nghe kỹ âm thanh mẫu và chú ý âm mục tiêu.</span></div>
+        <div class="mini-step"><b>02 · Repeat</b><span>Đọc chậm, rõ và giữ đúng khẩu hình.</span></div>
+        <div class="mini-step"><b>03 · Compare</b><span>Nghe lại bản ghi và đối chiếu với mẫu.</span></div>
       </div>
     </div>
     <div class="feedback" id="feedback"><h3>Gợi ý tự luyện tập</h3><p id="feedbackText"></p></div>
-    <div class="assessment" id="assessment">
-      <div class="assessment-head"><h3>📊 Kết quả đánh giá Aussprache</h3><div class="score" id="scoreValue">—</div></div>
-      <p id="assessmentSummary"></p>
-      <div id="assessmentDetails"></div>
-      <p class="disclaimer" id="assessmentDisclaimer">Kết quả chỉ mang tính hỗ trợ học tập; không phải chứng nhận trình độ hoặc đánh giá chuyên môn.</p>
-    </div>
-    <div class="steps">
-      <div class="step"><b>1. Listen</b><span>Nghe kỹ giọng mẫu và chú ý âm mục tiêu.</span></div>
-      <div class="step"><b>2. Repeat</b><span>Đọc chậm, rõ, không cố nói quá nhanh.</span></div>
-      <div class="step"><b>3. Compare</b><span>Nghe lại bản ghi và tự đối chiếu với mẫu.</span></div>
-    </div>
-  </main>
-</div>
-<footer>Bản giao diện thử nghiệm Aussprache AI · Ghi âm được xử lý trong trình duyệt và không tải lên máy chủ.<br>Nhận xét hiện tại là hướng dẫn tự luyện, chưa phải kết quả chấm phát âm bằng mô hình chuyên dụng.</footer>
+    <div class="assessment" id="assessment"><div class="assessment-head"><h3>📊 Kết quả đánh giá Aussprache</h3><div class="score" id="scoreValue">—</div></div><p id="assessmentSummary"></p><div id="assessmentDetails"></div><p class="disclaimer" id="assessmentDisclaimer">Kết quả chỉ mang tính hỗ trợ học tập; không phải chứng nhận trình độ hoặc đánh giá chuyên môn.</p></div>
+  </section>
+</main>
+<footer>Aussprache AI · Pronunciation Guide · Hướng dẫn phát âm là công cụ hỗ trợ học tập. Chức năng ghi âm và đánh giá giữ nguyên theo phiên bản hiện tại.<br>AI scoring chỉ hoạt động khi cấu hình địa chỉ API ở backend.</footer>
 </div>
 <script>
 const levels={
@@ -166,6 +195,159 @@ let level="A1", current=0, mediaRecorder=null, chunks=[], recordedBlob=null, str
   Không đặt Groq API Key hoặc secret trong file HTML.
 */
 const PRONUNCIATION_API_URL = "";
+
+const pronunciationGuides = {
+ "über":{
+   approximation:"ü-bờ (gợi âm gần đúng)",
+   syllables:["ü","ber"],stress:0,
+   articulation:[
+     "Với /yː/: nâng thân lưỡi gần vị trí của /iː/, nhưng đồng thời chu môi tròn.",
+     "Giữ nguyên âm /yː/ dài và ổn định; không chuyển môi sang âm /uː/.",
+     "Ở âm cuối /ɐ/, thả lỏng phần cuối từ; không rung âm r như tiếng Việt."
+   ],
+   phonetics:[
+     "Âm đầu /yː/ là nguyên âm trước, khép, tròn môi và có trường độ dài.",
+     "Trọng âm chính rơi vào âm tiết đầu: Ü-ber."
+   ]
+ },
+ "schön":{
+   approximation:"shơn (chỉ để định hướng ban đầu)",
+   syllables:["schön"],stress:0,
+   articulation:[
+     "Bắt đầu bằng /ʃ/: môi hơi đưa ra trước, luồng hơi đi qua khe hẹp.",
+     "Với /øː/, giữ lưỡi gần vị trí /eː/ nhưng làm tròn môi.",
+     "Kết thúc bằng /n/ rõ, không thêm nguyên âm phía sau."
+   ],
+   phonetics:["/øː/ là nguyên âm dài, tròn môi; không đọc thành /oː/.","Từ đơn âm tiết mang trọng âm chính."]
+ },
+ "ich":{
+   approximation:"ikh (không hoàn toàn giống âm kh tiếng Việt)",
+   syllables:["ich"],stress:0,
+   articulation:[
+     "Với /ɪ/: hàm mở vừa, môi thả lỏng.",
+     "Ở /ç/, nâng phần giữa lưỡi về phía vòm miệng cứng.",
+     "Để hơi đi qua khe hẹp tạo âm xát nhẹ; không bật thành âm /k/."
+   ],
+   phonetics:["/ç/ là âm xát vô thanh ở vùng trước-miệng.","Không nhầm /ç/ trong ich với /x/ trong Buch."]
+ },
+ "Stadt":{
+   approximation:"shtát (gợi âm gần đúng)",
+   syllables:["Stadt"],stress:0,
+   articulation:[
+     "Cụm đầu /ʃt/ được phát âm như /ʃt/ trong tiếng Đức chuẩn.",
+     "Giữ nguyên âm /a/ ngắn, hàm mở tự nhiên.",
+     "Kết thúc bằng /t/ dứt khoát, không thêm âm tiết."
+   ],
+   phonetics:["Nguyên âm /a/ ngắn.","Phụ âm cuối /t/ cần rõ nhưng không bật thêm nguyên âm."]
+ },
+ "Wasser":{
+   approximation:"VA-sờ (gợi âm gần đúng)",
+   syllables:["Was","ser"],stress:0,
+   articulation:[
+     "Chữ W được phát âm /v/: răng trên chạm nhẹ môi dưới.",
+     "Giữ /a/ ngắn và rõ.",
+     "Âm /s/ trong Wasser là /s/ vô thanh; âm cuối /ɐ/ nhẹ."
+   ],
+   phonetics:["Wasser có trọng âm ở âm tiết đầu: WAS-ser.","Chữ W tiếng Đức thường tương ứng âm /v/, không phải /w/ tiếng Anh."]
+ },
+ "beginnen":{
+   approximation:"bờ-GIN-nần (gợi âm gần đúng)",
+   syllables:["be","gin","nen"],stress:1,
+   articulation:[
+     "Âm tiết đầu /bə/ nhẹ và không mang trọng âm.",
+     "Nhấn rõ âm tiết /ˈɡɪn/; giữ /ɪ/ ngắn.",
+     "Kết thúc bằng âm tiết không nhấn /nən/ nhẹ."
+   ],
+   phonetics:["Trọng âm chính rơi vào âm tiết thứ hai: be-GIN-nen.","Giữ tương phản giữa âm tiết nhấn và các âm tiết không nhấn."]
+ },
+ "Buch":{
+   approximation:"buukh (gợi âm gần đúng)",
+   syllables:["Buch"],stress:0,
+   articulation:[
+     "Giữ /uː/ dài với môi tròn.",
+     "Với /x/, nâng phần sau lưỡi về phía ngạc mềm.",
+     "Đẩy luồng hơi qua khe hẹp; không biến /x/ thành /ç/."
+   ],
+   phonetics:["/x/ là âm xát vô thanh ở phía sau khoang miệng.","Phân biệt /x/ trong Buch với /ç/ trong ich."]
+ },
+ "Tag":{
+   approximation:"taak (gợi âm gần đúng)",
+   syllables:["Tag"],stress:0,
+   articulation:[
+     "Giữ /aː/ dài và mở hàm thoải mái.",
+     "Ở cuối từ, /g/ bị vô thanh hóa thành [k].",
+     "Khép âm cuối gọn, không thêm nguyên âm."
+   ],
+   phonetics:["Chữ g cuối từ Tag được phát âm vô thanh [k].","Nguyên âm /aː/ dài."]
+ },
+ "Ich lerne jeden Tag Deutsch.":{
+   approximation:"ikh LEA-nờ YÊ-đần taak ĐOYTCH (gợi âm gần đúng)",
+   syllables:["Ich","ler-ne","je-den","Tag","Deutsch"],stress:1,
+   articulation:[
+     "Đọc theo cụm ý, không tách rời từng từ.",
+     "Giữ âm /ç/ trong ich và âm /t͡ʃ/ ở cuối Deutsch.",
+     "Nối các từ tự nhiên, giữ phụ âm cuối rõ."
+   ],
+   phonetics:["Trọng âm câu phụ thuộc thông tin muốn nhấn mạnh.","Chú ý nhịp điệu toàn câu thay vì nhấn đều từng từ."]
+ },
+ "Obwohl es schwierig ist, übe ich weiter.":{
+   approximation:"op-VÔL es SHVI-rikh ist, Ü-bờ ikh VAI-tờ (gợi âm gần đúng)",
+   syllables:["Ob-wohl","es","schwie-rig","ist","ü-be","ich","wei-ter"],stress:1,
+   articulation:[
+     "Giữ mạch câu liên tục qua mệnh đề phụ bắt đầu bằng Obwohl.",
+     "Phát âm cụm /ʃv/ trong schwierig liền mạch, không chèn nguyên âm.",
+     "Chuyển nhịp rõ tại dấu phẩy rồi tiếp tục mệnh đề chính."
+   ],
+   phonetics:["Ngữ điệu cần thể hiện cấu trúc mệnh đề phụ và mệnh đề chính.","Không nhấn đều tất cả các từ; ưu tiên từ mang thông tin."]
+ },
+ "Ich habe das nicht gestern gesagt.":{
+   approximation:"ikh HA-bờ das nikht GES-tờn gờ-ZAAKT (gợi âm gần đúng)",
+   syllables:["Ich","ha-be","das","nicht","ges-tern","ge-sagt"],stress:3,
+   articulation:[
+     "Giữ âm /ç/ trong ich và /x/ trong nicht theo đúng vị trí cấu âm.",
+     "Đọc các âm tiết không nhấn nhẹ hơn, tránh kéo dài.",
+     "Thử thay đổi trọng âm câu để làm nổi bật ý đối lập."
+   ],
+   phonetics:["Trọng âm câu thay đổi theo thông tin muốn đối lập hoặc sửa lại.","Không có một vị trí nhấn duy nhất đúng cho mọi ngữ cảnh."]
+ },
+ "Sprachkenntnisse":{
+   approximation:"shpraakh-KEnt-nis-sờ (gợi âm gần đúng)",
+   syllables:["Sprach","kennt","nis","se"],stress:1,
+   articulation:[
+     "Phát âm cụm /ʃpʁ/ đầu từ liền mạch; không chèn nguyên âm giữa các phụ âm.",
+     "Giữ âm /x/ ở cuối thành tố Sprach tại vùng ngạc mềm.",
+     "Chuyển nhanh nhưng rõ qua cụm phụ âm /kntn/."
+   ],
+   phonetics:["Trọng âm chính ở Sprach; có trọng âm phụ ở thành tố sau.","Không thêm nguyên âm để làm đơn giản hóa cụm phụ âm."]
+ }
+};
+
+let selectedSpeechRate = 0.8;
+function renderPronunciationGuide(){
+ const target=$("target").textContent;
+ const guide=pronunciationGuides[target];
+ const fallback=exercises[level][current][5]||"Nghe mẫu và chú ý nhịp điệu, trọng âm cũng như độ rõ của từng âm.";
+ $("approximation").textContent=guide?.approximation||"Chưa có gợi âm cho bài này";
+ $("approximationNote").textContent=guide
+   ?"Đây là cách ghi gần đúng bằng tiếng Việt, không phải IPA. Hãy dùng audio mẫu làm chuẩn."
+   :"Bài này chưa có gợi âm tiếng Việt được biên soạn. Không nên tự suy diễn từ chữ viết.";
+ $("syllables").innerHTML="";
+ (guide?.syllables||[target]).forEach((s,i)=>{
+   const el=document.createElement("span");el.className="syllable"+(i===guide?.stress?" stressed":"");el.textContent=s;$("syllables").appendChild(el);
+ });
+ $("stressHint").textContent=guide
+   ?(guide.stress>=0?"Âm tiết được tô sáng mang trọng âm chính.":"Hãy nghe mẫu để xác định trọng âm.")
+   :"Nghe audio mẫu và xác định âm tiết được nhấn trước khi luyện đọc.";
+ $("articulationHelp").innerHTML="";
+ (guide?.articulation||[fallback]).forEach(item=>{const li=document.createElement("li");li.textContent=item;$("articulationHelp").appendChild(li)});
+ $("phoneticHints").innerHTML="";
+ (guide?.phonetics||["Ưu tiên IPA và audio mẫu; không thay thế âm tiếng Đức bằng âm gần giống trong tiếng Việt."]).forEach(item=>{const li=document.createElement("li");li.textContent=item;$("phoneticHints").appendChild(li)});
+}
+document.querySelectorAll(".speed-btn").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll(".speed-btn").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");selectedSpeechRate=Number(btn.dataset.rate);
+}));
+
 const $=id=>document.getElementById(id);
 function render(){
  const arr=exercises[level]; current=current%arr.length; const e=arr[current];
@@ -174,13 +356,14 @@ function render(){
  $("ipa").style.display=$("showIPA").checked?"block":"none";$("feedback").classList.remove("show");
  $("recordState").textContent="Chưa ghi âm";$("timer").textContent="00:00";$("playback").disabled=true;$("submitRecording").disabled=true;recordedBlob=null;
  $("assessment").classList.remove("show");$("feedback").classList.remove("show");
+  renderPronunciationGuide();
 }
 document.querySelectorAll(".level").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".level").forEach(b=>b.classList.remove("active"));btn.classList.add("active");level=btn.dataset.level;current=0;render()}));
 $("showIPA").addEventListener("change",()=>{$("ipa").style.display=$("showIPA").checked?"block":"none"});
 $("newExercise").addEventListener("click",()=>{current=(current+1)%exercises[level].length;render()});
 $("topic").addEventListener("change",()=>{const idx={basics:0,words:1,sentences:2,dialogue:2}[$("topic").value]||0;current=idx%exercises[level].length;render()});
 function speak(text,rate=1){if(!("speechSynthesis"in window)){alert("Trình duyệt này chưa hỗ trợ đọc văn bản.");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=$("voice").value;u.rate=rate;const voices=speechSynthesis.getVoices();const preferred=voices.find(v=>v.lang.toLowerCase().startsWith($("voice").value.toLowerCase()));if(preferred)u.voice=preferred;speechSynthesis.speak(u)}
-$("speak").onclick=()=>speak($("target").textContent,1);$("slowSpeak").onclick=()=>speak($("target").textContent,.72);
+$("speak").onclick=()=>speak($("target").textContent,selectedSpeechRate);$("slowSpeak").onclick=()=>speak($("target").textContent,.65);
 function resetTimer(){seconds=0;$("timer").textContent="00:00"}
 $("start").onclick=async()=>{
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){alert("Trình duyệt hoặc kết nối hiện tại chưa hỗ trợ ghi âm. Hãy dùng trình duyệt mới và HTTPS hoặc localhost.");return}
