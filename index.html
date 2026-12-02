@@ -2251,6 +2251,10 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-feedback{min-height:22px;margin-top:12px;color:#64748b;font-size:12px;line-height:1.5}
 .my-vocab-quiz-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
 .my-vocab-question-form{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px}
+.my-vocab-mastered-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;margin:8px 0;border:1px solid #dce8df;border-radius:10px;background:#f7fcf8}
+.my-vocab-mastered-row strong{display:block;font-size:13px;color:#243b30}
+.my-vocab-mastered-row small{display:block;margin-top:4px;font-size:11px;color:#687d70}
+.my-vocab-mastered-row button{flex:none;padding:8px 11px;border:1px solid #9bc9aa;border-radius:8px;background:#fff;color:#246b43;font-size:12px;font-weight:700;cursor:pointer}
 .my-vocab-answer{white-space:pre-wrap;margin-top:10px;padding:12px;border-radius:10px;background:#f2f6fb;color:#40536b;font-size:12px;line-height:1.6}
 .my-vocab-empty{padding:20px;text-align:center;color:#8391a4;font-size:12px;border:1px dashed #d7e0eb;border-radius:10px;background:#fff}
 @media(max-width:620px){
@@ -2705,12 +2709,14 @@ html.app-dark .focus-timer-custom input {
   <div class="my-vocab-body">
     <div class="my-vocab-tabs">
       <button type="button" class="my-vocab-tab active" id="myVocabQuizTab">Quiz A/B</button>
+      <button type="button" class="my-vocab-tab" id="myVocabMasteredTab">Từ đã thành thạo</button>
       <button type="button" class="my-vocab-tab" id="myVocabAskTab">Luyện đặt câu với từ mới</button>
     </div>
     <div id="myVocabQuizPane">
       <p class="my-vocab-intro">Chọn đáp án đúng trong hai lựa chọn A và B. Câu hỏi được lấy từ sổ từ vựng của cậu.</p>
       <div id="myVocabQuizArea"></div>
     </div>
+    <div id="myVocabMasteredPane" hidden><div id="myVocabMasteredArea"></div></div>
     <div id="myVocabAskPane" hidden>
       <p class="my-vocab-intro">Chọn một từ trong sổ và tự viết câu tiếng Đức có sử dụng từ đó. AI sẽ kiểm tra ngữ pháp, ý nghĩa và độ tự nhiên. Nếu câu chưa hợp lý, AI sẽ giải thích lỗi và đề xuất câu đúng hơn.</p>
       <div class="my-vocab-random-card" aria-live="polite">
@@ -3899,28 +3905,39 @@ aiRenderHistory();
   let currentQuiz = null;
   let quizAnswered = false;
   const DAILY_REVIEW_KEY = "deutschLernen_daily_vocab_review_v1";
-  const QUIZ_STATS_KEY = "deutschLernen_vocab_quiz_stats_v1";
+  const QUIZ_STATS_KEY = "deutschLernen_vocab_quiz_stats_v2";
   const DAILY_REVIEW_TARGET = 5;
+  const QUIZ_WINDOW_SIZE = 20;
+  const QUIZ_MASTERY_THRESHOLD = 0.90;
   let quizStats = {};
   try {
     const savedStats = JSON.parse(localStorage.getItem(QUIZ_STATS_KEY) || "{}");
     if (savedStats && typeof savedStats === "object" && !Array.isArray(savedStats)) quizStats = savedStats;
   } catch (_) { quizStats = {}; }
+  function normalizeQuizStat(value) {
+    const recent = value && Array.isArray(value.recent) ? value.recent : [];
+    return { recent: recent.filter(result => typeof result === "boolean").slice(-QUIZ_WINDOW_SIZE) };
+  }
   function saveQuizStats() {
+    if (vocabUserId) return;
     try { localStorage.setItem(QUIZ_STATS_KEY, JSON.stringify(quizStats)); } catch (_) {}
   }
   function getWordAccuracy(item) {
-    const stat = quizStats[item.id];
-    return stat && stat.attempts > 0 ? stat.correct / stat.attempts : null;
+    const stat = normalizeQuizStat(quizStats[item.id]);
+    return stat.recent.length ? stat.recent.filter(Boolean).length / stat.recent.length : null;
   }
+  function isWordMastered(item) {
+    const stat = normalizeQuizStat(quizStats[item.id]);
+    return stat.recent.length === QUIZ_WINDOW_SIZE &&
+      stat.recent.filter(Boolean).length / QUIZ_WINDOW_SIZE >= QUIZ_MASTERY_THRESHOLD;
+  }
+  function getMasteredWords() { return words.filter(isWordMastered); }
   function pickWeightedWord(pool) {
     if (!pool.length) return null;
     const weighted = pool.map(item => {
       const accuracy = getWordAccuracy(item);
-      // Unseen / below 30%: frequent practice. 30–69%: normal.
-      // 70% or higher: reduce frequency without removing the word.
-      const weight = accuracy === null || accuracy < 0.30 ? 2.5
-        : accuracy >= 0.70 ? 0.35 : 1;
+      // Below 70%: prioritize. 70–89%: reduce frequency. 90% over 20: mastered and excluded.
+      const weight = accuracy === null || accuracy < 0.70 ? 2.5 : 0.35;
       return { item, weight };
     });
     const total = weighted.reduce((sum, entry) => sum + entry.weight, 0);
@@ -3930,6 +3947,40 @@ aiRenderHistory();
       if (ticket <= 0) return entry.item;
     }
     return weighted[weighted.length - 1].item;
+  }
+  async function fetchCloudQuizStats(userId) {
+    const client = window.__tdaiSupabaseClient;
+    const { data, error } = await client.from("user_vocabulary_quiz_stats")
+      .select("word_id, recent_results").eq("user_id", userId);
+    if (error) throw error;
+    const result = {};
+    (data || []).forEach(row => {
+      const recent = Array.isArray(row.recent_results) ? row.recent_results : [];
+      result[row.word_id] = normalizeQuizStat({ recent });
+    });
+    return result;
+  }
+  async function persistQuizStat(wordId) {
+    const stat = normalizeQuizStat(quizStats[wordId]);
+    if (!vocabUserId) { saveQuizStats(); return; }
+    if (!vocabCloudReady) return;
+    const userId = vocabUserId;
+    const token = vocabSwitchToken;
+    const { error } = await window.__tdaiSupabaseClient.from("user_vocabulary_quiz_stats").upsert({
+      user_id: userId, word_id: wordId, recent_results: stat.recent, updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,word_id" });
+    if (error) {
+      if (token === vocabSwitchToken && userId === vocabUserId) {
+        setCloudStatus("Cloud từ vựng OK · Lỗi lưu tiến độ Quiz: " + error.message, true);
+      }
+      console.error("Không thể đồng bộ tiến độ Quiz:", error);
+    }
+  }
+  function recordQuizResult(wordId, isCorrect) {
+    const stat = normalizeQuizStat(quizStats[wordId]);
+    stat.recent.push(!!isCorrect);
+    quizStats[wordId] = normalizeQuizStat(stat);
+    void persistQuizStat(wordId);
   }
   const todayKey = () => {
     const now = new Date();
@@ -4124,6 +4175,10 @@ aiRenderHistory();
 
     if (!vocabUserId) {
       words = loadWords();
+      try {
+        const savedStats = JSON.parse(localStorage.getItem(QUIZ_STATS_KEY) || "{}");
+        quizStats = savedStats && typeof savedStats === "object" && !Array.isArray(savedStats) ? savedStats : {};
+      } catch (_) { quizStats = {}; }
       setCloudStatus("Chế độ khách · Từ vựng lưu trên thiết bị này");
       renderVocabularyState();
       return;
@@ -4133,6 +4188,9 @@ aiRenderHistory();
     try {
       let cloudWords = await fetchCloudVocabulary(vocabUserId);
       if (token !== vocabSwitchToken) return;
+      const cloudStats = await fetchCloudQuizStats(vocabUserId);
+      if (token !== vocabSwitchToken) return;
+      quizStats = cloudStats;
 
       // Preserve the local copy. Migration is explicit and only adds missing words.
       const localWords = loadWords();
@@ -4188,8 +4246,10 @@ aiRenderHistory();
     const token = vocabSwitchToken;
     try {
       const cloudWords = await fetchCloudVocabulary(userId);
+      const cloudStats = await fetchCloudQuizStats(userId);
       if (token !== vocabSwitchToken || userId !== vocabUserId) return;
       words = cloudWords;
+      quizStats = cloudStats;
       setCloudStatus("Thành viên · Đã đồng bộ Cloud · " + words.length + " từ");
       renderVocabularyState();
     } catch (error) {
@@ -4387,14 +4447,19 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     return word;
   }
 
-  function renderQuiz() {
+  function renderQuiz(forcedWord = null) {
     const area = $("myVocabQuizArea");
+    const quizPool = words.filter(item => !isWordMastered(item));
     if (words.length < 2) {
       area.innerHTML = '<div class="my-vocab-empty">Cần ít nhất 2 từ trong sổ để tạo Quiz A/B. Cậu hãy thêm vài từ mới trước nhé.</div>';
       currentQuiz = null; return;
     }
-    // Chọn từ mục tiêu theo tỷ lệ trả lời đúng đã lưu; từ yếu xuất hiện thường xuyên hơn.
-    const correct = pickWeightedWord(words);
+    if (!forcedWord && quizPool.length === 0) {
+      area.innerHTML = '<div class="my-vocab-empty">Tuyệt vời! Tất cả từ đã đạt ngưỡng thành thạo. Cậu có thể ôn lại trong mục “Từ đã thành thạo”.</div>';
+      currentQuiz = null; renderMasteredWords(); return;
+    }
+    // Từ đã thành thạo chỉ xuất hiện khi người học chủ động ôn lại.
+    const correct = forcedWord || pickWeightedWord(quizPool);
     const wrongPool = words.filter(item => item.id !== correct.id);
     const wrong = wrongPool[Math.floor(Math.random() * wrongPool.length)];
     const options = Math.random() < .5
@@ -4441,12 +4506,9 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       ? "Chính xác! " + formatQuizGermanWord(currentQuiz.correct) + " — " + currentQuiz.correct.meaning
       : "Chưa chính xác. Đáp án đúng là " + formatQuizGermanWord(currentQuiz.correct) + " — " + currentQuiz.correct.meaning;
 
-    // Lưu kết quả cho chính từ được kiểm tra để điều chỉnh tần suất xuất hiện.
-    const stat = quizStats[currentQuiz.correct.id] || { attempts: 0, correct: 0 };
-    stat.attempts += 1;
-    if (chosen.ok) stat.correct += 1;
-    quizStats[currentQuiz.correct.id] = stat;
-    saveQuizStats();
+    // Lưu tối đa 20 kết quả gần nhất cho chính từ được kiểm tra.
+    recordQuizResult(currentQuiz.correct.id, chosen.ok);
+    renderMasteredWords();
 
     if (!dailyReview.reviewedIds.includes(currentQuiz.correct.id)) {
       dailyReview.reviewedIds.push(currentQuiz.correct.id);
@@ -4457,11 +4519,36 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       updateDailyTask();
     }
   }
+  function renderMasteredWords() {
+    const area = $("myVocabMasteredArea");
+    if (!area) return;
+    const mastered = getMasteredWords();
+    if (!mastered.length) {
+      area.innerHTML = '<div class="my-vocab-empty">Chưa có từ nào đạt 90% trong 20 lần trả lời gần nhất. Cứ luyện tập nhé!</div>';
+      return;
+    }
+    area.innerHTML = '<p class="my-vocab-intro">Những từ đạt ít nhất 18/20 câu đúng. Cậu có thể chủ động ôn lại bất cứ lúc nào.</p>' +
+      mastered.map(item => {
+        const stat = normalizeQuizStat(quizStats[item.id]);
+        const score = Math.round(stat.recent.filter(Boolean).length / QUIZ_WINDOW_SIZE * 100);
+        return '<div class="my-vocab-mastered-row"><div><strong>' + escapeHTML(formatQuizGermanWord(item)) +
+          '</strong><small>' + escapeHTML(item.meaning || '') + ' · ' + score + '% (' +
+          stat.recent.filter(Boolean).length + '/20)</small></div><button type="button" data-mastered-review="' +
+          escapeHTML(item.id) + '">Ôn lại</button></div>';
+      }).join("");
+    area.querySelectorAll("[data-mastered-review]").forEach(button => button.addEventListener("click", () => {
+      const item = mastered.find(entry => entry.id === button.dataset.masteredReview);
+      if (item) { switchReviewTab("quiz"); renderQuiz(item); }
+    }));
+  }
   function switchReviewTab(tab) {
     $("myVocabQuizPane").hidden = tab !== "quiz";
     $("myVocabAskPane").hidden = tab !== "ask";
+    $("myVocabMasteredPane").hidden = tab !== "mastered";
     $("myVocabQuizTab").classList.toggle("active", tab === "quiz");
     $("myVocabAskTab").classList.toggle("active", tab === "ask");
+    $("myVocabMasteredTab").classList.toggle("active", tab === "mastered");
+    if (tab === "mastered") renderMasteredWords();
   }
   async function askAboutWord() {
     const sentence = $("myVocabAskInput").value.trim();
@@ -4543,6 +4630,7 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   });
   $("myVocabAddForm").addEventListener("submit", addWord);
   $("myVocabQuizTab").addEventListener("click", () => switchReviewTab("quiz"));
+  $("myVocabMasteredTab").addEventListener("click", () => switchReviewTab("mastered"));
   $("myVocabAskTab").addEventListener("click", () => {
     switchReviewTab("ask");
     if (!assignedPracticeWord || !words.some(item => item.id === assignedPracticeWord.id)) assignRandomPracticeWord();
