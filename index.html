@@ -4287,7 +4287,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       const data = parseAIJson(reply);
       if (!data.word || !data.partOfSpeech || !data.meaning) throw new Error("Thiếu trường thông tin. Cậu thử lại nhé.");
       const entry = {
-        id: (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
+        id: (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === "x" ? r : (r & 0x3 | 0x8)).toString(16); }),
         word: String(data.word).trim(), partOfSpeech: String(data.partOfSpeech),
         article: String(data.article || ""), plural: String(data.plural || ""),
         meaning: String(data.meaning), example: String(data.example || ""),
