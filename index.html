@@ -4057,9 +4057,21 @@ aiRenderHistory();
   function normalizeGermanWord(value) {
     return String(value || "").normalize("NFC").toLocaleLowerCase("de").trim();
   }
+  function ensureVocabularyUuid(value) {
+    const candidate = String(value || "");
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)) {
+      return candidate;
+    }
+    return (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => {
+          const r = Math.random() * 16 | 0;
+          return (ch === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+  }
   function toCloudWord(item, userId) {
     return {
-      id: String(item.id),
+      id: ensureVocabularyUuid(item.id),
       user_id: userId,
       word: String(item.word || ""),
       part_of_speech: String(item.partOfSpeech || ""),
