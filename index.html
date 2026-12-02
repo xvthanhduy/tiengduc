@@ -4331,6 +4331,9 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
           throw insertError;
         }
       }
+      if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) {
+        throw new Error("Tài khoản đã thay đổi trong lúc lưu. Cậu hãy tải lại sổ từ vựng để kiểm tra trạng thái nhé.");
+      }
       words.push(entry);
       saveWords();
       renderWordList(); renderQuiz(); updateWordOptions(); updateDailyTask();
