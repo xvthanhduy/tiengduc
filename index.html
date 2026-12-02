@@ -2659,6 +2659,7 @@ html.app-dark .focus-timer-custom input {
   </header>
   <div class="my-vocab-body">
     <p class="my-vocab-intro">Không gian lưu trữ và luyện tập những từ tiếng Đức cậu đang học. Chọn một chức năng để bắt đầu.</p>
+    <div class="my-vocab-status" id="myVocabCloudStatus" aria-live="polite">Đang dùng chế độ khách · Từ vựng lưu trên thiết bị này</div>
     <div class="my-vocab-launch-grid">
       <button type="button" class="my-vocab-launch-card" id="myVocabOpenAdd">
         <span class="my-vocab-launch-icon">＋</span><strong>Thêm từ vựng mới</strong>
@@ -3892,6 +3893,9 @@ aiRenderHistory();
   const windows = { myVocabHub: hub, myVocabAddWindow: addWindow, myVocabReviewWindow: reviewWindow };
   const $ = id => document.getElementById(id);
   let words = loadWords();
+  let vocabUserId = null;
+  let vocabCloudReady = false;
+  let vocabSwitchToken = 0;
   let currentQuiz = null;
   let quizAnswered = false;
   const DAILY_REVIEW_KEY = "deutschLernen_daily_vocab_review_v1";
@@ -4039,8 +4043,159 @@ aiRenderHistory();
     } catch (_) { return []; }
   }
   function saveWords() {
+    // Signed-in vocabulary is written to Supabase only. Guest data remains local.
+    if (vocabUserId) return;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(words)); }
     catch (error) { console.warn("Không thể lưu sổ từ vựng:", error); }
+  }
+  function setCloudStatus(message, isError = false) {
+    const node = $("myVocabCloudStatus");
+    if (!node) return;
+    node.textContent = message;
+    node.classList.toggle("error", isError);
+  }
+  function normalizeGermanWord(value) {
+    return String(value || "").normalize("NFC").toLocaleLowerCase("de").trim();
+  }
+  function ensureVocabularyUuid(value) {
+    const candidate = String(value || "");
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(candidate)) {
+      return candidate;
+    }
+    return (window.crypto && typeof window.crypto.randomUUID === "function")
+      ? window.crypto.randomUUID()
+      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => {
+          const r = Math.random() * 16 | 0;
+          return (ch === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+        });
+  }
+  function toCloudWord(item, userId) {
+    return {
+      id: ensureVocabularyUuid(item.id),
+      user_id: userId,
+      word: String(item.word || ""),
+      part_of_speech: String(item.partOfSpeech || ""),
+      article: String(item.article || ""),
+      plural: String(item.plural || ""),
+      meaning: String(item.meaning || ""),
+      example: String(item.example || ""),
+      example_meaning: String(item.exampleMeaning || ""),
+      note: String(item.note || ""),
+      created_at: item.createdAt || new Date().toISOString()
+    };
+  }
+  function fromCloudWord(row) {
+    return {
+      id: String(row.id),
+      word: row.word || "",
+      partOfSpeech: row.part_of_speech || "",
+      article: row.article || "",
+      plural: row.plural || "",
+      meaning: row.meaning || "",
+      example: row.example || "",
+      exampleMeaning: row.example_meaning || "",
+      note: row.note || "",
+      createdAt: row.created_at || new Date().toISOString()
+    };
+  }
+  function renderVocabularyState() {
+    renderWordList();
+    renderQuiz();
+    updateWordOptions();
+    if (!assignedPracticeWord || !words.some(item => item.id === assignedPracticeWord.id)) {
+      assignRandomPracticeWord();
+    }
+    updateDailyTask();
+  }
+  async function fetchCloudVocabulary(userId) {
+    const client = window.__tdaiSupabaseClient;
+    if (!client) throw new Error("Supabase chưa sẵn sàng.");
+    const { data, error } = await client.from("user_vocabulary")
+      .select("id, word, part_of_speech, article, plural, meaning, example, example_meaning, note, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return (data || []).map(fromCloudWord);
+  }
+  async function activateVocabularyForUser(user) {
+    const token = ++vocabSwitchToken;
+    vocabUserId = user && user.id ? user.id : null;
+    vocabCloudReady = false;
+
+    if (!vocabUserId) {
+      words = loadWords();
+      setCloudStatus("Chế độ khách · Từ vựng lưu trên thiết bị này");
+      renderVocabularyState();
+      return;
+    }
+
+    setCloudStatus("Đang tải sổ từ vựng thành viên từ Cloud…");
+    try {
+      let cloudWords = await fetchCloudVocabulary(vocabUserId);
+      if (token !== vocabSwitchToken) return;
+
+      // Preserve the local copy. Migration is explicit and only adds missing words.
+      const localWords = loadWords();
+      const cloudWordKeys = new Set(cloudWords.map(item => normalizeGermanWord(item.word)));
+      const missingLocalWords = localWords.filter(item => {
+        const key = normalizeGermanWord(item.word);
+        if (!key || cloudWordKeys.has(key)) return false;
+        cloudWordKeys.add(key);
+        return true;
+      });
+
+      if (missingLocalWords.length) {
+        const shouldMerge = window.confirm(
+          "Tớ tìm thấy " + missingLocalWords.length +
+          " từ đang lưu trên thiết bị này nhưng chưa có trong Cloud. Cậu có muốn thêm chúng vào sổ từ vựng của tài khoản không? Bản lưu trên thiết bị sẽ được giữ nguyên."
+        );
+        if (shouldMerge) {
+          const migrationUserId = vocabUserId;
+          const client = window.__tdaiSupabaseClient;
+          // Insert one row at a time so a duplicate from another device cannot
+          // roll back every other valid local word in the batch.
+          for (const item of missingLocalWords) {
+            if (token !== vocabSwitchToken || migrationUserId !== vocabUserId) return;
+            const { error: insertError } = await client
+              .from("user_vocabulary").insert(toCloudWord(item, migrationUserId));
+            // A concurrent device may have added this word; keep migrating the rest.
+            if (insertError && insertError.code !== "23505") throw insertError;
+          }
+          cloudWords = await fetchCloudVocabulary(migrationUserId);
+          if (token !== vocabSwitchToken) return;
+        }
+      }
+
+      if (token !== vocabSwitchToken) return;
+      words = cloudWords;
+      vocabCloudReady = true;
+      setCloudStatus("Thành viên · Đã đồng bộ Cloud · " + words.length + " từ");
+      renderVocabularyState();
+    } catch (error) {
+      if (token !== vocabSwitchToken) return;
+      vocabCloudReady = false;
+      // Never show device-local/guest words inside a signed-in account when cloud loading fails.
+      // The local copy remains untouched in localStorage and can be accessed again in guest mode.
+      words = [];
+      setCloudStatus("Không tải được Cloud: " + (error.message || "Lỗi kết nối") + " · Dữ liệu khách trên thiết bị vẫn được giữ riêng", true);
+      renderVocabularyState();
+      console.error("Không thể tải Từ vựng của tôi từ Supabase:", error);
+    }
+  }
+  async function refreshCloudVocabulary() {
+    if (!vocabUserId || !vocabCloudReady || document.visibilityState === "hidden") return;
+    const userId = vocabUserId;
+    const token = vocabSwitchToken;
+    try {
+      const cloudWords = await fetchCloudVocabulary(userId);
+      if (token !== vocabSwitchToken || userId !== vocabUserId) return;
+      words = cloudWords;
+      setCloudStatus("Thành viên · Đã đồng bộ Cloud · " + words.length + " từ");
+      renderVocabularyState();
+    } catch (error) {
+      console.warn("Không thể làm mới sổ từ vựng từ Cloud:", error);
+      setCloudStatus("Tạm thời chưa làm mới được Cloud · Dữ liệu hiện tại vẫn được giữ", true);
+    }
   }
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, ch => ({
@@ -4102,15 +4257,43 @@ aiRenderHistory();
         ${item.plural ? `<div class="my-vocab-example">Plural: ${escapeHTML(item.plural)}</div>` : ""}
       </article>`).join("");
     list.querySelectorAll("[data-delete-word]").forEach(button => {
-      button.addEventListener("click", () => {
-        words = words.filter(item => item.id !== button.dataset.deleteWord);
-        saveWords(); renderWordList(); renderQuiz();
+      button.addEventListener("click", async () => {
+        const id = button.dataset.deleteWord;
+        if (vocabUserId) {
+          if (!vocabCloudReady) {
+            setCloudStatus("Cloud chưa sẵn sàng; tớ chưa xóa từ để tránh mất dữ liệu.", true);
+            return;
+          }
+          const userId = vocabUserId;
+          const client = window.__tdaiSupabaseClient;
+          button.disabled = true;
+          try {
+            const { error } = await client.from("user_vocabulary").delete()
+              .eq("id", id).eq("user_id", userId);
+            if (error) throw error;
+            if (userId !== vocabUserId) return;
+          } catch (error) {
+            button.disabled = false;
+            setCloudStatus("Chưa xóa được từ trên Cloud: " + (error.message || "Lỗi kết nối"), true);
+            return;
+          }
+        }
+        words = words.filter(item => item.id !== id);
+        saveWords();
+        renderWordList();
+        renderQuiz();
+        updateDailyTask();
+        if (vocabUserId) setCloudStatus("Thành viên · Đã đồng bộ Cloud · " + words.length + " từ");
       });
     });
   }
   async function addWord(event) {
     event.preventDefault();
     const input = $("myVocabInput"), button = $("myVocabAddButton"), status = $("myVocabAddStatus");
+    // Bind this AI request to the account that initiated it; never save its result
+    // into a different account if the user signs out or switches accounts mid-request.
+    const requestUserId = vocabUserId;
+    const requestToken = vocabSwitchToken;
     const word = input.value.trim();
     if (!word) return;
     if (words.some(item => item.word.toLocaleLowerCase() === word.toLocaleLowerCase())) {
@@ -4123,18 +4306,39 @@ aiRenderHistory();
 Trả về DUY NHẤT một đối tượng JSON, không markdown, theo cấu trúc:
 {"word":"từ chuẩn có mạo từ nếu là danh từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"der/die/das hoặc chuỗi rỗng","plural":"dạng số nhiều nếu là danh từ, nếu không để chuỗi rỗng","meaning":"nghĩa tiếng Việt ngắn gọn","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần"}.
 Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích cách dùng trong note. Không tự bịa thông tin.`);
+      if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) {
+        throw new Error("Tài khoản đã thay đổi trong lúc AI xử lý. Cậu hãy gửi lại từ này nhé.");
+      }
       const data = parseAIJson(reply);
       if (!data.word || !data.partOfSpeech || !data.meaning) throw new Error("Thiếu trường thông tin. Cậu thử lại nhé.");
       const entry = {
-        id: (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)),
+        id: (window.crypto && typeof window.crypto.randomUUID === "function") ? window.crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, ch => { const r = Math.random() * 16 | 0; return (ch === "x" ? r : (r & 0x3 | 0x8)).toString(16); }),
         word: String(data.word).trim(), partOfSpeech: String(data.partOfSpeech),
         article: String(data.article || ""), plural: String(data.plural || ""),
         meaning: String(data.meaning), example: String(data.example || ""),
         exampleMeaning: String(data.exampleMeaning || ""), note: String(data.note || ""),
         createdAt: new Date().toISOString()
       };
-      words.push(entry); saveWords(); renderWordList(); renderQuiz(); updateWordOptions(); updateDailyTask();
+      if (vocabUserId) {
+        if (!vocabCloudReady) throw new Error("Cloud chưa tải xong. Tớ chưa thêm từ để tránh lưu nhầm vào tài khoản khác.");
+        const { error: insertError } = await window.__tdaiSupabaseClient
+          .from("user_vocabulary").insert(toCloudWord(entry, vocabUserId));
+        if (insertError) {
+          if (insertError.code === "23505") {
+            await refreshCloudVocabulary();
+            throw new Error("Từ này đã có trong sổ từ vựng Cloud rồi.");
+          }
+          throw insertError;
+        }
+      }
+      if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) {
+        throw new Error("Tài khoản đã thay đổi trong lúc lưu. Cậu hãy tải lại sổ từ vựng để kiểm tra trạng thái nhé.");
+      }
+      words.push(entry);
+      saveWords();
+      renderWordList(); renderQuiz(); updateWordOptions(); updateDailyTask();
       input.value = "";
+      if (vocabUserId) setCloudStatus("Thành viên · Đã đồng bộ Cloud · " + words.length + " từ");
       setStatus(status, `Đã thêm “${entry.word}” vào sổ từ vựng.`);
     } catch (error) {
       setStatus(status, "Chưa thêm được từ: " + error.message, true);
@@ -4385,6 +4589,14 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     const stop = () => dragging = false;
     handle.addEventListener("pointerup", stop);
     handle.addEventListener("pointercancel", stop);
+  });
+
+  window.addEventListener("tdai-member-state", event => {
+    activateVocabularyForUser(event.detail && event.detail.user ? event.detail.user : null);
+  });
+  window.addEventListener("focus", refreshCloudVocabulary);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") refreshCloudVocabulary();
   });
 
   renderWordList();
