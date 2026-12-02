@@ -2375,6 +2375,261 @@ html.app-dark .focus-timer-custom input {
     flex: 0 0 24px;
 }
 
+
+/* =========================================================
+   SIERRA RESPONSIVE SHELL — adaptive laptop / tablet / mobile
+   Keeps desktop layout intact; only refines narrow viewports.
+========================================================= */
+html, body {
+    max-width: 100%;
+}
+#website {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+}
+
+/* Laptop and tablet: keep floating tools inside the usable viewport. */
+@media (max-width: 1200px) {
+    .member-entry {
+        top: 12px;
+        right: 12px;
+        max-width: calc(100vw - 24px);
+    }
+    .member-entry .member-status {
+        display: none;
+    }
+    .my-vocab-window {
+        width: min(760px, calc(100vw - 32px));
+        max-height: calc(100dvh - 32px);
+    }
+    .personal-calendar-window {
+        right: 82px;
+        width: min(560px, calc(100vw - 110px));
+        max-height: calc(100dvh - 32px);
+    }
+    .sticky-notes-window {
+        left: 12px;
+        top: 76px;
+        max-width: calc(100vw - 24px);
+        max-height: calc(100dvh - 100px);
+    }
+}
+
+/* Tablet and phone: dock stays anchored; panels become viewport-aware. */
+@media (max-width: 900px) {
+    .floating-dock {
+        right: max(12px, env(safe-area-inset-right));
+        bottom: max(12px, env(safe-area-inset-bottom));
+    }
+    .ai-mini,
+    .ai-mini.ai-left,
+    .ai-mini.maximized,
+    .ai-mini.minimized {
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        max-width: none;
+    }
+    .ai-mini:not(.minimized) {
+        bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px)) !important;
+        height: min(560px, calc(100dvh - 112px)) !important;
+        max-height: calc(100dvh - 112px) !important;
+    }
+    .ai-mini.maximized:not(.minimized) {
+        top: max(10px, env(safe-area-inset-top)) !important;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px)) !important;
+        height: auto !important;
+    }
+    .ai-mini.minimized {
+        top: auto !important;
+        bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px)) !important;
+        height: 48px !important;
+        max-height: 48px !important;
+    }
+    .music-player,
+    .music-player.minimized,
+    .music-player.maximized {
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        max-width: none;
+        bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px)) !important;
+        max-height: calc(100dvh - 112px) !important;
+    }
+    .music-player.maximized #youtubePlayer {
+        height: clamp(120px, 24vh, 220px);
+    }
+    .my-vocab-window {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px));
+        transform: none;
+        width: auto;
+        max-width: none;
+        max-height: none;
+    }
+    .personal-calendar-window {
+        left: 12px;
+        right: 76px;
+        bottom: max(82px, calc(env(safe-area-inset-bottom) + 72px));
+        width: auto;
+        max-width: none;
+        max-height: min(72dvh, 620px);
+    }
+    .daily-vocab-task {
+        right: 82px;
+        top: max(12px, env(safe-area-inset-top));
+        width: min(290px, calc(100vw - 106px));
+    }
+    .member-modal {
+        padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    }
+}
+
+/* Small phones: compact panels and prevent labels/forms from forcing overflow. */
+@media (max-width: 600px) {
+    .floating-dock {
+        right: max(10px, env(safe-area-inset-right));
+        bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .ai-mini:not(.minimized) {
+        left: 8px !important;
+        right: 8px !important;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px)) !important;
+        height: min(520px, calc(100dvh - 96px)) !important;
+        max-height: calc(100dvh - 96px) !important;
+        border-radius: 14px;
+    }
+    .ai-mini.maximized:not(.minimized) {
+        top: max(8px, env(safe-area-inset-top)) !important;
+        bottom: max(72px, calc(env(safe-area-inset-bottom) + 62px)) !important;
+        height: auto !important;
+    }
+    .ai-head {
+        cursor: default;
+        flex: 0 0 52px;
+    }
+    .ai-brand {
+        min-width: 0;
+        font-size: 12px;
+    }
+    .ai-brand-copy {
+        overflow-wrap: anywhere;
+    }
+    .ai-messages {
+        min-width: 0;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+    .ai-compose {
+        padding: 8px;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+    }
+    .ai-compose textarea {
+        font-size: 16px;
+        resize: none;
+    }
+    .music-player,
+    .music-player.minimized,
+    .music-player.maximized {
+        left: 8px !important;
+        right: 8px !important;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px)) !important;
+        max-height: calc(100dvh - 96px) !important;
+        border-radius: 14px;
+    }
+    .music-player #youtubePlayer {
+        max-width: 100%;
+        height: clamp(112px, 22vh, 170px);
+    }
+    .music-player.maximized #youtubePlayer {
+        height: clamp(120px, 25vh, 190px);
+    }
+    .my-vocab-window {
+        left: 8px;
+        right: 8px;
+        top: max(8px, env(safe-area-inset-top));
+        bottom: max(72px, calc(env(safe-area-inset-bottom) + 62px));
+        width: auto;
+        max-height: none;
+        border-radius: 14px;
+    }
+    .my-vocab-head {
+        flex: 0 0 50px;
+        min-height: 50px;
+    }
+    .my-vocab-title {
+        min-width: 0;
+        font-size: 13px;
+    }
+    .my-vocab-body {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+    .my-vocab-tabs {
+        gap: 6px;
+    }
+    .my-vocab-tab {
+        flex: 1 1 auto;
+        min-width: 0;
+        white-space: normal;
+    }
+    .personal-calendar-window {
+        left: 8px;
+        right: 72px;
+        bottom: max(76px, calc(env(safe-area-inset-bottom) + 66px));
+        max-height: 68dvh;
+    }
+    .sticky-notes-window {
+        left: 8px !important;
+        right: 72px !important;
+        top: max(72px, env(safe-area-inset-top)) !important;
+        width: auto !important;
+        max-width: none !important;
+        max-height: calc(100dvh - 160px) !important;
+    }
+    .daily-vocab-task {
+        left: 8px;
+        right: 72px;
+        top: max(8px, env(safe-area-inset-top));
+        width: auto;
+        max-width: none;
+    }
+    .member-card {
+        width: 100%;
+        max-height: calc(100dvh - 24px);
+    }
+    .member-card-body {
+        padding: 14px;
+    }
+    .member-account-actions {
+        flex-wrap: wrap;
+    }
+    .member-account-actions button {
+        min-width: 0;
+    }
+}
+
+/* Landscape phones and short laptop viewports. */
+@media (max-height: 600px) and (max-width: 900px) {
+    .ai-mini:not(.minimized) {
+        height: calc(100dvh - 96px) !important;
+        max-height: calc(100dvh - 96px) !important;
+    }
+    .music-player,
+    .music-player.minimized,
+    .music-player.maximized {
+        max-height: calc(100dvh - 96px) !important;
+    }
+    .music-player.maximized #youtubePlayer {
+        height: 100px;
+    }
+}
+
 </style>
 </head>
 
