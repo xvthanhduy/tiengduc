@@ -4150,14 +4150,18 @@ aiRenderHistory();
           " từ đang lưu trên thiết bị này nhưng chưa có trong Cloud. Cậu có muốn thêm chúng vào sổ từ vựng của tài khoản không? Bản lưu trên thiết bị sẽ được giữ nguyên."
         );
         if (shouldMerge) {
-          const rows = missingLocalWords.map(item => toCloudWord(item, vocabUserId));
-          const { error: insertError } = await window.__tdaiSupabaseClient
-            .from("user_vocabulary").insert(rows);
-          if (insertError) {
-            // A concurrent device may have added the same word. Reload before deciding it failed.
-            if (insertError.code !== "23505") throw insertError;
+          const migrationUserId = vocabUserId;
+          const client = window.__tdaiSupabaseClient;
+          // Insert one row at a time so a duplicate from another device cannot
+          // roll back every other valid local word in the batch.
+          for (const item of missingLocalWords) {
+            if (token !== vocabSwitchToken || migrationUserId !== vocabUserId) return;
+            const { error: insertError } = await client
+              .from("user_vocabulary").insert(toCloudWord(item, migrationUserId));
+            // A concurrent device may have added this word; keep migrating the rest.
+            if (insertError && insertError.code !== "23505") throw insertError;
           }
-          cloudWords = await fetchCloudVocabulary(vocabUserId);
+          cloudWords = await fetchCloudVocabulary(migrationUserId);
           if (token !== vocabSwitchToken) return;
         }
       }
@@ -4170,8 +4174,10 @@ aiRenderHistory();
     } catch (error) {
       if (token !== vocabSwitchToken) return;
       vocabCloudReady = false;
-      words = loadWords();
-      setCloudStatus("Không tải được Cloud: " + (error.message || "Lỗi kết nối") + " · Dữ liệu trên thiết bị vẫn được giữ", true);
+      // Never show device-local/guest words inside a signed-in account when cloud loading fails.
+      // The local copy remains untouched in localStorage and can be accessed again in guest mode.
+      words = [];
+      setCloudStatus("Không tải được Cloud: " + (error.message || "Lỗi kết nối") + " · Dữ liệu khách trên thiết bị vẫn được giữ riêng", true);
       renderVocabularyState();
       console.error("Không thể tải Từ vựng của tôi từ Supabase:", error);
     }
@@ -4284,6 +4290,10 @@ aiRenderHistory();
   async function addWord(event) {
     event.preventDefault();
     const input = $("myVocabInput"), button = $("myVocabAddButton"), status = $("myVocabAddStatus");
+    // Bind this AI request to the account that initiated it; never save its result
+    // into a different account if the user signs out or switches accounts mid-request.
+    const requestUserId = vocabUserId;
+    const requestToken = vocabSwitchToken;
     const word = input.value.trim();
     if (!word) return;
     if (words.some(item => item.word.toLocaleLowerCase() === word.toLocaleLowerCase())) {
@@ -4296,6 +4306,9 @@ aiRenderHistory();
 Trả về DUY NHẤT một đối tượng JSON, không markdown, theo cấu trúc:
 {"word":"từ chuẩn có mạo từ nếu là danh từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"der/die/das hoặc chuỗi rỗng","plural":"dạng số nhiều nếu là danh từ, nếu không để chuỗi rỗng","meaning":"nghĩa tiếng Việt ngắn gọn","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần"}.
 Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích cách dùng trong note. Không tự bịa thông tin.`);
+      if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) {
+        throw new Error("Tài khoản đã thay đổi trong lúc AI xử lý. Cậu hãy gửi lại từ này nhé.");
+      }
       const data = parseAIJson(reply);
       if (!data.word || !data.partOfSpeech || !data.meaning) throw new Error("Thiếu trường thông tin. Cậu thử lại nhé.");
       const entry = {
