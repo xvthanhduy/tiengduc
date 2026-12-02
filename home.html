@@ -1661,6 +1661,200 @@ body::before {
     .header { left: 40px; }
 }
 
+
+/* =========================================================
+   SIERRA HOME — responsive adaptation
+   Preserve the established Sapphire visual identity.
+========================================================= */
+.sierra-background-image {
+    max-width: 100%;
+}
+.main,
+.level-list,
+.level-card {
+    min-width: 0;
+}
+.placement-card,
+#levelB2 {
+    width: min(250px, calc(100vw - 40px));
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* Laptop: keep the desktop composition, but reclaim horizontal space. */
+@media (min-width: 901px) and (max-width: 1200px) {
+    .header {
+        top: 28px;
+        left: 32px;
+        max-width: calc(100vw - 64px);
+    }
+    .header h1 {
+        white-space: normal;
+        font-size: clamp(16px, 2.1vw, 25px);
+    }
+    .main {
+        padding-left: 32px;
+        padding-right: 24px;
+    }
+    .level-list {
+        gap: 13px;
+    }
+    .quote-led {
+        left: 32px;
+        bottom: 24px;
+        max-width: min(560px, calc(100vw - 64px));
+    }
+}
+
+/* Tablet: maintain the horizontal level navigation without clipping. */
+@media (min-width: 601px) and (max-width: 900px) {
+    .header {
+        top: 24px;
+        left: 24px;
+        max-width: calc(100vw - 48px);
+        padding: 10px 14px;
+    }
+    .header h1 {
+        white-space: normal;
+        font-size: clamp(15px, 2.6vw, 22px);
+    }
+    .main {
+        padding-left: 24px;
+        padding-right: 20px;
+    }
+    .level-list {
+        gap: 12px;
+    }
+    .level-card {
+        width: 100px;
+        min-width: 100px;
+    }
+    .level-card > .menu {
+        left: calc(100% + 12px);
+        width: min(230px, calc(100vw - 160px));
+    }
+    .placement-card,
+    #levelB2 {
+        width: min(230px, calc(100vw - 180px));
+        min-width: 0;
+    }
+    .quote-led {
+        left: 24px;
+        right: 24px;
+        bottom: 18px;
+        width: fit-content;
+        max-width: calc(100vw - 48px);
+    }
+}
+
+/* Phone: one clear vertical column, touch-sized controls, safe text wrapping. */
+@media (max-width: 600px) {
+    html, body {
+        width: 100%;
+        min-width: 0;
+    }
+    body {
+        min-height: 100svh;
+        overflow-x: hidden;
+    }
+    .sierra-background-image {
+        object-position: center center;
+    }
+    .header {
+        top: max(16px, env(safe-area-inset-top));
+        left: 14px;
+        right: 14px;
+        width: auto;
+        max-width: none;
+        padding: 9px 12px;
+    }
+    .header h1 {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        font-size: clamp(14px, 4vw, 19px);
+        line-height: 1.35;
+    }
+    .main {
+        min-height: 100svh;
+        align-items: center;
+        justify-content: center;
+        padding: 126px 16px 100px;
+    }
+    .level-list {
+        width: 100%;
+        align-items: center;
+        gap: 11px;
+    }
+    .placement-card,
+    #levelB2 {
+        width: min(250px, calc(100vw - 40px));
+        min-width: 0;
+        max-width: 100%;
+        min-height: 50px;
+        padding: 11px 12px;
+    }
+    #levelB2 .level-title {
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        text-align: center;
+        font-size: 16px;
+        line-height: 1.35;
+    }
+    .menu {
+        width: min(250px, calc(100vw - 40px));
+        max-width: 100%;
+    }
+    .menu > a,
+    .menu-item > .submenu-trigger {
+        min-height: 44px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .submenu {
+        max-width: 100%;
+    }
+    .submenu a {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .quote-led {
+        left: 12px;
+        right: 12px;
+        bottom: max(12px, env(safe-area-inset-bottom));
+        width: auto;
+        max-width: none;
+        min-height: 30px;
+        gap: 8px;
+        padding: 6px 9px;
+    }
+    .quote-led p {
+        font-size: 11px;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Very narrow phones: avoid horizontal overflow and keep controls legible. */
+@media (max-width: 380px) {
+    .main {
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+    .placement-card,
+    #levelB2,
+    .menu {
+        width: calc(100vw - 32px);
+    }
+    .header {
+        left: 10px;
+        right: 10px;
+    }
+    .header h1 {
+        font-size: 14px;
+    }
+}
+
 </style>
 </head>
 
