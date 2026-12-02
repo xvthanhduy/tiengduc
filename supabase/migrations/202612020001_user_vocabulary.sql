@@ -28,6 +28,10 @@ create index if not exists idx_user_vocabulary_user_id
 create index if not exists idx_user_vocabulary_user_created
   on public.user_vocabulary (user_id, created_at desc);
 
+-- Prevent the same normalized vocabulary item from being saved twice per user.
+create unique index if not exists idx_user_vocabulary_user_word_unique
+  on public.user_vocabulary (user_id, word_normalized);
+
 alter table public.user_vocabulary enable row level security;
 
 -- Reuse the policy names from the SQL already applied in the project.
