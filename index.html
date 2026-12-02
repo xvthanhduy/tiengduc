@@ -2349,6 +2349,32 @@ html.app-dark .focus-timer-custom input {
   .daily-vocab-task h3 { font-size:14px; }
   .daily-vocab-task p { font-size:11px; }
 }
+
+/* SIERRA premium dock icons — icon-only refresh, original layout preserved */
+.floating-dock .dock-tool-symbol,
+.floating-dock .dock-action-icon {
+    display: block;
+    width: 25px;
+    height: 25px;
+    flex: 0 0 25px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.floating-dock .ai-restore,
+.floating-dock .restore-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.floating-dock .dock-action-icon {
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+}
+
 </style>
 </head>
 
@@ -2571,7 +2597,7 @@ html.app-dark .focus-timer-custom input {
         onclick="aiShow(); closeFloatingDock();"
         title="Mở Trợ lí AI - Sierra"
         aria-label="Mở Trợ lí AI - Sierra">
-        <span class="ai-restore-label">AI</span>
+        <svg class="dock-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 0-4 12.75V19h8v-3.25A7 7 0 0 0 12 3Z"/><path d="M9 22h6M9 12l2 2 4-5M19 8l1-1M5 8 4 7"/></svg>
     </button>
 
     <button
@@ -2580,7 +2606,7 @@ html.app-dark .focus-timer-custom input {
         onclick="restorePlayer(); closeFloatingDock();"
         title="Mở trình phát nhạc"
         aria-label="Mở trình phát nhạc">
-        ♫
+        <svg class="dock-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
     </button>
 
     <button
@@ -2589,7 +2615,7 @@ html.app-dark .focus-timer-custom input {
         type="button"
         title="Từ vựng của tôi"
         aria-label="Mở Từ vựng của tôi">
-        <span class="dock-tool-symbol" aria-hidden="true">忍</span>
+        <svg class="dock-tool-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 2v4M16 2v4M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
     </button>
 
     <button
@@ -2598,7 +2624,7 @@ html.app-dark .focus-timer-custom input {
         type="button"
         title="Sticky Notes"
         aria-label="Mở Sticky Notes">
-        <span class="dock-tool-symbol" aria-hidden="true">▤</span>
+        <svg class="dock-tool-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 11h8M8 15h5M16 18l2 2 4-5"/></svg>
     </button>
 
     <button
@@ -2607,7 +2633,7 @@ html.app-dark .focus-timer-custom input {
         type="button"
         title="Lịch cá nhân của tôi"
         aria-label="Mở Lịch cá nhân của tôi">
-        <span class="dock-tool-symbol" aria-hidden="true">▦</span>
+        <svg class="dock-tool-symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 9h18M8 13h2M14 13h2M8 17h2M14 17h2"/></svg>
     </button>
 
     <button
@@ -2616,7 +2642,7 @@ html.app-dark .focus-timer-custom input {
         type="button"
         title="Focus Timer"
         aria-label="Mở Focus Timer">
-        <span class="dock-tool-symbol" aria-hidden="true">◷</span>
+        <svg class="dock-tool-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9l6 3"/><circle cx="12" cy="12" r="9"/></svg>
     </button>
 
     <button
