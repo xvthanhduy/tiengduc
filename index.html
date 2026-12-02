@@ -4055,7 +4055,7 @@ aiRenderHistory();
     node.classList.toggle("error", isError);
   }
   function normalizeGermanWord(value) {
-    return String(value || "").normalize("NFC").toLocaleLowerCase("de").trim().replace(/\\s+/g, " ");
+    return String(value || "").normalize("NFC").toLocaleLowerCase("de").trim();
   }
   function toCloudWord(item, userId) {
     return {
