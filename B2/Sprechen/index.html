@@ -828,7 +828,7 @@ select:focus {
       </select>
     </div>
 
-    <div class="field">
+    <div class="field" id="freeTopicField">
       <label for="topic">CHỦ ĐỀ HỘI THOẠI</label>
       <select id="topic">
         <option value="Freies Gespräch">Freies Gespräch</option>
@@ -942,7 +942,8 @@ const sprechenWorkspace = document.getElementById("sprechenWorkspace");
 const freeModeButton = document.getElementById("freeModeButton");
 const examModeButton = document.getElementById("examModeButton");
 const backToSprechenMenu = document.getElementById("backToSprechenMenu");
-const workspaceModeLabel = document.getElementById("workspaceModeLabel");\nlet activeSprechenMode = "free";
+const workspaceModeLabel = document.getElementById("workspaceModeLabel");
+let activeSprechenMode = "free";
 const examTaskSelect = document.getElementById("examTask");
 const examTopicSelect = document.getElementById("examTopic");
 const startPrepButton = document.getElementById("startPrepButton");
