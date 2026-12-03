@@ -694,7 +694,7 @@ select:focus {
 }
 .goethe-panel {
   display: grid;
-  grid-template-columns: 1fr 1.25fr 1.5fr auto;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 10px;
   align-items: end;
   padding: 12px 18px;
@@ -717,13 +717,18 @@ select:focus {
 .exam-tools { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:7px; }
 .exam-timer { font-weight:800; color:#245fc8; font-variant-numeric:tabular-nums; }
 .exam-start { border:0; border-radius:8px; background:#245fc8; color:white; padding:9px 12px; font-weight:750; cursor:pointer; }
-.exam-start:hover { background:#174da9; }
+ .exam-start:hover { background:#174da9; }
+.exam-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:9px; }
+.exam-start-now { background:#16845f; }
+.exam-start-now:hover { background:#106b4c; }
 @media(max-width:650px) {
  .goethe-mode-bar { display:block; padding:9px 11px; }
  .goethe-mode-bar .field { width:100%; }
  .mode-helper { margin-top:7px; }
  .goethe-panel { grid-template-columns:1fr 1fr; gap:8px; padding:9px 11px; }
- .goethe-panel .field:last-of-type { grid-column:1 / -1; }
+ .goethe-panel .field:nth-child(3) { grid-column:1 / -1; }
+ .exam-actions { grid-column:1 / -1; }
+ .exam-actions button { flex:1 1 100%; }
  .exam-briefing { padding:9px 11px; font-size:11px; }
  .exam-tools { align-items:flex-start; }
 }
@@ -805,18 +810,6 @@ select:focus {
         <option value="Verpflichtender gemeinnütziger Dienst">Gemeinnütziger Dienst</option>
       </select>
     </div>
-    <button class="exam-start" id="startPrepButton" type="button">Vorbereitung starten</button>
-  </div>
-  <div class="exam-briefing" id="examBriefing" hidden>
-    <div id="examBriefingText"></div>
-    <div class="exam-tools">
-      <span class="exam-timer" id="examTimer">Vorbereitungszeit: 15:00</span>
-      <span id="examHint">Notizen machen und anschließend frei sprechen.</span>
-    </div>
-  </div>
-
-  <div class="settings">
-
     <div class="field">
       <label for="level">TRÌNH ĐỘ TIẾNG ĐỨC</label>
       <select id="level">
@@ -827,7 +820,30 @@ select:focus {
         <option value="C1">C1 – Cao cấp</option>
       </select>
     </div>
+    <div class="exam-actions">
+      <button class="exam-start" id="startPrepButton" type="button">Chuẩn bị phần thi</button>
+      <button class="exam-start exam-start-now" id="startExamNowButton" type="button">Bắt đầu thi</button>
+    </div>
+  </div>
+  <div class="exam-briefing" id="examBriefing" hidden>
+    <div id="examBriefingText"></div>
+    <div class="exam-tools">
+      <span class="exam-timer" id="examTimer">Thời gian chuẩn bị: 15:00</span>
+      <span id="examHint">Ghi lại các ý chính. Khi thi, hãy trình bày bằng lời của mình.</span>
+    </div>
+  </div>
 
+  <div class="settings">
+    <div class="field">
+      <label for="freeLevel">TRÌNH ĐỘ TIẾNG ĐỨC</label>
+      <select id="freeLevel">
+        <option value="A1">A1 – Sơ cấp</option>
+        <option value="A2">A2 – Sơ cấp nâng cao</option>
+        <option value="B1">B1 – Trung cấp</option>
+        <option value="B2" selected>B2 – Trung cấp nâng cao</option>
+        <option value="C1">C1 – Cao cấp</option>
+      </select>
+    </div>
     <div class="field" id="freeTopicField">
       <label for="topic">CHỦ ĐỀ HỘI THOẠI</label>
       <select id="topic">
@@ -955,6 +971,7 @@ let prepTimerInterval = null;
 let prepSecondsRemaining = 0;
 
 const topicSelect = document.getElementById("topic");
+const freeLevelSelect = document.getElementById("freeLevel");
 
 const conversation = document.getElementById("conversation");
 const micButton = document.getElementById("micButton");
@@ -1081,6 +1098,7 @@ function buildTopicContext() {
 function updateExamVisibility() {
   const active = isGoetheMode();
   examTaskSelect.closest(".goethe-panel").style.display = active ? "grid" : "none";
+  document.querySelector(".settings").style.display = active ? "none" : "grid";
   document.getElementById("freeTopicField").style.display = active ? "none" : "";
   workspaceModeLabel.textContent = active ? "Goethe-Prüfung B2/C1 · Prüfungstraining" : "Hội thoại tự do · Freies Gespräch";
   examBriefing.hidden = !active;
@@ -1097,32 +1115,46 @@ function renderExamBriefing() {
   examBriefingText.innerHTML = "<strong>Goethe-Zertifikat " + x.level + " · " + x.taskName +
     "</strong><br>Thema: " + x.topic +
     "<br>" + (x.task === "teil1"
-      ? "Halte einen strukturierten Kurzvortrag. Danach beantwortest du Rückfragen."
-      : "Diskutiere kontrovers, begründe deine Position und reagiere auf Gegenargumente.") +
-    "<br>Richtwert: " + x.taskMinutes + " Minuten Prüfungsaufgabe · " + x.prepMinutes + " Minuten Vorbereitung.";
-  examTimer.textContent = "Vorbereitungszeit: " + String(x.prepMinutes).padStart(2,"0") + ":00";
+      ? "Hãy trình bày một bài nói ngắn có bố cục rõ ràng. Sau đó, trả lời các câu hỏi từ giám khảo."
+      : "Hãy cùng trao đổi và thảo luận về chủ đề, trình bày quan điểm kèm lý lẽ và phản hồi các ý kiến trái chiều.") +
+    "<br>Thời lượng tham khảo: " + x.taskMinutes + " phút làm bài · " + x.prepMinutes + " phút chuẩn bị.";
+  examTimer.textContent = "Thời gian chuẩn bị: " + String(x.prepMinutes).padStart(2,"0") + ":00";
+  examHint.textContent = "Ghi lại các ý chính. Khi thi, hãy trình bày bằng lời của mình.";
+}
+
+function activateExam() {
+  clearInterval(prepTimerInterval);
+  prepTimerInterval = null;
+  examHint.textContent = "Đã đến giờ làm bài. Nhấn micro và bắt đầu phần thi bằng tiếng Đức.";
+  setStatus("Phần chuẩn bị đã kết thúc. Bắt đầu trình bày phần thi của cậu nhé.", "success");
+  setSessionStatus("Đang trong phần thi Goethe", true);
+  micCaption.textContent = "Nhấn micro để bắt đầu phần thi";
 }
 
 function startExamPreparation() {
   const x = getExamConfig();
   clearInterval(prepTimerInterval);
   prepSecondsRemaining = x.prepMinutes * 60;
-  examHint.textContent = "Erstelle Stichpunkte. In der Prüfung sprichst du frei.";
+  examHint.textContent = "Hãy ghi lại các ý chính và sắp xếp bố cục cho phần trình bày.";
   const tick = () => {
     const m = Math.floor(prepSecondsRemaining / 60);
     const s = prepSecondsRemaining % 60;
-    examTimer.textContent = "Vorbereitungszeit: " + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+    examTimer.textContent = "Còn lại: " + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
     if (prepSecondsRemaining <= 0) {
-      clearInterval(prepTimerInterval);
-      prepTimerInterval = null;
-      examHint.textContent = "Vorbereitung beendet. Starte deine Antwort mit dem Mikrofon.";
-      setStatus("Vorbereitungszeit beendet. Beginne jetzt deine Prüfungsaufgabe.", "success");
+      activateExam();
       return;
     }
     prepSecondsRemaining--;
   };
   tick();
   prepTimerInterval = setInterval(tick, 1000);
+}
+
+function startExamImmediately() {
+  clearInterval(prepTimerInterval);
+  prepTimerInterval = null;
+  examTimer.textContent = "Không sử dụng thời gian chuẩn bị";
+  activateExam();
 }
 
 function openSprechenMode(mode) {
@@ -1162,11 +1194,16 @@ freeModeButton.addEventListener("click", () => openSprechenMode("free"));
 examModeButton.addEventListener("click", () => openSprechenMode("goethe"));
 backToSprechenMenu.addEventListener("click", returnToSprechenMenu);
 levelSelect.addEventListener("change", () => {
+  freeLevelSelect.value = levelSelect.value;
   if (isGoetheMode()) renderExamBriefing();
+});
+freeLevelSelect.addEventListener("change", () => {
+  levelSelect.value = freeLevelSelect.value;
 });
 examTaskSelect.addEventListener("change", renderExamBriefing);
 examTopicSelect.addEventListener("change", renderExamBriefing);
 startPrepButton.addEventListener("click", startExamPreparation);
+document.getElementById("startExamNowButton").addEventListener("click", startExamImmediately);
 
 
 // ========================================
