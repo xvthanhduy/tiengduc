@@ -618,6 +618,41 @@ select:focus {
   h1 { font-size: 17px; }
   .hero { padding-left: 44px; }
 }
+
+/* Goethe B2/C1 exam practice */
+.goethe-panel {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1.5fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(235,242,252,.92);
+  flex: 0 0 auto;
+}
+.goethe-panel[hidden], .exam-briefing[hidden] { display:none !important; }
+.goethe-panel .field label { font-size:10px; }
+.exam-briefing {
+  padding: 11px 18px;
+  border-bottom: 1px solid #cbdcf5;
+  background: rgba(241,247,255,.96);
+  color: #24364d;
+  font-size: 12px;
+  line-height: 1.65;
+  flex: 0 0 auto;
+}
+.exam-briefing strong { color: #245fc8; }
+.exam-tools { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:7px; }
+.exam-timer { font-weight:800; color:#245fc8; font-variant-numeric:tabular-nums; }
+.exam-start { border:0; border-radius:8px; background:#245fc8; color:white; padding:9px 12px; font-weight:750; cursor:pointer; }
+.exam-start:hover { background:#174da9; }
+@media(max-width:650px) {
+ .goethe-panel { grid-template-columns:1fr 1fr; gap:8px; padding:9px 11px; }
+ .goethe-panel .field:last-of-type { grid-column:1 / -1; }
+ .exam-briefing { padding:9px 11px; font-size:11px; }
+ .exam-tools { align-items:flex-start; }
+}
+
 </style>
 </head>
 
@@ -642,6 +677,46 @@ select:focus {
 
 <section class="main-card">
 
+  <div class="goethe-panel">
+    <div class="field">
+      <label for="practiceMode">LUYỆN TẬP</label>
+      <select id="practiceMode">
+        <option value="free">Hội thoại tự do</option>
+        <option value="goethe">Goethe-Prüfung B2/C1</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="examTask">PHẦN THI</label>
+      <select id="examTask">
+        <option value="teil1">Teil 1 · Vortrag</option>
+        <option value="teil2">Teil 2 · Diskussion</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="examTopic">CHỦ ĐỀ GOETHE</label>
+      <select id="examTopic">
+        <option value="Künstliche Intelligenz in der Bildung">KI in der Bildung</option>
+        <option value="Homeoffice und flexible Arbeitsmodelle">Homeoffice</option>
+        <option value="Soziale Medien und psychische Gesundheit">Soziale Medien</option>
+        <option value="Umweltschutz und individuelle Verantwortung">Umweltschutz</option>
+        <option value="Studium oder Berufsausbildung">Studium oder Ausbildung</option>
+        <option value="Nachhaltiger Konsum und Fast Fashion">Nachhaltiger Konsum</option>
+        <option value="Mobilität der Zukunft und öffentlicher Verkehr">Mobilität</option>
+        <option value="Chancen und Risiken der Digitalisierung">Digitalisierung</option>
+        <option value="Work-Life-Balance und Vier-Tage-Woche">Vier-Tage-Woche</option>
+        <option value="Verpflichtender gemeinnütziger Dienst">Gemeinnütziger Dienst</option>
+      </select>
+    </div>
+    <button class="exam-start" id="startPrepButton" type="button">Vorbereitung starten</button>
+  </div>
+  <div class="exam-briefing" id="examBriefing" hidden>
+    <div id="examBriefingText"></div>
+    <div class="exam-tools">
+      <span class="exam-timer" id="examTimer">Vorbereitungszeit: 15:00</span>
+      <span id="examHint">Notizen machen und anschließend frei sprechen.</span>
+    </div>
+  </div>
+
   <div class="settings">
 
     <div class="field">
@@ -658,15 +733,14 @@ select:focus {
     <div class="field">
       <label for="topic">CHỦ ĐỀ HỘI THOẠI</label>
       <select id="topic">
-        <option>Freies Gespräch</option>
-        <option>Alltag und Freizeit</option>
-        <option>Arbeit und Beruf</option>
-        <option>Reisen und Urlaub</option>
-        <option>Gesundheit</option>
-        <option>Umwelt und Nachhaltigkeit</option>
-        <option>Technologie und KI</option>
-        <option>Bildung und Lernen</option>
-        <option>Goethe-Prüfung</option>
+        <option value="Freies Gespräch">Freies Gespräch</option>
+        <option value="Alltag und Freizeit">Alltag und Freizeit</option>
+        <option value="Arbeit und Beruf">Arbeit und Beruf</option>
+        <option value="Reisen und Urlaub">Reisen und Urlaub</option>
+        <option value="Gesundheit">Gesundheit</option>
+        <option value="Umwelt und Nachhaltigkeit">Umwelt und Nachhaltigkeit</option>
+        <option value="Technologie und KI">Technologie und KI</option>
+        <option value="Bildung und Lernen">Bildung und Lernen</option>
       </select>
     </div>
 
@@ -765,6 +839,17 @@ const CHAT_URL = WORKER_URL + "/api/chat";
 // ========================================
 
 const levelSelect = document.getElementById("level");
+const practiceModeSelect = document.getElementById("practiceMode");
+const examTaskSelect = document.getElementById("examTask");
+const examTopicSelect = document.getElementById("examTopic");
+const startPrepButton = document.getElementById("startPrepButton");
+const examBriefing = document.getElementById("examBriefing");
+const examBriefingText = document.getElementById("examBriefingText");
+const examTimer = document.getElementById("examTimer");
+const examHint = document.getElementById("examHint");
+let prepTimerInterval = null;
+let prepSecondsRemaining = 0;
+
 const topicSelect = document.getElementById("topic");
 
 const conversation = document.getElementById("conversation");
@@ -852,6 +937,95 @@ function removeWelcome() {
 function scrollToBottom() {
   conversation.scrollTop = conversation.scrollHeight;
 }
+
+
+// ========================================
+// GOETHE B2/C1 EXAM PRACTICE
+// ========================================
+function isGoetheMode() {
+  return practiceModeSelect.value === "goethe";
+}
+
+function getExamConfig() {
+  const level = levelSelect.value;
+  const task = examTaskSelect.value;
+  const isC1 = level === "C1";
+  const prepMinutes = isC1 ? 20 : 15;
+  const taskMinutes = task === "teil1" ? (isC1 ? 5 : 4) : 5;
+  const taskName = task === "teil1" ? "Teil 1 – Vortrag" : "Teil 2 – Diskussion";
+  const topic = examTopicSelect.value;
+  const taskInstruction = task === "teil1"
+    ? "Du bist Goethe-Prüfungspartner und Prüfer. Simuliere Teil 1: Gib mir eine klare Aufgabenstellung zu einem Kurzvortrag über das gewählte Thema. Ich soll eine Position entwickeln, Aspekte strukturieren, Beispiele und Argumente nennen und am Ende zusammenfassen. Höre meinem Vortrag zu und stelle danach passende vertiefende Rückfragen. Unterbrich mich nicht während des Vortrags."
+    : "Du bist mein Goethe-Prüfungspartner. Simuliere Teil 2 als kontroverse Diskussion zum gewählten Thema. Vertrete eine plausible Gegenposition, bringe Argumente ein, reagiere auf meine Argumente, stelle Rückfragen und hilf dabei, gemeinsam abzuwägen. Führe einen natürlichen Prüfungsaustausch auf Deutsch.";
+  return { level, task, prepMinutes, taskMinutes, taskName, topic, taskInstruction };
+}
+
+function buildTopicContext() {
+  if (!isGoetheMode()) return topicSelect.value;
+  const x = getExamConfig();
+  return [
+    "GOETHE-ZERTIFIKAT " + x.level + " – MÜNDLICHE PRÜFUNG.",
+    "Prüfungsteil: " + x.taskName + ".",
+    "Thema: " + x.topic + ".",
+    "Zielzeit für diese Aufgabe: ca. " + x.taskMinutes + " Minuten.",
+    "Niveaugerechte Sprache und anspruchsvolle, realistische Prüfungsinteraktion verwenden.",
+    x.taskInstruction,
+    "Gib zunächst nur die Aufgabenstellung und starte die Prüfung auf Deutsch. Keine Musterlösung vorwegnehmen."
+  ].join(" ");
+}
+
+function updateExamVisibility() {
+  const active = isGoetheMode();
+  examTaskSelect.closest(".goethe-panel").style.display = active ? "grid" : "none";
+  examBriefing.hidden = !active;
+  if (!active) {
+    clearInterval(prepTimerInterval);
+    prepTimerInterval = null;
+  } else {
+    renderExamBriefing();
+  }
+}
+
+function renderExamBriefing() {
+  const x = getExamConfig();
+  examBriefingText.innerHTML = "<strong>Goethe-Zertifikat " + x.level + " · " + x.taskName +
+    "</strong><br>Thema: " + x.topic +
+    "<br>" + (x.task === "teil1"
+      ? "Halte einen strukturierten Kurzvortrag. Danach beantwortest du Rückfragen."
+      : "Diskutiere kontrovers, begründe deine Position und reagiere auf Gegenargumente.") +
+    "<br>Richtwert: " + x.taskMinutes + " Minuten Prüfungsaufgabe · " + x.prepMinutes + " Minuten Vorbereitung.";
+  examTimer.textContent = "Vorbereitungszeit: " + String(x.prepMinutes).padStart(2,"0") + ":00";
+}
+
+function startExamPreparation() {
+  const x = getExamConfig();
+  clearInterval(prepTimerInterval);
+  prepSecondsRemaining = x.prepMinutes * 60;
+  examHint.textContent = "Erstelle Stichpunkte. In der Prüfung sprichst du frei.";
+  const tick = () => {
+    const m = Math.floor(prepSecondsRemaining / 60);
+    const s = prepSecondsRemaining % 60;
+    examTimer.textContent = "Vorbereitungszeit: " + String(m).padStart(2,"0") + ":" + String(s).padStart(2,"0");
+    if (prepSecondsRemaining <= 0) {
+      clearInterval(prepTimerInterval);
+      prepTimerInterval = null;
+      examHint.textContent = "Vorbereitung beendet. Starte deine Antwort mit dem Mikrofon.";
+      setStatus("Vorbereitungszeit beendet. Beginne jetzt deine Prüfungsaufgabe.", "success");
+      return;
+    }
+    prepSecondsRemaining--;
+  };
+  tick();
+  prepTimerInterval = setInterval(tick, 1000);
+}
+
+practiceModeSelect.addEventListener("change", updateExamVisibility);
+levelSelect.addEventListener("change", () => {
+  if (isGoetheMode()) renderExamBriefing();
+});
+examTaskSelect.addEventListener("change", renderExamBriefing);
+examTopicSelect.addEventListener("change", renderExamBriefing);
+startPrepButton.addEventListener("click", startExamPreparation);
 
 
 // ========================================
@@ -1260,7 +1434,7 @@ async function getAIResponse(transcript) {
     },
     body: JSON.stringify({
       level: levelSelect.value,
-      topic: topicSelect.value,
+      topic: buildTopicContext(),
       history: nextHistory.slice(-12)
     })
   });
@@ -1553,6 +1727,7 @@ if ("speechSynthesis" in window) {
 }
 
 updateButtons();
+updateExamVisibility();
 
 </script>
 
