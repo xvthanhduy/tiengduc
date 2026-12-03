@@ -199,6 +199,30 @@ select:focus {
   color: var(--muted);
 }
 
+.speaking-interaction-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 340px;
+  flex: 1 1 auto;
+  border: 1px solid rgba(117,151,202,.32);
+  border-radius: 16px;
+  overflow: hidden;
+  background: rgba(255,255,255,.42);
+}
+.speaking-interaction-area[hidden] { display: none !important; }
+.interaction-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 13px 18px;
+  border-bottom: 1px solid rgba(117,151,202,.25);
+  background: rgba(232,240,252,.82);
+}
+.interaction-heading strong { color: #174b96; font-size: 15px; }
+.interaction-heading span { color: #586b84; font-size: 12px; line-height: 1.55; }
+#speakingInteractionArea .conversation { min-height: 210px; }
+#speakingInteractionArea .controls { flex: 0 0 auto; }
+
 .conversation {
   flex: 1 1 auto;
   min-height: 0;
@@ -860,6 +884,12 @@ select:focus {
 
   </div>
 
+  <div class="speaking-interaction-area" id="speakingInteractionArea">
+  <div class="interaction-heading">
+    <strong id="interactionTitle">Không gian hội thoại với AI</strong>
+    <span id="interactionDescription">Nói tiếng Đức qua micro, sau đó gửi câu trả lời để AI phản hồi.</span>
+  </div>
+
   <div class="session-info">
     <div class="session-label">
       <span class="status-dot" id="statusDot"></span>
@@ -924,6 +954,7 @@ select:focus {
     </div>
 
   </div>
+</div>
 
 </section>
 
@@ -972,6 +1003,11 @@ let prepSecondsRemaining = 0;
 
 const topicSelect = document.getElementById("topic");
 const freeLevelSelect = document.getElementById("freeLevel");
+
+const speakingInteractionArea = document.getElementById("speakingInteractionArea");
+const interactionTitle = document.getElementById("interactionTitle");
+const interactionDescription = document.getElementById("interactionDescription");
+let examSessionStarted = false;
 
 const conversation = document.getElementById("conversation");
 const micButton = document.getElementById("micButton");
@@ -1102,6 +1138,16 @@ function updateExamVisibility() {
   document.getElementById("freeTopicField").style.display = active ? "none" : "";
   workspaceModeLabel.textContent = active ? "Goethe-Prüfung B2/C1 · Prüfungstraining" : "Hội thoại tự do · Freies Gespräch";
   examBriefing.hidden = !active;
+  speakingInteractionArea.hidden = active;
+  if (active) {
+    interactionTitle.textContent = "Phòng thi nói với AI";
+    interactionDescription.textContent = "Giám khảo AI sẽ đưa ra yêu cầu bằng tiếng Đức. Hãy trả lời bằng micro, gửi câu trả lời và tiếp tục phần thi.";
+    examSessionStarted = false;
+  } else {
+    interactionTitle.textContent = "Không gian hội thoại với AI";
+    interactionDescription.textContent = "Nói tiếng Đức qua micro, sau đó gửi câu trả lời để AI phản hồi.";
+    speakingInteractionArea.hidden = false;
+  }
   if (!active) {
     clearInterval(prepTimerInterval);
     prepTimerInterval = null;
@@ -1125,10 +1171,60 @@ function renderExamBriefing() {
 function activateExam() {
   clearInterval(prepTimerInterval);
   prepTimerInterval = null;
-  examHint.textContent = "Đã đến giờ làm bài. Nhấn micro và bắt đầu phần thi bằng tiếng Đức.";
-  setStatus("Phần chuẩn bị đã kết thúc. Bắt đầu trình bày phần thi của cậu nhé.", "success");
-  setSessionStatus("Đang trong phần thi Goethe", true);
-  micCaption.textContent = "Nhấn micro để bắt đầu phần thi";
+  speakingInteractionArea.hidden = false;
+  interactionTitle.textContent = "Phòng thi nói với AI";
+  interactionDescription.textContent = "Giám khảo AI sẽ đưa ra yêu cầu bằng tiếng Đức. Hãy trả lời bằng micro, gửi câu trả lời và tiếp tục phần thi.";
+  examHint.textContent = "Phần thi đã bắt đầu. Lắng nghe giám khảo AI, sau đó nhấn micro để trả lời.";
+  setStatus("Đang kết nối giám khảo AI và khởi động phần thi...", "success");
+  setSessionStatus("Đang khởi động phần thi Goethe", true);
+  micCaption.textContent = "Nhấn micro để trả lời giám khảo";
+  updateButtons();
+  startExaminerSession();
+}
+
+async function startExaminerSession() {
+  if (examSessionStarted || !sessionActive || !isGoetheMode()) return;
+  examSessionStarted = true;
+  isProcessing = true;
+  updateButtons();
+  showTyping();
+  try {
+    const openingRequest = "Bitte beginne jetzt die mündliche Prüfungsaufgabe. Stelle mir die konkrete Aufgabenstellung auf Deutsch und erkläre kurz, was ich tun soll. Warte anschließend auf meine Antwort.";
+    const response = await fetch(CHAT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        level: levelSelect.value,
+        topic: buildTopicContext(),
+        history: [{ role: "user", content: openingRequest }]
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || data.message || "Không thể kết nối giám khảo AI.");
+    }
+    const answer = data.reply || data.response || data.message || data.content ||
+      data.choices?.[0]?.message?.content || "";
+    if (typeof answer !== "string" || !answer.trim()) {
+      throw new Error("Giám khảo AI chưa trả về đề bài. Cậu hãy thử bắt đầu lại.");
+    }
+    conversationHistory = [
+      { role: "assistant", content: answer.trim() }
+    ];
+    addMessage("assistant", answer.trim());
+    setStatus("Giám khảo AI đã đưa ra đề bài. Cậu hãy bắt đầu trả lời bằng micro.", "success");
+    setSessionStatus("Phần thi Goethe đang diễn ra", true);
+    speakGerman(answer.trim());
+  } catch (error) {
+    console.error("Goethe examiner start error:", error);
+    examSessionStarted = false;
+    setStatus("Không thể khởi động giám khảo AI: " + error.message, "error");
+    setSessionStatus("Chưa kết nối được giám khảo AI");
+  } finally {
+    hideTyping();
+    isProcessing = false;
+    updateButtons();
+  }
 }
 
 function startExamPreparation() {
@@ -1827,6 +1923,7 @@ function endConversation() {
 
 function startNewConversation() {
   if (isProcessing) return;
+  examSessionStarted = false;
 
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
