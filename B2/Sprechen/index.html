@@ -620,6 +620,22 @@ select:focus {
 }
 
 /* Goethe B2/C1 exam practice */
+.goethe-mode-bar {
+  display:flex;
+  align-items:end;
+  gap:14px;
+  padding:12px 18px;
+  border-bottom:1px solid var(--border);
+  background:rgba(235,242,252,.92);
+  flex:0 0 auto;
+}
+.goethe-mode-bar .field { width:min(100%, 320px); }
+.mode-helper {
+  margin:0 0 2px;
+  color:#53657d;
+  font-size:11px;
+  line-height:1.5;
+}
 .goethe-panel {
   display: grid;
   grid-template-columns: 1fr 1.25fr 1.5fr auto;
@@ -647,6 +663,9 @@ select:focus {
 .exam-start { border:0; border-radius:8px; background:#245fc8; color:white; padding:9px 12px; font-weight:750; cursor:pointer; }
 .exam-start:hover { background:#174da9; }
 @media(max-width:650px) {
+ .goethe-mode-bar { display:block; padding:9px 11px; }
+ .goethe-mode-bar .field { width:100%; }
+ .mode-helper { margin-top:7px; }
  .goethe-panel { grid-template-columns:1fr 1fr; gap:8px; padding:9px 11px; }
  .goethe-panel .field:last-of-type { grid-column:1 / -1; }
  .exam-briefing { padding:9px 11px; font-size:11px; }
@@ -677,7 +696,7 @@ select:focus {
 
 <section class="main-card">
 
-  <div class="goethe-panel">
+  <div class="goethe-mode-bar">
     <div class="field">
       <label for="practiceMode">LUYỆN TẬP</label>
       <select id="practiceMode">
@@ -685,6 +704,10 @@ select:focus {
         <option value="goethe">Goethe-Prüfung B2/C1</option>
       </select>
     </div>
+    <p class="mode-helper">Chọn Goethe-Prüfung B2/C1 để mở bài luyện thi theo cấu trúc Teil 1 và Teil 2.</p>
+  </div>
+
+  <div class="goethe-panel" style="display:none">
     <div class="field">
       <label for="examTask">PHẦN THI</label>
       <select id="examTask">
