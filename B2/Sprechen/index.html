@@ -35,7 +35,7 @@ body {
   color: var(--text);
 
   /* Hình nền 11.jpg hiển thị nguyên bản, không phủ lớp làm mờ */
-  background: #7c96ad url("../../11.jpg")
+  background: #7c96ad url("../../11.png")
     center center / cover fixed no-repeat;
 }
 
@@ -754,7 +754,7 @@ select:focus {
 <section class="sprechen-menu" id="sprechenMenu" aria-label="Sprechen auswählen">
   <div class="menu-heading">
     <span class="menu-eyebrow">SIERRA · SPRECHEN</span>
-    <h2>Wie möchtest du sprechen?</h2>
+    <h2>Hãy lựa chọn phương thức luyện tập:</h2>
     <p>Chọn phương thức luyện nói phù hợp với mục tiêu hôm nay.</p>
   </div>
   <div class="sprechen-options">
@@ -777,7 +777,8 @@ select:focus {
 
 <section class="main-card" id="sprechenWorkspace" hidden>
 
-  <div class="goethe-mode-bar">\n    <button class="mode-back-button" id="backToSprechenMenu" type="button">← Chọn chế độ khác</button>
+  <div class="goethe-mode-bar">
+    <button class="mode-back-button" id="backToSprechenMenu" type="button">← Chọn chế độ khác</button>
     <div class="field">
       <label for="practiceMode">LUYỆN TẬP</label>
       <select id="practiceMode">
@@ -788,7 +789,7 @@ select:focus {
     <p class="mode-helper">Chọn Goethe-Prüfung B2/C1 để mở bài luyện thi theo cấu trúc Teil 1 và Teil 2.</p>
   </div>
 
-  <div class="goethe-panel" style="display:none">
+  <div class="goethe-panel">
     <div class="field">
       <label for="examTask">PHẦN THI</label>
       <select id="examTask">
@@ -942,7 +943,12 @@ const CHAT_URL = WORKER_URL + "/api/chat";
 // 2. ELEMENTS
 // ========================================
 
-const levelSelect = document.getElementById("level");\nconst sprechenMenu = document.getElementById("sprechenMenu");\nconst sprechenWorkspace = document.getElementById("sprechenWorkspace");\nconst freeModeButton = document.getElementById("freeModeButton");\nconst examModeButton = document.getElementById("examModeButton");\nconst backToSprechenMenu = document.getElementById("backToSprechenMenu");
+const levelSelect = document.getElementById("level");
+const sprechenMenu = document.getElementById("sprechenMenu");
+const sprechenWorkspace = document.getElementById("sprechenWorkspace");
+const freeModeButton = document.getElementById("freeModeButton");
+const examModeButton = document.getElementById("examModeButton");
+const backToSprechenMenu = document.getElementById("backToSprechenMenu");
 const practiceModeSelect = document.getElementById("practiceMode");
 const examTaskSelect = document.getElementById("examTask");
 const examTopicSelect = document.getElementById("examTopic");
