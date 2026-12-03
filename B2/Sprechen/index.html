@@ -1081,6 +1081,8 @@ function buildTopicContext() {
 function updateExamVisibility() {
   const active = isGoetheMode();
   examTaskSelect.closest(".goethe-panel").style.display = active ? "grid" : "none";
+  document.getElementById("freeTopicField").style.display = active ? "none" : "";
+  workspaceModeLabel.textContent = active ? "Goethe-Prüfung B2/C1 · Prüfungstraining" : "Hội thoại tự do · Freies Gespräch";
   examBriefing.hidden = !active;
   if (!active) {
     clearInterval(prepTimerInterval);
@@ -1150,7 +1152,6 @@ function returnToSprechenMenu() {
 freeModeButton.addEventListener("click", () => openSprechenMode("free"));
 examModeButton.addEventListener("click", () => openSprechenMode("goethe"));
 backToSprechenMenu.addEventListener("click", returnToSprechenMenu);
-practiceModeSelect.addEventListener("change", updateExamVisibility);
 levelSelect.addEventListener("change", () => {
   if (isGoetheMode()) renderExamBriefing();
 });
