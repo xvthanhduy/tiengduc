@@ -764,6 +764,62 @@ select:focus {
  .exam-tools { align-items:flex-start; }
 }
 
+
+/* Separate Goethe exam room popup */
+.exam-room-modal { display: contents; }
+.exam-room-modal.is-open {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vh, 28px);
+  background: rgba(12, 24, 43, .68);
+  backdrop-filter: blur(9px);
+}
+.exam-room-modal.is-open .speaking-interaction-area {
+  width: min(100%, 980px);
+  height: min(88dvh, 820px);
+  min-height: 0;
+  border: 1px solid rgba(255,255,255,.8);
+  border-radius: 20px;
+  background: rgba(255,255,255,.98);
+  box-shadow: 0 28px 90px rgba(0,0,0,.35);
+}
+.exam-room-modal.is-open .conversation { min-height: 0; }
+.exam-room-modal.is-open .controls { padding: 14px 20px 16px; }
+.exam-guidance {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(18px, 3vw, 30px);
+  background: linear-gradient(145deg, rgba(246,249,255,.97), rgba(232,240,252,.92));
+  color: #26364d;
+}
+.exam-guidance[hidden] { display:none !important; }
+.guidance-intro { max-width: 780px; margin: 0 auto 22px; text-align:center; }
+.guidance-kicker { color:#3978e8; font-size:10px; font-weight:850; letter-spacing:2px; }
+.guidance-intro h2 { margin:8px 0; font-size:clamp(21px,2.5vw,28px); color:#1e2d43; }
+.guidance-intro p { margin:0; color:#62738a; font-size:12px; line-height:1.75; }
+.guidance-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.guidance-card { padding:17px 18px; border:1px solid #dce6f4; border-radius:14px; background:rgba(255,255,255,.88); }
+.guidance-icon { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:9px; background:#eaf1ff; color:#3978e8; font-size:11px; font-weight:850; }
+.guidance-card h3 { margin:10px 0 6px; color:#263b59; font-size:14px; }
+.guidance-card p { margin:0; color:#66778d; font-size:11px; line-height:1.7; }
+.guidance-focus { display:grid; grid-template-columns:1.1fr .9fr; gap:14px; margin-top:14px; padding:17px 19px; border:1px solid #cadcf7; border-radius:14px; background:rgba(255,255,255,.76); }
+.guidance-focus strong { color:#245fc8; font-size:12px; }
+.guidance-focus p, .guidance-focus li { color:#5e6f85; font-size:11px; line-height:1.7; }
+.guidance-focus p { margin:7px 0 0; }
+.guidance-checklist ul { margin:7px 0 0; padding-left:18px; }
+.guidance-footer { display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:16px; color:#526783; font-size:10px; line-height:1.6; }
+@media(max-width:650px) {
+  .exam-room-modal.is-open { padding:0; }
+  .exam-room-modal.is-open .speaking-interaction-area { width:100%; height:100dvh; border-radius:0; }
+  .guidance-grid, .guidance-focus { grid-template-columns:1fr; }
+  .exam-guidance { padding:16px 13px; }
+  .guidance-card { padding:14px; }
+}
+
 </style>
 </head>
 
@@ -868,6 +924,55 @@ select:focus {
     </div>
   </div>
 
+  <section class="exam-guidance" id="examGuidance" hidden aria-label="Hướng dẫn luyện thi">
+    <div class="guidance-intro">
+      <span class="guidance-kicker">GOETHE · MÜNDLICHE PRÜFUNG</span>
+      <h2>Hướng dẫn phần thi nói</h2>
+      <p>Chuẩn bị ý tưởng, sắp xếp lập luận và luyện cách diễn đạt tự nhiên. Khi bắt đầu thi, giám khảo AI sẽ mở phòng thi riêng để tương tác trực tiếp với cậu.</p>
+    </div>
+    <div class="guidance-grid">
+      <article class="guidance-card">
+        <span class="guidance-icon">01</span>
+        <h3>Hiểu rõ nhiệm vụ</h3>
+        <p>Đọc chủ đề và yêu cầu của phần thi. Xác định vấn đề trọng tâm, đối tượng liên quan và điều mà đề bài yêu cầu cậu thực hiện.</p>
+      </article>
+      <article class="guidance-card">
+        <span class="guidance-icon">02</span>
+        <h3>Xây dựng lập luận</h3>
+        <p>Chuẩn bị 1–2 luận điểm chính. Với mỗi luận điểm, hãy giải thích lý do, đưa ra ví dụ cụ thể và nêu hệ quả hoặc góc nhìn đối lập.</p>
+      </article>
+      <article class="guidance-card">
+        <span class="guidance-icon">03</span>
+        <h3>Diễn đạt mạch lạc</h3>
+        <p>Dùng từ nối để liên kết ý: <em>zunächst, außerdem, allerdings, deshalb, einerseits … andererseits</em>. Ưu tiên câu rõ ràng thay vì cố dùng cấu trúc quá phức tạp.</p>
+      </article>
+      <article class="guidance-card">
+        <span class="guidance-icon">04</span>
+        <h3>Tương tác như kỳ thi thật</h3>
+        <p>Lắng nghe câu hỏi, phản hồi đúng trọng tâm, bảo vệ quan điểm và đặt câu hỏi lại khi phù hợp. Không cần học thuộc một bài mẫu.</p>
+      </article>
+    </div>
+    <div class="guidance-focus">
+      <div>
+        <strong id="guidanceTaskTitle">Teil 1 · Vortrag</strong>
+        <p id="guidanceTaskText">Mở đầu chủ đề, trình bày quan điểm, phát triển các ý bằng lý do và ví dụ, sau đó kết luận ngắn gọn và trả lời câu hỏi của giám khảo.</p>
+      </div>
+      <div class="guidance-checklist">
+        <strong>Trước khi bắt đầu</strong>
+        <ul>
+          <li>Xác định quan điểm hoặc thông điệp chính.</li>
+          <li>Chọn ví dụ thực tế để minh họa.</li>
+          <li>Sắp xếp mở bài, nội dung và kết luận.</li>
+          <li>Giữ nhịp nói bình tĩnh, phát âm rõ ràng.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="guidance-footer">
+      <span>🎙 Phòng thi AI sẽ xuất hiện khi cậu bắt đầu thi hoặc khi hết thời gian chuẩn bị.</span>
+      <span>Hãy dùng thời gian chuẩn bị để ghi từ khóa, không cần viết nguyên bài.</span>
+    </div>
+  </section>
+
   <div class="settings">
     <div class="field">
       <label for="freeLevel">TRÌNH ĐỘ TIẾNG ĐỨC</label>
@@ -895,6 +1000,9 @@ select:focus {
 
   </div>
 
+</section>
+
+<div class="exam-room-modal" id="examRoomModal" aria-label="Phòng thi nói với AI">
   <div class="speaking-interaction-area" id="speakingInteractionArea">
   <div class="interaction-heading">
     <strong id="interactionTitle">Không gian hội thoại với AI</strong>
@@ -966,8 +1074,7 @@ select:focus {
 
   </div>
 </div>
-
-</section>
+</div>
 
 <div class="footer-note">
   Deutsch Sprechen AI · Powered by Groq and Cloudflare Workers
@@ -1007,6 +1114,9 @@ const examTopicSelect = document.getElementById("examTopic");
 const startPrepButton = document.getElementById("startPrepButton");
 const examBriefing = document.getElementById("examBriefing");
 const examBriefingText = document.getElementById("examBriefingText");
+const examGuidance = document.getElementById("examGuidance");
+const guidanceTaskTitle = document.getElementById("guidanceTaskTitle");
+const guidanceTaskText = document.getElementById("guidanceTaskText");
 const examTimer = document.getElementById("examTimer");
 const examHint = document.getElementById("examHint");
 let prepTimerInterval = null;
@@ -1016,6 +1126,7 @@ const topicSelect = document.getElementById("topic");
 const freeLevelSelect = document.getElementById("freeLevel");
 
 const speakingInteractionArea = document.getElementById("speakingInteractionArea");
+const examRoomModal = document.getElementById("examRoomModal");
 const interactionTitle = document.getElementById("interactionTitle");
 const interactionDescription = document.getElementById("interactionDescription");
 let examSessionStarted = false;
@@ -1160,7 +1271,9 @@ function updateExamVisibility() {
   document.getElementById("freeTopicField").style.display = active ? "none" : "";
   workspaceModeLabel.textContent = active ? "Goethe-Prüfung B2/C1 · Prüfungstraining" : "Hội thoại tự do · Freies Gespräch";
   examBriefing.hidden = !active;
+  examGuidance.hidden = !active;
   speakingInteractionArea.hidden = active;
+  examRoomModal.classList.remove("is-open");
   if (active) {
     interactionTitle.textContent = "Phòng thi nói với AI";
     interactionDescription.textContent = "Giám khảo AI sẽ đưa ra yêu cầu bằng tiếng Đức. Hãy trả lời bằng micro, gửi câu trả lời và tiếp tục phần thi.";
@@ -1180,6 +1293,10 @@ function updateExamVisibility() {
 
 function renderExamBriefing() {
   const x = getExamConfig();
+  guidanceTaskTitle.textContent = x.task === "teil1" ? "Teil 1 · Vortrag" : "Teil 2 · Diskussion";
+  guidanceTaskText.textContent = x.task === "teil1"
+    ? "Mở đầu chủ đề, trình bày quan điểm, phát triển các ý bằng lý do và ví dụ, sau đó kết luận ngắn gọn và trả lời câu hỏi của giám khảo."
+    : "Trao đổi hai chiều với giám khảo AI. Nêu lập trường ủng hộ hoặc phản đối, bảo vệ quan điểm bằng lý lẽ và ví dụ, phản hồi ý kiến đối lập, đặt câu hỏi và cùng tổng kết hoặc tìm hướng dung hòa.";
   const randomPending = examTopicSelect.value === "__random__" && !activeExamTopic;
   const teil2Guidance = [
     "<strong>Nhiệm vụ của cậu:</strong>",
@@ -1207,6 +1324,7 @@ function activateExam() {
   clearInterval(prepTimerInterval);
   prepTimerInterval = null;
   speakingInteractionArea.hidden = false;
+  examRoomModal.classList.add("is-open");
   interactionTitle.textContent = "Phòng thi nói với AI";
   interactionDescription.textContent = "Giám khảo AI sẽ đưa ra yêu cầu bằng tiếng Đức. Hãy trả lời bằng micro, gửi câu trả lời và tiếp tục phần thi.";
   examHint.textContent = "Phần thi đã bắt đầu. Lắng nghe giám khảo AI, sau đó nhấn micro để trả lời.";
@@ -1984,6 +2102,11 @@ function endConversation() {
 
   setSessionStatus("Hội thoại đã kết thúc");
 
+  if (isGoetheMode()) {
+    examRoomModal.classList.remove("is-open");
+    speakingInteractionArea.hidden = true;
+  }
+
   setStatus(
     "Hội thoại đã kết thúc. Nhấn Bắt đầu lại để luyện tập tiếp."
   );
@@ -2052,6 +2175,11 @@ sendButton.addEventListener("click", sendToAI);
 endButton.addEventListener("click", () => {
   if (!sessionActive) {
     startNewConversation();
+    if (isGoetheMode()) {
+      speakingInteractionArea.hidden = false;
+      examRoomModal.classList.add("is-open");
+      startExaminerSession();
+    }
   } else {
     endConversation();
   }
