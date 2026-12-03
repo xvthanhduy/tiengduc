@@ -1127,9 +1127,18 @@ function startExamPreparation() {
 
 function openSprechenMode(mode) {
   activeSprechenMode = mode;
+
+  // Nếu phiên trước đã kết thúc, khởi tạo phiên mới trước khi hiển thị workspace.
+  // Tránh trường hợp nút micro vẫn bị disabled khi người học quay lại từ menu.
+  if (!sessionActive) {
+    startNewConversation();
+  }
+
   sprechenMenu.hidden = true;
   sprechenWorkspace.hidden = false;
   updateExamVisibility();
+  updateButtons();
+
   if (mode === "free") {
     setStatus("Hội thoại tự do đã sẵn sàng. Chọn chủ đề và nhấn micro để bắt đầu.");
   } else {
