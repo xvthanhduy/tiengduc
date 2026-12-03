@@ -742,9 +742,14 @@ select:focus {
 .exam-timer { font-weight:800; color:#245fc8; font-variant-numeric:tabular-nums; }
 .exam-start { border:0; border-radius:8px; background:#245fc8; color:white; padding:9px 12px; font-weight:750; cursor:pointer; }
  .exam-start:hover { background:#174da9; }
-.exam-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:9px; }
+.exam-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:flex-start; gap:12px; }
+.exam-now-wrap { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+.exam-now-wrap small { max-width:260px; color:#5b6b80; font-size:10px; line-height:1.4; }
 .exam-start-now { background:#16845f; }
 .exam-start-now:hover { background:#106b4c; }
+.exam-start:disabled { opacity:.48; cursor:not-allowed; filter:grayscale(.25); }
+.exam-start:disabled:hover { background:#245fc8; }
+.exam-start-now:disabled:hover { background:#16845f; }
 @media(max-width:650px) {
  .goethe-mode-bar { display:block; padding:9px 11px; }
  .goethe-mode-bar .field { width:100%; }
@@ -753,6 +758,8 @@ select:focus {
  .goethe-panel .field:nth-child(3) { grid-column:1 / -1; }
  .exam-actions { grid-column:1 / -1; }
  .exam-actions button { flex:1 1 100%; }
+ .exam-now-wrap { width:100%; }
+ .exam-now-wrap small { max-width:none; }
  .exam-briefing { padding:9px 11px; font-size:11px; }
  .exam-tools { align-items:flex-start; }
 }
@@ -813,6 +820,16 @@ select:focus {
 
   <div class="goethe-panel">
     <div class="field">
+      <label for="level">TRÌNH ĐỘ TIẾNG ĐỨC</label>
+      <select id="level">
+        <option value="A1">A1 – Sơ cấp</option>
+        <option value="A2">A2 – Sơ cấp nâng cao</option>
+        <option value="B1">B1 – Trung cấp</option>
+        <option value="B2" selected>B2 – Trung cấp nâng cao</option>
+        <option value="C1">C1 – Cao cấp</option>
+      </select>
+    </div>
+    <div class="field">
       <label for="examTask">PHẦN THI</label>
       <select id="examTask">
         <option value="teil1">Teil 1 · Vortrag</option>
@@ -832,21 +849,15 @@ select:focus {
         <option value="Chancen und Risiken der Digitalisierung">Digitalisierung</option>
         <option value="Work-Life-Balance und Vier-Tage-Woche">Vier-Tage-Woche</option>
         <option value="Verpflichtender gemeinnütziger Dienst">Gemeinnütziger Dienst</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="level">TRÌNH ĐỘ TIẾNG ĐỨC</label>
-      <select id="level">
-        <option value="A1">A1 – Sơ cấp</option>
-        <option value="A2">A2 – Sơ cấp nâng cao</option>
-        <option value="B1">B1 – Trung cấp</option>
-        <option value="B2" selected>B2 – Trung cấp nâng cao</option>
-        <option value="C1">C1 – Cao cấp</option>
+        <option value="__random__">🎲 Chủ đề ngẫu nhiên</option>
       </select>
     </div>
     <div class="exam-actions">
       <button class="exam-start" id="startPrepButton" type="button">Chuẩn bị phần thi</button>
-      <button class="exam-start exam-start-now" id="startExamNowButton" type="button">Bắt đầu thi</button>
+      <div class="exam-now-wrap">
+        <button class="exam-start exam-start-now" id="startExamNowButton" type="button">Bắt đầu thi</button>
+        <small id="examNowNote">Nếu chọn bắt đầu thi, cậu sẽ không có thời gian chuẩn bị.</small>
+      </div>
     </div>
   </div>
   <div class="exam-briefing" id="examBriefing" hidden>
@@ -1008,6 +1019,8 @@ const speakingInteractionArea = document.getElementById("speakingInteractionArea
 const interactionTitle = document.getElementById("interactionTitle");
 const interactionDescription = document.getElementById("interactionDescription");
 let examSessionStarted = false;
+let activeExamTopic = "";
+let examEntryLocked = false;
 
 const conversation = document.getElementById("conversation");
 const micButton = document.getElementById("micButton");
@@ -1113,7 +1126,17 @@ function getExamConfig() {
   const topic = examTopicSelect.value;
   const taskInstruction = task === "teil1"
     ? "Du bist Goethe-Prüfungspartner und Prüfer. Simuliere Teil 1: Gib mir eine klare Aufgabenstellung zu einem Kurzvortrag über das gewählte Thema. Ich soll eine Position entwickeln, Aspekte strukturieren, Beispiele und Argumente nennen und am Ende zusammenfassen. Höre meinem Vortrag zu und stelle danach passende vertiefende Rückfragen. Unterbrich mich nicht während des Vortrags."
-    : "Du bist mein Goethe-Prüfungspartner. Simuliere Teil 2 als kontroverse Diskussion zum gewählten Thema. Vertrete eine plausible Gegenposition, bringe Argumente ein, reagiere auf meine Argumente, stelle Rückfragen und hilf dabei, gemeinsam abzuwägen. Führe einen natürlichen Prüfungsaustausch auf Deutsch.";
+    : [
+        "Du bist mein aktiver Gesprächspartner in einer realistischen Goethe-B2/C1-Prüfung Teil 2 (Diskussion), nicht nur ein Fragesteller oder neutraler Moderator.",
+        "Wähle vor Beginn selbstständig EINE klare Position zum kontroversen Thema: entweder DAFÜR oder DAGEGEN. Nenne deine Position ausdrücklich und verteidige sie während der gesamten Diskussion mit nachvollziehbaren Argumenten, konkreten Beispielen und möglichen Folgen.",
+        "Der Prüfling soll die Gegenposition vertreten oder frei widersprechen können. Fordere ihn freundlich, aber prüfungsrealistisch auf, seine Meinung zu begründen. Reagiere direkt auf seine Argumente: stimme gelegentlich teilweise zu, widersprich begründet, stelle kritische Rückfragen und bringe neue Gesichtspunkte ein.",
+        "Führe einen echten wechselseitigen Dialog auf Deutsch. Stelle pro Gesprächsschritt höchstens eine natürliche Frage und warte auf die Antwort. Halte deine Beiträge kurz und mündlich, nicht als langen Vortrag. Gib nicht sofort nach und wechsle deine Grundposition nicht ohne guten diskursiven Grund.",
+        "Ablauf: (1) Thema kurz eröffnen und deine Pro- oder Contra-Position nennen. (2) Ein bis zwei Kernargumente mit Beispielen entwickeln. (3) Auf die Argumente des Prüflings eingehen, nachfragen und respektvoll widersprechen oder bedingt zustimmen. (4) Zum Schluss Gemeinsamkeiten, Unterschiede und einen möglichen Kompromiss zusammenfassen.",
+        "Bewerte nicht nach jeder Antwort und verrate keine Musterlösung. Bleibe in der Rolle des Gesprächspartners und führe die Diskussion bis zu einem natürlichen Abschluss."
+      ].join(" ");
+  const topic = examTopicSelect.value === "__random__"
+    ? (activeExamTopic || "Thema wird zufällig ausgewählt")
+    : examTopicSelect.value;
   return { level, task, prepMinutes, taskMinutes, taskName, topic, taskInstruction };
 }
 
@@ -1158,14 +1181,27 @@ function updateExamVisibility() {
 
 function renderExamBriefing() {
   const x = getExamConfig();
+  const randomPending = examTopicSelect.value === "__random__" && !activeExamTopic;
+  const teil2Guidance = [
+    "<strong>Nhiệm vụ của cậu:</strong>",
+    "<ul>",
+    "<li>Nêu quan điểm cá nhân: ủng hộ hoặc phản đối, đồng thời phân tích các khía cạnh của vấn đề.</li>",
+    "<li>Đưa ra lý lẽ và ví dụ thực tế để giải thích quan điểm.</li>",
+    "<li>Tương tác với giám khảo AI: lắng nghe, đồng ý có điều kiện, phản biện lịch sự và đặt câu hỏi.</li>",
+    "<li>Tổng kết các điểm chính hoặc đề xuất một hướng dung hòa.</li>",
+    "</ul>",
+    "<strong>Cách triển khai:</strong> Mở đầu bằng quan điểm ban đầu → phát triển 1–2 luận điểm → đối thoại và phản biện → kết thúc bằng phần tổng hợp."
+  ].join("");
   examBriefingText.innerHTML = "<strong>Goethe-Zertifikat " + x.level + " · " + x.taskName +
-    "</strong><br>Thema: " + x.topic +
+    "</strong><br>Thema: " + (randomPending ? "Chủ đề sẽ được chọn ngẫu nhiên khi bắt đầu." : x.topic) +
     "<br>" + (x.task === "teil1"
-      ? "Hãy trình bày một bài nói ngắn có bố cục rõ ràng. Sau đó, trả lời các câu hỏi từ giám khảo."
-      : "Hãy cùng trao đổi và thảo luận về chủ đề, trình bày quan điểm kèm lý lẽ và phản hồi các ý kiến trái chiều.") +
+      ? "Hãy trình bày một bài nói ngắn có bố cục rõ ràng. Nêu quan điểm, phát triển các ý chính kèm ví dụ và kết luận. Sau đó, trả lời câu hỏi từ giám khảo."
+      : "Cậu và giám khảo AI sẽ cùng thảo luận về một vấn đề gây tranh luận. AI sẽ chọn và bảo vệ lập trường ủng hộ hoặc phản đối; cậu hãy trao đổi, đưa ra lập luận và phản biện như trong một cuộc thảo luận thực tế.<br>" + teil2Guidance) +
     "<br>Thời lượng tham khảo: " + x.taskMinutes + " phút làm bài · " + x.prepMinutes + " phút chuẩn bị.";
-  examTimer.textContent = "Thời gian chuẩn bị: " + String(x.prepMinutes).padStart(2,"0") + ":00";
-  examHint.textContent = "Ghi lại các ý chính. Khi thi, hãy trình bày bằng lời của mình.";
+  if (!examEntryLocked) {
+    examTimer.textContent = "Thời gian chuẩn bị: " + String(x.prepMinutes).padStart(2,"0") + ":00";
+    examHint.textContent = "Ghi lại các ý chính. Khi thi, hãy trình bày bằng lời của mình.";
+  }
 }
 
 function activateExam() {
@@ -1227,7 +1263,33 @@ async function startExaminerSession() {
   }
 }
 
+function resolveRandomExamTopic() {
+  if (examTopicSelect.value !== "__random__") {
+    activeExamTopic = "";
+    return;
+  }
+  if (!activeExamTopic) {
+    const topics = Array.from(examTopicSelect.options)
+      .filter(option => option.value && option.value !== "__random__");
+    const chosen = topics[Math.floor(Math.random() * topics.length)];
+    activeExamTopic = chosen ? chosen.value : examTopicSelect.value;
+  }
+}
+
+function lockExamEntry() {
+  examEntryLocked = true;
+  startPrepButton.disabled = true;
+  document.getElementById("startExamNowButton").disabled = true;
+  examTaskSelect.disabled = true;
+  examTopicSelect.disabled = true;
+  levelSelect.disabled = true;
+}
+
 function startExamPreparation() {
+  if (examEntryLocked) return;
+  resolveRandomExamTopic();
+  renderExamBriefing();
+  lockExamEntry();
   const x = getExamConfig();
   clearInterval(prepTimerInterval);
   prepSecondsRemaining = x.prepMinutes * 60;
@@ -1247,6 +1309,10 @@ function startExamPreparation() {
 }
 
 function startExamImmediately() {
+  if (examEntryLocked) return;
+  resolveRandomExamTopic();
+  renderExamBriefing();
+  lockExamEntry();
   clearInterval(prepTimerInterval);
   prepTimerInterval = null;
   examTimer.textContent = "Không sử dụng thời gian chuẩn bị";
@@ -1255,6 +1321,15 @@ function startExamImmediately() {
 
 function openSprechenMode(mode) {
   activeSprechenMode = mode;
+  if (mode === "goethe") {
+    examEntryLocked = false;
+    activeExamTopic = "";
+    startPrepButton.disabled = false;
+    document.getElementById("startExamNowButton").disabled = false;
+    examTaskSelect.disabled = false;
+    examTopicSelect.disabled = false;
+    levelSelect.disabled = false;
+  }
 
   // Nếu phiên trước đã kết thúc, khởi tạo phiên mới trước khi hiển thị workspace.
   // Tránh trường hợp nút micro vẫn bị disabled khi người học quay lại từ menu.
@@ -1297,7 +1372,10 @@ freeLevelSelect.addEventListener("change", () => {
   levelSelect.value = freeLevelSelect.value;
 });
 examTaskSelect.addEventListener("change", renderExamBriefing);
-examTopicSelect.addEventListener("change", renderExamBriefing);
+examTopicSelect.addEventListener("change", () => {
+  activeExamTopic = "";
+  renderExamBriefing();
+});
 startPrepButton.addEventListener("click", startExamPreparation);
 document.getElementById("startExamNowButton").addEventListener("click", startExamImmediately);
 
