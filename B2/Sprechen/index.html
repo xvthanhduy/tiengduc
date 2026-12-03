@@ -834,7 +834,16 @@ select:focus {
   </div>
 
   <div class="settings">
-
+    <div class="field">
+      <label for="freeLevel">TRÌNH ĐỘ TIẾNG ĐỨC</label>
+      <select id="freeLevel">
+        <option value="A1">A1 – Sơ cấp</option>
+        <option value="A2">A2 – Sơ cấp nâng cao</option>
+        <option value="B1">B1 – Trung cấp</option>
+        <option value="B2" selected>B2 – Trung cấp nâng cao</option>
+        <option value="C1">C1 – Cao cấp</option>
+      </select>
+    </div>
     <div class="field" id="freeTopicField">
       <label for="topic">CHỦ ĐỀ HỘI THOẠI</label>
       <select id="topic">
@@ -962,6 +971,7 @@ let prepTimerInterval = null;
 let prepSecondsRemaining = 0;
 
 const topicSelect = document.getElementById("topic");
+const freeLevelSelect = document.getElementById("freeLevel");
 
 const conversation = document.getElementById("conversation");
 const micButton = document.getElementById("micButton");
@@ -1088,6 +1098,7 @@ function buildTopicContext() {
 function updateExamVisibility() {
   const active = isGoetheMode();
   examTaskSelect.closest(".goethe-panel").style.display = active ? "grid" : "none";
+  document.querySelector(".settings").style.display = active ? "none" : "grid";
   document.getElementById("freeTopicField").style.display = active ? "none" : "";
   workspaceModeLabel.textContent = active ? "Goethe-Prüfung B2/C1 · Prüfungstraining" : "Hội thoại tự do · Freies Gespräch";
   examBriefing.hidden = !active;
@@ -1183,7 +1194,11 @@ freeModeButton.addEventListener("click", () => openSprechenMode("free"));
 examModeButton.addEventListener("click", () => openSprechenMode("goethe"));
 backToSprechenMenu.addEventListener("click", returnToSprechenMenu);
 levelSelect.addEventListener("change", () => {
+  freeLevelSelect.value = levelSelect.value;
   if (isGoetheMode()) renderExamBriefing();
+});
+freeLevelSelect.addEventListener("change", () => {
+  levelSelect.value = freeLevelSelect.value;
 });
 examTaskSelect.addEventListener("change", renderExamBriefing);
 examTopicSelect.addEventListener("change", renderExamBriefing);
