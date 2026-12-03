@@ -1123,7 +1123,6 @@ function getExamConfig() {
   const prepMinutes = isC1 ? 20 : 15;
   const taskMinutes = task === "teil1" ? (isC1 ? 5 : 4) : 5;
   const taskName = task === "teil1" ? "Teil 1 – Vortrag" : "Teil 2 – Diskussion";
-  const topic = examTopicSelect.value;
   const taskInstruction = task === "teil1"
     ? "Du bist Goethe-Prüfungspartner und Prüfer. Simuliere Teil 1: Gib mir eine klare Aufgabenstellung zu einem Kurzvortrag über das gewählte Thema. Ich soll eine Position entwickeln, Aspekte strukturieren, Beispiele und Argumente nennen und am Ende zusammenfassen. Höre meinem Vortrag zu und stelle danach passende vertiefende Rückfragen. Unterbrich mich nicht während des Vortrags."
     : [
