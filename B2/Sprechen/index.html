@@ -619,7 +619,62 @@ select:focus {
   .hero { padding-left: 44px; }
 }
 
-/* Goethe B2/C1 exam practice */
+
+/* Sprechen mode selection */
+.sprechen-menu {
+  width:100%;
+  max-width:1050px;
+  margin:0 0 14px;
+  padding:clamp(20px, 4vw, 38px);
+  border:1px solid rgba(255,255,255,.78);
+  border-radius:22px;
+  background:rgba(248,251,255,.92);
+  box-shadow:0 18px 55px rgba(23,43,72,.18);
+  backdrop-filter:blur(12px);
+}
+.sprechen-menu[hidden], .main-card[hidden] { display:none !important; }
+.menu-heading { text-align:center; margin-bottom:25px; }
+.menu-eyebrow { color:#3978e8; font-size:10px; font-weight:850; letter-spacing:2px; }
+.menu-heading h2 { margin:8px 0; color:#1e2d43; font-size:clamp(22px,3vw,30px); }
+.menu-heading p { margin:0; color:#6d7d92; font-size:13px; line-height:1.6; }
+.sprechen-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.sprechen-option {
+  min-width:0; display:flex; flex-direction:column; align-items:flex-start; text-align:left;
+  padding:clamp(18px,3vw,27px); border:1px solid #dce6f4; border-radius:17px;
+  background:rgba(255,255,255,.94); color:#24344b; cursor:pointer; font:inherit;
+  transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+.sprechen-option:hover { transform:translateY(-3px); box-shadow:0 12px 28px rgba(35,70,120,.12); border-color:#8fb4ed; }
+.exam-option:hover { border-color:#aaa0e8; }
+.option-icon { font-size:30px; margin-bottom:15px; }
+.option-title { font-size:19px; font-weight:800; }
+.option-subtitle { margin-top:4px; color:#3978e8; font-size:11px; font-weight:750; }
+.exam-option .option-subtitle { color:#7867c6; }
+.option-description { min-height:58px; margin-top:14px; color:#68788d; font-size:12px; line-height:1.7; }
+.option-cta { display:flex; justify-content:space-between; align-items:center; width:100%; margin-top:18px; padding-top:13px; border-top:1px solid #e8eef6; color:#2866ca; font-size:12px; font-weight:800; }
+.exam-option .option-cta { color:#6657b5; }
+.mode-back-button { border:1px solid #d7e2f1; border-radius:8px; padding:9px 11px; background:white; color:#53647a; font-size:11px; font-weight:750; cursor:pointer; }
+.mode-back-button:hover { border-color:var(--blue); color:var(--blue); }
+.goethe-mode-bar { flex-wrap:wrap; }
+.goethe-mode-bar .field { order:2; }
+.goethe-mode-bar .mode-helper { order:3; }
+.mode-back-button { order:1; }
+@media(max-width:650px) {
+  .sprechen-menu { padding:18px 13px; margin-bottom:9px; border-radius:16px; }
+  .menu-heading { margin-bottom:17px; }
+  .menu-heading p { font-size:11px; }
+  .sprechen-options { grid-template-columns:1fr; gap:10px; }
+  .sprechen-option { padding:16px; }
+  .option-icon { font-size:25px; margin-bottom:8px; }
+  .option-title { font-size:16px; }
+  .option-description { min-height:0; margin-top:8px; }
+  .option-cta { margin-top:12px; padding-top:9px; }
+  .goethe-mode-bar { display:flex; align-items:stretch; }
+  .goethe-mode-bar .field { order:2; }
+  .goethe-mode-bar .mode-helper { order:3; }
+  .mode-back-button { order:1; align-self:flex-start; }
+}
+\n/* Goethe B2/C1 exam practice */
 .goethe-mode-bar {
   display:flex;
   align-items:end;
@@ -694,9 +749,34 @@ select:focus {
   </p>
 </section>
 
-<section class="main-card">
 
-  <div class="goethe-mode-bar">
+<section class="sprechen-menu" id="sprechenMenu" aria-label="Sprechen auswählen">
+  <div class="menu-heading">
+    <span class="menu-eyebrow">SIERRA · SPRECHEN</span>
+    <h2>Wie möchtest du sprechen?</h2>
+    <p>Chọn phương thức luyện nói phù hợp với mục tiêu hôm nay.</p>
+  </div>
+  <div class="sprechen-options">
+    <button class="sprechen-option free-option" id="freeModeButton" type="button">
+      <span class="option-icon">💬</span>
+      <span class="option-title">Hội thoại tự do</span>
+      <span class="option-subtitle">Freies Gespräch</span>
+      <span class="option-description">Trò chuyện tự nhiên với AI, luyện phản xạ, diễn đạt và giao tiếp theo chủ đề.</span>
+      <span class="option-cta">Bắt đầu hội thoại <span aria-hidden="true">→</span></span>
+    </button>
+    <button class="sprechen-option exam-option" id="examModeButton" type="button">
+      <span class="option-icon">🎓</span>
+      <span class="option-title">Luyện thi</span>
+      <span class="option-subtitle">Prüfungstraining</span>
+      <span class="option-description">Ôn luyện Goethe B2/C1 với Vortrag, Diskussion, thời gian chuẩn bị và mô phỏng đề thi.</span>
+      <span class="option-cta">Vào luyện thi <span aria-hidden="true">→</span></span>
+    </button>
+  </div>
+</section>
+
+<section class="main-card" id="sprechenWorkspace" hidden>
+
+  <div class="goethe-mode-bar">\n    <button class="mode-back-button" id="backToSprechenMenu" type="button">← Chọn chế độ khác</button>
     <div class="field">
       <label for="practiceMode">LUYỆN TẬP</label>
       <select id="practiceMode">
@@ -861,7 +941,7 @@ const CHAT_URL = WORKER_URL + "/api/chat";
 // 2. ELEMENTS
 // ========================================
 
-const levelSelect = document.getElementById("level");
+const levelSelect = document.getElementById("level");\nconst sprechenMenu = document.getElementById("sprechenMenu");\nconst sprechenWorkspace = document.getElementById("sprechenWorkspace");\nconst freeModeButton = document.getElementById("freeModeButton");\nconst examModeButton = document.getElementById("examModeButton");\nconst backToSprechenMenu = document.getElementById("backToSprechenMenu");
 const practiceModeSelect = document.getElementById("practiceMode");
 const examTaskSelect = document.getElementById("examTask");
 const examTopicSelect = document.getElementById("examTopic");
@@ -1042,6 +1122,33 @@ function startExamPreparation() {
   prepTimerInterval = setInterval(tick, 1000);
 }
 
+function openSprechenMode(mode) {
+  practiceModeSelect.value = mode;
+  sprechenMenu.hidden = true;
+  sprechenWorkspace.hidden = false;
+  updateExamVisibility();
+  if (mode === "free") {
+    setStatus("Hội thoại tự do đã sẵn sàng. Chọn chủ đề và nhấn micro để bắt đầu.");
+  } else {
+    setStatus("Chế độ luyện thi Goethe đã sẵn sàng. Chọn phần thi và chủ đề.");
+  }
+}
+
+function returnToSprechenMenu() {
+  if (isRecording || isProcessing) {
+    setStatus("Hãy kết thúc lượt ghi âm hoặc chờ AI xử lý trước khi đổi chế độ.", "error");
+    return;
+  }
+  clearInterval(prepTimerInterval);
+  prepTimerInterval = null;
+  examBriefing.hidden = true;
+  sprechenWorkspace.hidden = true;
+  sprechenMenu.hidden = false;
+}
+
+freeModeButton.addEventListener("click", () => openSprechenMode("free"));
+examModeButton.addEventListener("click", () => openSprechenMode("goethe"));
+backToSprechenMenu.addEventListener("click", returnToSprechenMenu);
 practiceModeSelect.addEventListener("change", updateExamVisibility);
 levelSelect.addEventListener("change", () => {
   if (isGoetheMode()) renderExamBriefing();
