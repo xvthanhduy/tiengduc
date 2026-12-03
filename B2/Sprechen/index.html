@@ -779,14 +779,7 @@ select:focus {
 
   <div class="goethe-mode-bar">
     <button class="mode-back-button" id="backToSprechenMenu" type="button">← Chọn chế độ khác</button>
-    <div class="field">
-      <label for="practiceMode">LUYỆN TẬP</label>
-      <select id="practiceMode">
-        <option value="free">Hội thoại tự do</option>
-        <option value="goethe">Goethe-Prüfung B2/C1</option>
-      </select>
-    </div>
-    <p class="mode-helper">Chọn Goethe-Prüfung B2/C1 để mở bài luyện thi theo cấu trúc Teil 1 và Teil 2.</p>
+    <span class="workspace-mode-label" id="workspaceModeLabel">Hội thoại tự do · Freies Gespräch</span>
   </div>
 
   <div class="goethe-panel">
@@ -835,7 +828,7 @@ select:focus {
       </select>
     </div>
 
-    <div class="field">
+    <div class="field" id="freeTopicField">
       <label for="topic">CHỦ ĐỀ HỘI THOẠI</label>
       <select id="topic">
         <option value="Freies Gespräch">Freies Gespräch</option>
@@ -949,7 +942,8 @@ const sprechenWorkspace = document.getElementById("sprechenWorkspace");
 const freeModeButton = document.getElementById("freeModeButton");
 const examModeButton = document.getElementById("examModeButton");
 const backToSprechenMenu = document.getElementById("backToSprechenMenu");
-const practiceModeSelect = document.getElementById("practiceMode");
+const workspaceModeLabel = document.getElementById("workspaceModeLabel");
+let activeSprechenMode = "free";
 const examTaskSelect = document.getElementById("examTask");
 const examTopicSelect = document.getElementById("examTopic");
 const startPrepButton = document.getElementById("startPrepButton");
@@ -1053,7 +1047,7 @@ function scrollToBottom() {
 // GOETHE B2/C1 EXAM PRACTICE
 // ========================================
 function isGoetheMode() {
-  return practiceModeSelect.value === "goethe";
+  return activeSprechenMode === "goethe";
 }
 
 function getExamConfig() {
@@ -1130,7 +1124,7 @@ function startExamPreparation() {
 }
 
 function openSprechenMode(mode) {
-  practiceModeSelect.value = mode;
+  activeSprechenMode = mode;
   sprechenMenu.hidden = true;
   sprechenWorkspace.hidden = false;
   updateExamVisibility();
