@@ -1860,13 +1860,19 @@ body::before {
 
 <body>
 <!-- Sierra static background image -->
-<img
+<video
     class="sierra-background-image"
-    src="11.png"
-    alt=""
+    autoplay
+    muted
+    loop
+    playsinline
+    preload="auto"
+    poster="11.png"
     aria-hidden="true"
-    fetchpriority="high"
+    tabindex="-1"
 >
+    <source src="11.mp4" type="video/mp4">
+</video>
 
 <!-- =========================
      TIÊU ĐỀ
