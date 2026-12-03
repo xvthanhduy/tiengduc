@@ -1266,6 +1266,11 @@ function buildTopicContext() {
 
 function updateExamVisibility() {
   const active = isGoetheMode();
+  if (active) {
+    examRoomModal.appendChild(speakingInteractionArea);
+  } else {
+    sprechenWorkspace.appendChild(speakingInteractionArea);
+  }
   examTaskSelect.closest(".goethe-panel").style.display = active ? "grid" : "none";
   document.querySelector(".settings").style.display = active ? "none" : "grid";
   document.getElementById("freeTopicField").style.display = active ? "none" : "";
