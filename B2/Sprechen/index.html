@@ -788,6 +788,16 @@ select:focus {
 }
 .exam-room-modal.is-open .conversation { min-height: 0; }
 .exam-room-modal.is-open .controls { padding: 14px 20px 16px; }
+.guidance-open-button{border:1px solid #cbdaf0;border-radius:8px;padding:9px 12px;background:#fff;color:#3268b5;font-size:11px;font-weight:750;cursor:pointer}
+.guidance-open-button:hover{border-color:#3978e8;background:#f4f8ff}
+.exam-guidance-dialog{width:min(900px,calc(100vw - 32px));max-width:none;max-height:min(88dvh,850px);padding:0;border:1px solid rgba(255,255,255,.9);border-radius:18px;background:#f4f7fc;box-shadow:0 24px 80px rgba(10,28,55,.35);overflow:hidden}
+.exam-guidance-dialog::backdrop{background:rgba(12,24,43,.68);backdrop-filter:blur(7px)}
+.exam-guidance-dialog[open]{display:flex;flex-direction:column}
+.exam-guidance-dialog-header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:1px solid #dce6f4;color:#3978e8;font-size:10px;font-weight:850;letter-spacing:1.5px}
+.guidance-close-button{width:30px;height:30px;border:0;border-radius:8px;background:#edf2f8;color:#52647a;font-size:22px;line-height:1;cursor:pointer}
+.guidance-close-button:hover{background:#e2ebf8;color:#245fc8}
+.exam-guidance-dialog .exam-guidance{width:100%;overflow-y:auto}
+@media(max-width:650px){.exam-guidance-dialog{width:calc(100vw - 16px);max-height:92dvh;border-radius:14px}.exam-guidance-dialog .exam-guidance{padding:15px 12px}.exam-guidance-dialog-header{padding:10px 13px}}
 .exam-guidance {
   flex: 1 1 auto;
   min-height: 0;
@@ -909,6 +919,7 @@ select:focus {
       </select>
     </div>
     <div class="exam-actions">
+      <button class="guidance-open-button" id="openExamGuidanceButton" type="button">ⓘ Hướng dẫn phần thi</button>
       <button class="exam-start" id="startPrepButton" type="button">Chuẩn bị phần thi</button>
       <div class="exam-now-wrap">
         <button class="exam-start exam-start-now" id="startExamNowButton" type="button">Bắt đầu thi</button>
@@ -924,10 +935,15 @@ select:focus {
     </div>
   </div>
 
-  <section class="exam-guidance" id="examGuidance" hidden aria-label="Hướng dẫn luyện thi">
+  <dialog class="exam-guidance-dialog" id="examGuidanceDialog" aria-labelledby="examGuidanceDialogTitle">
+    <div class="exam-guidance-dialog-header">
+      <span>GOETHE · MÜNDLICHE PRÜFUNG</span>
+      <button class="guidance-close-button" id="closeExamGuidanceButton" type="button" aria-label="Đóng hướng dẫn">×</button>
+    </div>
+  <section class="exam-guidance" id="examGuidance" aria-label="Hướng dẫn luyện thi">
     <div class="guidance-intro">
       <span class="guidance-kicker">GOETHE · MÜNDLICHE PRÜFUNG</span>
-      <h2>Hướng dẫn phần thi nói</h2>
+      <h2 id="examGuidanceDialogTitle">Hướng dẫn phần thi nói</h2>
       <p>Chuẩn bị ý tưởng, sắp xếp lập luận và luyện cách diễn đạt tự nhiên. Khi bắt đầu thi, giám khảo AI sẽ mở phòng thi riêng để tương tác trực tiếp với cậu.</p>
     </div>
     <div class="guidance-grid">
@@ -972,6 +988,7 @@ select:focus {
       <span>Hãy dùng thời gian chuẩn bị để ghi từ khóa, không cần viết nguyên bài.</span>
     </div>
   </section>
+  </dialog>
 
   <div class="settings">
     <div class="field">
@@ -1115,6 +1132,7 @@ const startPrepButton = document.getElementById("startPrepButton");
 const examBriefing = document.getElementById("examBriefing");
 const examBriefingText = document.getElementById("examBriefingText");
 const examGuidance = document.getElementById("examGuidance");
+const examGuidanceDialog = document.getElementById("examGuidanceDialog");
 const guidanceTaskTitle = document.getElementById("guidanceTaskTitle");
 const guidanceTaskText = document.getElementById("guidanceTaskText");
 const examTimer = document.getElementById("examTimer");
@@ -1276,7 +1294,7 @@ function updateExamVisibility() {
   document.getElementById("freeTopicField").style.display = active ? "none" : "";
   workspaceModeLabel.textContent = active ? "Goethe-Prüfung B2/C1 · Prüfungstraining" : "Hội thoại tự do · Freies Gespräch";
   examBriefing.hidden = !active;
-  examGuidance.hidden = !active;
+  if (!active && examGuidanceDialog.open) examGuidanceDialog.close();
   speakingInteractionArea.hidden = active;
   examRoomModal.classList.remove("is-open");
   if (active) {
@@ -1497,6 +1515,14 @@ examTaskSelect.addEventListener("change", renderExamBriefing);
 examTopicSelect.addEventListener("change", () => {
   activeExamTopic = "";
   renderExamBriefing();
+});
+document.getElementById("openExamGuidanceButton").addEventListener("click", () => {
+  renderExamBriefing();
+  if (!examGuidanceDialog.open) examGuidanceDialog.showModal();
+});
+document.getElementById("closeExamGuidanceButton").addEventListener("click", () => examGuidanceDialog.close());
+examGuidanceDialog.addEventListener("click", event => {
+  if (event.target === examGuidanceDialog) examGuidanceDialog.close();
 });
 startPrepButton.addEventListener("click", startExamPreparation);
 document.getElementById("startExamNowButton").addEventListener("click", startExamImmediately);
