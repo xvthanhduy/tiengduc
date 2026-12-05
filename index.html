@@ -3659,41 +3659,78 @@ function playFocusTimerAlarm(preview = false) {
   });
 }
 
+let focusTimerDeadline = null;
+let focusTimerCompleted = false;
+
 function renderFocusTimer() {
   const minutes = Math.floor(focusTimerSeconds / 60);
   const seconds = focusTimerSeconds % 60;
   focusTimerDisplay.textContent = String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
 }
-function stopFocusTimer() {
+
+// Luôn tính thời gian còn lại từ đồng hồ thực, không phụ thuộc số lần interval được chạy.
+function syncFocusTimerWithClock() {
+  if (focusTimerDeadline === null) return;
+  focusTimerSeconds = Math.max(0, Math.ceil((focusTimerDeadline - Date.now()) / 1000));
+  renderFocusTimer();
+  if (focusTimerSeconds === 0) completeFocusTimer();
+}
+
+function completeFocusTimer() {
+  if (focusTimerCompleted) return;
+  focusTimerCompleted = true;
   if (focusTimerInterval) window.clearInterval(focusTimerInterval);
   focusTimerInterval = null;
-  focusTimerStart.textContent = "Tiếp tục";
+  focusTimerDeadline = null;
+  focusTimerSeconds = 0;
+  renderFocusTimer();
+  focusTimerMode.textContent = "Hoàn thành!";
+  focusTimerStart.textContent = "Bắt đầu lại";
+  playFocusTimerAlarm();
+  if ("Notification" in window && Notification.permission === "granted") {
+    try {
+      new Notification("Deutsch-Lernen", { body: "Phiên Focus Timer đã kết thúc!" });
+    } catch (_) {}
+  }
 }
+
+function stopFocusTimer() {
+  if (focusTimerDeadline !== null) syncFocusTimerWithClock();
+  if (focusTimerInterval) window.clearInterval(focusTimerInterval);
+  focusTimerInterval = null;
+  focusTimerDeadline = null;
+  focusTimerStart.textContent = focusTimerCompleted ? "Bắt đầu lại" : "Tiếp tục";
+}
+
 function startFocusTimer() {
-  if (focusTimerInterval) {
+  if (focusTimerDeadline !== null) {
     stopFocusTimer();
     return;
   }
   // Khởi tạo âm thanh trong thao tác nhấn của người dùng để tránh chặn autoplay.
   prepareFocusTimerAudio();
-  if (focusTimerSeconds <= 0) focusTimerSeconds = focusTimerInitialSeconds;
+  if (focusTimerSeconds <= 0) {
+    focusTimerSeconds = focusTimerInitialSeconds;
+    focusTimerCompleted = false;
+  }
+  focusTimerDeadline = Date.now() + focusTimerSeconds * 1000;
   focusTimerStart.textContent = "Tạm dừng";
-  focusTimerInterval = window.setInterval(() => {
-    focusTimerSeconds = Math.max(0, focusTimerSeconds - 1);
-    renderFocusTimer();
-    if (focusTimerSeconds === 0) {
-      stopFocusTimer();
-      focusTimerMode.textContent = "Hoàn thành!";
-      focusTimerStart.textContent = "Bắt đầu lại";
-      playFocusTimerAlarm();
-      if ("Notification" in window && Notification.permission === "granted") {
-        new Notification("Deutsch-Lernen", { body: "Phiên Focus Timer đã kết thúc!" });
-      }
-    }
-  }, 1000);
+  syncFocusTimerWithClock();
+  if (focusTimerDeadline !== null) {
+    focusTimerInterval = window.setInterval(syncFocusTimerWithClock, 250);
+  }
 }
+
+// Tab nền có thể bị trình duyệt giảm tần suất timer; đồng bộ ngay khi quay lại.
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") syncFocusTimerWithClock();
+});
+window.addEventListener("focus", syncFocusTimerWithClock);
 function setFocusTimer(minutes, mode) {
-  stopFocusTimer();
+  if (focusTimerInterval) window.clearInterval(focusTimerInterval);
+  focusTimerInterval = null;
+  focusTimerDeadline = null;
+  focusTimerCompleted = false;
   focusTimerSeconds = minutes * 60;
   focusTimerInitialSeconds = focusTimerSeconds;
   focusTimerMode.textContent = mode;
