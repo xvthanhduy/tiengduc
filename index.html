@@ -3696,10 +3696,11 @@ function completeFocusTimer() {
 
 function stopFocusTimer() {
   if (focusTimerDeadline !== null) syncFocusTimerWithClock();
+  if (focusTimerCompleted) return;
   if (focusTimerInterval) window.clearInterval(focusTimerInterval);
   focusTimerInterval = null;
   focusTimerDeadline = null;
-  focusTimerStart.textContent = focusTimerCompleted ? "Bắt đầu lại" : "Tiếp tục";
+  focusTimerStart.textContent = "Tiếp tục";
 }
 
 function startFocusTimer() {
