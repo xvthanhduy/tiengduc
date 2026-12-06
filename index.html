@@ -2232,14 +2232,15 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .my-vocab-item {padding:12px;border:1px solid #e0e7f0;border-radius:10px;background:#fff;min-width:0}
 .my-vocab-item-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.my-vocab-word-line{display:flex;align-items:center;gap:6px;min-width:0}
 .my-vocab-word{font-size:15px;font-weight:750;overflow-wrap:anywhere}
 .my-vocab-pos{display:inline-block;margin-top:5px;padding:3px 7px;border-radius:99px;background:#edf4ff;color:#326eb9;font-size:10px;font-weight:700}
 .my-vocab-meaning{margin-top:7px;font-size:12px;color:#3478d4;font-weight:650}
-.my-vocab-example{margin-top:6px;font-size:11px;line-height:1.5;color:#64748b;font-style:italic}
-.my-vocab-audio-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.my-vocab-audio{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer}
+.my-vocab-example-line{display:flex;align-items:flex-start;gap:6px;margin-top:6px}
+.my-vocab-example{margin:0;font-size:11px;line-height:1.5;color:#64748b;font-style:italic}
+.my-vocab-audio{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:12px;line-height:1;cursor:pointer}
 .my-vocab-audio:hover,.my-vocab-audio.is-speaking{background:#edf4ff;border-color:#8eb4e5}
-.my-vocab-audio:disabled{opacity:.55;cursor:not-allowed}
+.my-vocab-audio:focus-visible{outline:2px solid #3478d4;outline-offset:2px}
 .my-vocab-note-popover{position:relative;margin-top:9px}.my-vocab-note-popover summary{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer;list-style:none}.my-vocab-note-popover summary::-webkit-details-marker{display:none}.my-vocab-note-popover summary:hover{background:#edf4ff;border-color:#b9d1f0}.my-vocab-usage{position:absolute;top:calc(100% + 7px);left:0;z-index:30;width:min(340px,calc(100vw - 64px));max-height: min(300px,55vh);overflow:auto;padding:11px 12px;border:1px solid #dce7f7;border-left:3px solid #3478d4;border-radius:9px;background:#fff;color:#34445a;font-size:11px;line-height:1.65;overflow-wrap:anywhere;box-shadow:0 12px 32px rgba(25,52,88,.18)}.my-vocab-usage strong{display:block;margin-bottom:5px;color:#245da8;font-size:10px;letter-spacing:.02em}
 .my-vocab-delete{border:0;background:transparent;color:#9aa5b3;cursor:pointer;font-size:15px}
 .my-vocab-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
@@ -4667,15 +4668,11 @@ aiRenderHistory();
     list.innerHTML = words.slice().reverse().map(item => `
       <article class="my-vocab-item">
         <div class="my-vocab-item-top">
-          <div><div class="my-vocab-word">${escapeHTML(item.word)}</div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
+          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div><button class="my-vocab-audio" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Phát âm từ ${escapeHTML(item.word)}" title="Nghe từ">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
           <button class="my-vocab-delete" type="button" data-delete-word="${escapeHTML(item.id)}" title="Xóa từ này">×</button>
         </div>
         <div class="my-vocab-meaning">${escapeHTML(item.meaning || "")}</div>
-        <div class="my-vocab-audio-row">
-          <button class="my-vocab-audio" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Nghe phát âm từ ${escapeHTML(item.word)}">🔊 Nghe từ</button>
-          ${item.example ? `<button class="my-vocab-audio" type="button" data-speak-example="${escapeHTML(item.id)}" aria-label="Nghe câu ví dụ của ${escapeHTML(item.word)}">▶ Nghe câu ví dụ</button>` : ""}
-        </div>
-        ${item.example ? `<div class="my-vocab-example">${escapeHTML(item.example)}</div>` : ""}
+        ${item.example ? `<div class="my-vocab-example-line"><div class="my-vocab-example">${escapeHTML(item.example)}</div><button class="my-vocab-audio" type="button" data-speak-example="${escapeHTML(item.id)}" aria-label="Phát âm câu ví dụ của ${escapeHTML(item.word)}" title="Nghe câu ví dụ">🔊</button></div>` : ""}
         ${item.plural ? `<div class="my-vocab-example">Plural: ${escapeHTML(item.plural)}</div>` : ""}
         ${item.note ? `<details class="my-vocab-note-popover"><summary>✦ Ghi chú & phân biệt cách dùng</summary><div class="my-vocab-usage"><strong>Ghi chú & phân biệt cách dùng</strong><div>${escapeHTML(item.note).replace(/\n/g, "<br>")}</div></div></details>` : ""}
       </article>`).join("");
