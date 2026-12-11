@@ -2690,21 +2690,14 @@ html, body {
           </label>
           <button class="member-primary" id="memberSubmitButton" type="submit">Gửi mã đăng nhập</button>
         </form>        <div id="memberOtpView" hidden>
-          <strong class="member-otp-heading">Xác thực tài khoản</strong>
-          <p class="member-otp-copy" id="memberOtpCopy">Nếu email hợp lệ, mã xác thực sẽ được gửi đến hộp thư của bạn.</p>
-          <form id="memberOtpForm">
-            <label class="member-field">
-              <span>Mã xác thực gồm 6 chữ số</span>
-              <input id="memberOtpCode" class="member-otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="_ _ _ _ _ _" aria-label="Mã xác thực gồm 6 chữ số">
-            </label>
-            <button class="member-primary" id="memberOtpSubmitButton" type="submit">Xác nhận và đăng nhập</button>
-          </form>
+          <strong class="member-otp-heading">Kiểm tra email của cậu</strong>
+          <p class="member-otp-copy" id="memberOtpCopy">SIERRA đã gửi một liên kết xác thực an toàn đến email đăng ký của cậu.</p>
           <div class="member-otp-actions">
-            <button type="button" class="member-secondary" id="memberOtpResendButton">Gửi lại mã</button>
+            <button type="button" class="member-secondary" id="memberOtpResendButton">Gửi lại liên kết</button>
             <button type="button" class="member-secondary" id="memberOtpBackButton">Quay lại</button>
           </div>
           <small class="member-field-hint" id="memberOtpCountdown" aria-live="polite"></small>
-          <p class="member-field-hint">Mã có hiệu lực trong 10 phút. Không chia sẻ mã này với bất kỳ ai.</p>
+          <p class="member-field-hint">Liên kết chỉ sử dụng được một lần. Hãy mở email trên thiết bị này để hoàn tất đăng nhập.</p>
         </div>        <div class="member-message" id="memberMessage" role="status" aria-live="polite"></div>
         <p class="member-note">Khách vẫn có thể sử dụng các chức năng học tập. Đăng ký thành viên giúp chuẩn bị tài khoản để đồng bộ dữ liệu cá nhân ở giai đoạn tiếp theo.</p>
       </div>
@@ -5412,9 +5405,6 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   const emailField = document.getElementById("memberEmailField");
   const otpView = document.getElementById("memberOtpView");
   const otpCopy = document.getElementById("memberOtpCopy");
-  const otpForm = document.getElementById("memberOtpForm");
-  const otpInput = document.getElementById("memberOtpCode");
-  const otpSubmitButton = document.getElementById("memberOtpSubmitButton");
   const otpResendButton = document.getElementById("memberOtpResendButton");
   const otpBackButton = document.getElementById("memberOtpBackButton");
   const otpCountdown = document.getElementById("memberOtpCountdown");
@@ -5453,20 +5443,19 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     otpView.hidden = true;
     form.hidden = false;
     tabs.hidden = false;
-    otpInput.value = "";
     otpCountdown.textContent = "";
     otpResendButton.disabled = false;
-    otpResendButton.textContent = "Gửi lại mã";
+    otpResendButton.textContent = "Gửi lại liên kết";
     tabs.querySelectorAll("button").forEach(button => {
       button.classList.toggle("active", button.dataset.memberTab === activeTab);
     });
-    submitButton.textContent = activeTab === "signup" ? "Gửi mã xác thực" : "Gửi mã đăng nhập";
+    submitButton.textContent = activeTab === "signup" ? "Gửi liên kết xác thực" : "Gửi liên kết đăng nhập";
     document.getElementById("memberModalTitle").textContent =
       activeTab === "signup" ? "Đăng ký thành viên" : "Willkommen bei SIERRA";
     document.getElementById("memberAuthSubtitle").textContent =
       activeTab === "signup"
-        ? "Tạo tài khoản bằng email và mã xác thực"
-        : "Nhập email để nhận mã đăng nhập";
+        ? "Tạo tài khoản bằng email và liên kết xác thực"
+        : "Nhập email để nhận liên kết đăng nhập";
   }
   function openModal() {
     modal.hidden = false;
@@ -5539,7 +5528,7 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   function isValidEmail(value) {
     return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
-  async function requestEmailCode(email, createUser) {
+  async function requestMagicLink(email, createUser) {
     const { error } = await supabaseClient.functions.invoke("username-email-otp", {
       body: { action: "request_otp", email, create_user: createUser }
     });
@@ -5551,9 +5540,9 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     otpResendButton.disabled = true;
     const tick = () => {
       otpCountdown.textContent = remaining > 0
-        ? "Có thể gửi lại mã sau " + remaining + " giây."
-        : "Cậu có thể yêu cầu gửi lại mã.";
-      otpResendButton.textContent = remaining > 0 ? "Gửi lại mã (" + remaining + ")" : "Gửi lại mã";
+        ? "Có thể gửi lại liên kết sau " + remaining + " giây."
+        : "Cậu có thể yêu cầu gửi lại liên kết.";
+      otpResendButton.textContent = remaining > 0 ? "Gửi lại liên kết (" + remaining + ")" : "Gửi lại liên kết";
       if (remaining <= 0) {
         otpResendButton.disabled = false;
         clearInterval(otpCountdownTimer);
@@ -5576,16 +5565,13 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
       pendingEmail = email;
       pendingAuthTab = activeTab;
       pendingCreateUser = activeTab === "signup";
-      await requestEmailCode(email, pendingCreateUser);
+      await requestMagicLink(email, pendingCreateUser);
       form.hidden = true;
       tabs.hidden = true;
       otpView.hidden = false;
-      otpInput.value = "";
-      otpCopy.textContent = "Nếu email hợp lệ, mã xác thực sẽ được gửi đến hộp thư của bạn.";
-      otpSubmitButton.textContent = pendingCreateUser ? "Xác nhận và tạo tài khoản" : "Xác nhận và đăng nhập";
-      showMessage("Hãy kiểm tra hộp thư đến và thư rác để tìm mã 6 chữ số.", "success");
+      otpCopy.textContent = "Nếu email hợp lệ, SIERRA đã gửi liên kết xác thực đến " + email + ". Hãy mở email trên thiết bị này và nhấn liên kết để " + (pendingCreateUser ? "hoàn tất đăng ký." : "đăng nhập.") ;
+      showMessage("Hãy kiểm tra hộp thư đến và thư rác để tìm liên kết từ SIERRA.", "success");
       startOtpCountdown(60);
-      otpInput.focus();
     } catch (error) {
       showMessage(error && error.message === "Nhập địa chỉ email hợp lệ."
         ? error.message
@@ -5595,52 +5581,12 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     }
   });
 
-  otpInput.addEventListener("input", () => {
-    otpInput.value = otpInput.value.replace(/\D/g, "").slice(0, 6);
-  });
-  otpForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    const token = otpInput.value.trim();
-    if (!pendingEmail || !/^\d{6}$/.test(token)) {
-      showMessage("Nhập mã xác thực gồm 6 chữ số.", "error");
-      return;
-    }
-    otpSubmitButton.disabled = true;
-    try {
-      const { data, error } = await supabaseClient.functions.invoke("username-email-otp", {
-        body: { action: "verify_otp", email: pendingEmail, token }
-      });
-      if (error || !data || !data.access_token || !data.refresh_token) {
-        throw new Error("Mã không hợp lệ hoặc đã hết hạn. Hãy kiểm tra mã rồi thử lại.");
-      }
-      const { data: sessionData, error: sessionError } = await supabaseClient.auth.setSession({
-        access_token: data.access_token,
-        refresh_token: data.refresh_token
-      });
-      if (sessionError || !sessionData || !sessionData.user) {
-        throw new Error("Không thể khôi phục phiên đăng nhập. Hãy yêu cầu mã mới.");
-      }
-      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
-      otpCountdownTimer = 0;
-      pendingEmail = "";
-      pendingCreateUser = false;
-      updateMemberUI(sessionData.user);
-      closeModal();
-    } catch (error) {
-      showMessage(error && error.message ? error.message : "Mã không hợp lệ hoặc đã hết hạn.", "error");
-    } finally {
-      otpSubmitButton.disabled = false;
-    }
-  });
-  otpInput.addEventListener("keydown", event => {
-    if (event.key === "Enter" && otpInput.value.length === 6) otpForm.requestSubmit();
-  });
   otpResendButton.addEventListener("click", async () => {
     if (!pendingEmail || otpResendButton.disabled) return;
     otpResendButton.disabled = true;
     try {
-      await requestEmailCode(pendingEmail, pendingCreateUser);
-      showMessage("Nếu email hợp lệ, mã xác thực sẽ được gửi đến hộp thư của bạn.", "success");
+      await requestMagicLink(pendingEmail, pendingCreateUser);
+      showMessage("Nếu email hợp lệ, liên kết xác thực đã được gửi đến hộp thư của cậu.", "success");
       startOtpCountdown(60);
     } catch {
       showMessage("Chưa thể gửi yêu cầu lúc này. Hãy thử lại sau.", "error");

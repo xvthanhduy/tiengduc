@@ -3,8 +3,9 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const PROJECT_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const TABLE = "profiles";
+const AUTH_REDIRECT_URL = "https://xvthanhduy.github.io/tiengduc/";
 const ALLOWED_ORIGINS = new Set(["https://xvthanhduy.github.io"]);
-const PUBLIC_MESSAGE = "Nếu email hợp lệ, mã xác thực sẽ được gửi đến hộp thư của bạn.";
+const PUBLIC_MESSAGE = "Nếu email hợp lệ, liên kết đăng nhập sẽ được gửi đến hộp thư của bạn.";
 const VERIFY_MESSAGE = "Mã không hợp lệ hoặc đã hết hạn.";
 type OtpRequestResult = "accepted" | "rate_limited" | "unavailable";
 
@@ -108,7 +109,7 @@ async function requestOtp(username: string, ip: string): Promise<OtpRequestResul
   const email = await resolveConfirmedEmail(username);
   if (!email) return "accepted";
   // The address is resolved and consumed server-side; it is never returned to the browser.
-  const response = await rest("/auth/v1/otp", {
+  const response = await rest("/auth/v1/otp?redirect_to=" + encodeURIComponent(AUTH_REDIRECT_URL), {
     method: "POST",
     body: JSON.stringify({ email, create_user: false }),
   });
@@ -144,7 +145,7 @@ async function checkEmailLimits(email: string, ip: string, action: "request" | "
 
 async function requestOtpByEmail(email: string, createUser: boolean, ip: string): Promise<OtpRequestResult> {
   if (!await checkEmailLimits(email, ip, "request")) return "rate_limited";
-  const response = await rest("/auth/v1/otp", {
+  const response = await rest("/auth/v1/otp?redirect_to=" + encodeURIComponent(AUTH_REDIRECT_URL), {
     method: "POST",
     body: JSON.stringify({ email, create_user: createUser }),
   });
