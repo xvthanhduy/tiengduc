@@ -2141,6 +2141,13 @@ html.app-dark .focus-timer-custom input {
   background:transparent; cursor:pointer; font:600 13px "Segoe UI",Arial,sans-serif;
 }
 .member-tabs button.active { color:#1f3d5b; background:#fff; box-shadow:0 1px 4px rgba(20,35,55,.1); }
+.member-auth-subtitle{margin:0 0 16px;color:#64748b;font-size:13px}
+.member-field-hint{display:block;margin-top:6px;color:#718096;font-size:11px;line-height:1.45}
+.member-otp-heading{display:block;margin:4px 0 8px;font-size:17px;color:#26354b}
+.member-otp-copy{margin:0 0 18px;color:#667085;font-size:13px;line-height:1.5}
+.member-otp-input{height:56px!important;text-align:center;letter-spacing:.42em;font-size:24px!important;font-weight:750}
+.member-otp-actions{display:flex;gap:10px;margin-top:10px}
+.member-otp-actions button{flex:1}
 .member-field { display:block; margin-top:14px; }
 .member-field span { display:block; margin-bottom:6px; font-size:12px; font-weight:600; color:#475467; }
 .member-field input {
@@ -2666,7 +2673,7 @@ html, body {
 <section class="member-modal" id="memberModal" hidden aria-modal="true" role="dialog" aria-labelledby="memberModalTitle">
   <div class="member-card">
     <header class="member-card-head">
-      <strong id="memberModalTitle">Tài khoản thành viên</strong>
+      <strong id="memberModalTitle">Willkommen bei SIERRA</strong>
       <button type="button" class="member-close" id="memberCloseButton" aria-label="Đóng">×</button>
     </header>
     <div class="member-card-body">
@@ -2675,22 +2682,44 @@ html, body {
           <button type="button" class="active" data-member-tab="login">Đăng nhập</button>
           <button type="button" data-member-tab="signup">Đăng ký</button>
         </div>
+        <p class="member-auth-subtitle" id="memberAuthSubtitle">Đăng nhập vào tài khoản của bạn</p>
         <form id="memberAuthForm">
-          <label class="member-field">
-            <span>Email</span>
-            <input id="memberEmail" type="email" autocomplete="email" required maxlength="254" placeholder="email@example.com">
+          <label class="member-field" id="memberUsernameField">
+            <span>Tên đăng nhập</span>
+            <input id="memberUsername" type="text" autocomplete="username" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._+-]{0,63}" placeholder="Tên đăng nhập">
+            <small id="memberUsernameHint" class="member-field-hint">Với tài khoản cũ, dùng phần trước dấu @ trong email đã đăng ký.</small>
           </label>
-          <label class="member-field">
+          <label class="member-field" id="memberEmailField" hidden>
+            <span>Email</span>
+            <input id="memberEmail" type="email" autocomplete="email" maxlength="254" placeholder="email@example.com">
+          </label>
+          <label class="member-field" id="memberPasswordField" hidden>
             <span>Mật khẩu</span>
-            <input id="memberPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="72" placeholder="Ít nhất 8 ký tự">
+            <input id="memberPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Ít nhất 8 ký tự">
           </label>
           <label class="member-field" id="memberConfirmField" hidden>
             <span>Nhập lại mật khẩu</span>
             <input id="memberConfirmPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Nhập lại mật khẩu">
           </label>
-          <button class="member-primary" id="memberSubmitButton" type="submit">Đăng nhập</button>
+          <button class="member-primary" id="memberSubmitButton" type="submit">Gửi mã đăng nhập</button>
         </form>
-        <button type="button" class="member-secondary" id="memberResendButton" hidden>Gửi lại email xác thực</button>
+        <div id="memberOtpView" hidden>
+          <strong class="member-otp-heading">Xác thực tài khoản</strong>
+          <p class="member-otp-copy">Một mã xác thực đã được yêu cầu gửi tới email đăng ký của bạn.</p>
+          <form id="memberOtpForm">
+            <label class="member-field">
+              <span>Mã xác thực gồm 6 chữ số</span>
+              <input id="memberOtpCode" class="member-otp-input" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="_ _ _ _ _ _" aria-label="Mã xác thực gồm 6 chữ số">
+            </label>
+            <button class="member-primary" id="memberOtpSubmitButton" type="submit">Xác nhận và đăng nhập</button>
+          </form>
+          <div class="member-otp-actions">
+            <button type="button" class="member-secondary" id="memberOtpResendButton">Gửi lại mã</button>
+            <button type="button" class="member-secondary" id="memberOtpBackButton">Quay lại</button>
+          </div>
+          <small class="member-field-hint" id="memberOtpCountdown" aria-live="polite"></small>
+          <p class="member-field-hint">Nếu email chỉ hiển thị liên kết đăng nhập, hãy mở liên kết để hoàn tất xác thực.</p>
+        </div>        <button type="button" class="member-secondary" id="memberResendButton" hidden>Gửi lại email xác thực</button>
         <div class="member-message" id="memberMessage" role="status" aria-live="polite"></div>
         <p class="member-note">Khách vẫn có thể sử dụng các chức năng học tập. Đăng ký thành viên giúp chuẩn bị tài khoản để đồng bộ dữ liệu cá nhân ở giai đoạn tiếp theo.</p>
       </div>
@@ -5396,10 +5425,21 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   const accountView = document.getElementById("memberAccountView");
   const tabs = document.getElementById("memberTabs");
   const form = document.getElementById("memberAuthForm");
+  const usernameInput = document.getElementById("memberUsername");
+  const usernameField = document.getElementById("memberUsernameField");
   const emailInput = document.getElementById("memberEmail");
+  const emailField = document.getElementById("memberEmailField");
   const passwordInput = document.getElementById("memberPassword");
+  const passwordField = document.getElementById("memberPasswordField");
   const confirmField = document.getElementById("memberConfirmField");
   const confirmInput = document.getElementById("memberConfirmPassword");
+  const otpView = document.getElementById("memberOtpView");
+  const otpForm = document.getElementById("memberOtpForm");
+  const otpInput = document.getElementById("memberOtpCode");
+  const otpSubmitButton = document.getElementById("memberOtpSubmitButton");
+  const otpResendButton = document.getElementById("memberOtpResendButton");
+  const otpBackButton = document.getElementById("memberOtpBackButton");
+  const otpCountdown = document.getElementById("memberOtpCountdown");
   const submitButton = document.getElementById("memberSubmitButton");
   const resendButton = document.getElementById("memberResendButton");
   const message = document.getElementById("memberMessage");
@@ -5412,6 +5452,8 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   let supabaseClient = null;
   let activeTab = "login";
   let pendingVerificationEmail = "";
+  let pendingUsername = "";
+  let otpCountdownTimer = 0;
 
   function showMessage(text, type = "") {
     message.textContent = text;
@@ -5429,15 +5471,29 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   function setTab(tab) {
     activeTab = tab;
     clearMessage();
+    usernameField.hidden = false;
+    emailField.hidden = tab !== "signup";
+    passwordField.hidden = tab !== "signup";
+    confirmField.hidden = tab !== "signup";
+    emailInput.required = tab === "signup";
+    passwordInput.required = tab === "signup";
+    confirmInput.required = tab === "signup";
+    usernameInput.required = true;
+    otpView.hidden = true;
+    form.hidden = false;
+    tabs.hidden = false;
+    otpInput.value = "";
+    otpCountdown.textContent = "";
+    otpResendButton.disabled = false;
+    otpResendButton.textContent = "Gửi lại mã";
     tabs.querySelectorAll("button").forEach(button => {
       button.classList.toggle("active", button.dataset.memberTab === tab);
     });
-    confirmField.hidden = tab !== "signup";
-    confirmInput.required = tab === "signup";
-    passwordInput.autocomplete = tab === "signup" ? "new-password" : "current-password";
-    submitButton.textContent = tab === "signup" ? "Tạo tài khoản" : "Đăng nhập";
+    submitButton.textContent = tab === "signup" ? "Tạo tài khoản" : "Gửi mã đăng nhập";
     document.getElementById("memberModalTitle").textContent =
-      tab === "signup" ? "Đăng ký thành viên" : "Đăng nhập";
+      tab === "signup" ? "Đăng ký thành viên" : "Willkommen bei SIERRA";
+    document.getElementById("memberAuthSubtitle").textContent =
+      tab === "signup" ? "Tạo tài khoản thành viên của cậu" : "Đăng nhập vào tài khoản của bạn";
   }
   function openModal() {
     modal.hidden = false;
@@ -5505,19 +5561,55 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   // Shared only with this page's Notes module; still uses the public publishable key.
   window.__tdaiSupabaseClient = supabaseClient;
 
+  function normalizeUsername(value) {
+    return String(value || "").normalize("NFKC").trim().toLowerCase();
+  }
+  function isValidUsername(value) {
+    return /^[a-z0-9][a-z0-9._+-]{0,63}$/.test(value);
+  }
+  async function requestLoginCode(username) {
+    const { error } = await supabaseClient.functions.invoke("username-email-otp", {
+      body: { action: "request_otp", username }
+    });
+    if (error) throw error;
+  }
+  function startOtpCountdown(seconds = 60) {
+    if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+    let remaining = seconds;
+    otpResendButton.disabled = true;
+    const tick = () => {
+      otpCountdown.textContent = remaining > 0
+        ? "Có thể gửi lại mã sau " + remaining + " giây."
+        : "Cậu có thể yêu cầu gửi lại mã.";
+      otpResendButton.textContent = remaining > 0 ? "Gửi lại mã (" + remaining + ")" : "Gửi lại mã";
+      if (remaining <= 0) {
+        otpResendButton.disabled = false;
+        clearInterval(otpCountdownTimer);
+        otpCountdownTimer = 0;
+        return;
+      }
+      remaining -= 1;
+    };
+    tick();
+    otpCountdownTimer = setInterval(tick, 1000);
+  }
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     clearMessage();
-    const email = emailInput.value.trim().toLowerCase();
-    const password = passwordInput.value;
     submitButton.disabled = true;
     try {
       if (activeTab === "signup") {
+        const username = normalizeUsername(usernameInput.value);
+        const email = emailInput.value.trim().toLowerCase();
+        const password = passwordInput.value;
+        if (!isValidUsername(username)) throw new Error("Tên đăng nhập chỉ gồm chữ thường, số và . _ + -; tối đa 64 ký tự.");
         if (password !== confirmInput.value) throw new Error("Hai mật khẩu chưa trùng khớp.");
         if (password.length < 8) throw new Error("Mật khẩu cần có ít nhất 8 ký tự.");
         const { data, error } = await supabaseClient.auth.signUp({
           email, password,
           options: {
+            data: { username },
             emailRedirectTo: window.location.href.split("#")[0].split("?")[0]
           }
         });
@@ -5527,37 +5619,91 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
           await supabaseClient.auth.signOut();
           showMessage("Supabase hiện chưa bắt buộc xác thực email. Hãy bật Email Confirmations trong Authentication settings rồi thử đăng ký lại.", "error");
         } else if (data.user && data.user.email_confirmed_at) {
-          showMessage("Tài khoản đã được tạo và email đã xác thực. Cậu có thể đăng nhập.", "success");
+          showMessage("Tài khoản đã được tạo và email đã xác thực. Cậu có thể đăng nhập bằng tên đăng nhập.", "success");
           setTab("login");
         } else {
-          showMessage("Tài khoản đã được tạo. Hãy mở hộp thư của " + email + " và nhấn liên kết xác thực trước khi đăng nhập. Nếu chưa thấy thư, hãy kiểm tra Spam.", "success");
+          showMessage("Tài khoản đã được tạo. Hãy mở hộp thư để xác thực email trước khi đăng nhập.", "success");
           resendButton.hidden = false;
         }
       } else {
-        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-        if (error) {
-          const msg = String(error.message || "");
-          if (/email not confirmed/i.test(msg)) {
-            pendingVerificationEmail = email;
-            resendButton.hidden = false;
-            throw new Error("Email này chưa được xác thực. Hãy mở thư xác thực hoặc gửi lại email bên dưới.");
-          }
-          throw error;
-        }
-        if (!data.user || !data.user.email_confirmed_at) {
-          await supabaseClient.auth.signOut();
-          pendingVerificationEmail = email;
-          resendButton.hidden = false;
-          throw new Error("Cậu cần xác thực email trước khi sử dụng tài khoản.");
-        }
-        updateMemberUI(data.user);
-        closeModal();
+        const username = normalizeUsername(usernameInput.value);
+        if (!isValidUsername(username)) throw new Error("Hãy nhập tên đăng nhập hợp lệ.");
+        pendingUsername = username;
+        await requestLoginCode(username);
+        form.hidden = true;
+        tabs.hidden = true;
+        otpView.hidden = false;
+        otpInput.value = "";
+        showMessage("Nếu tài khoản hợp lệ, mã đăng nhập sẽ được gửi đến email đã đăng ký của bạn.", "success");
+        startOtpCountdown(60);
+        otpInput.focus();
       }
     } catch (error) {
-      showMessage(error.message || "Có lỗi xảy ra. Vui lòng thử lại.", "error");
+      const fallback = activeTab === "signup"
+        ? "Không thể hoàn tất đăng ký lúc này. Hãy thử lại sau."
+        : "Chưa thể gửi yêu cầu lúc này. Hãy thử lại sau.";
+      showMessage(activeTab === "signup" ? (error.message || fallback) : fallback, "error");
     } finally {
       submitButton.disabled = false;
     }
+  });
+
+  otpInput.addEventListener("input", () => {
+    otpInput.value = otpInput.value.replace(/\D/g, "").slice(0, 6);
+  });
+  otpForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const token = otpInput.value.trim();
+    if (!pendingUsername || !/^\d{6}$/.test(token)) {
+      showMessage("Nhập mã xác thực gồm 6 chữ số.", "error");
+      return;
+    }
+    otpSubmitButton.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.functions.invoke("username-email-otp", {
+        body: { action: "verify_otp", username: pendingUsername, token }
+      });
+      if (error || !data || !data.access_token || !data.refresh_token) {
+        throw new Error("Mã không hợp lệ hoặc đã hết hạn. Hãy kiểm tra mã rồi thử lại.");
+      }
+      const { data: sessionData, error: sessionError } = await supabaseClient.auth.setSession({
+        access_token: data.access_token,
+        refresh_token: data.refresh_token
+      });
+      if (sessionError || !sessionData || !sessionData.user) {
+        throw new Error("Không thể khôi phục phiên đăng nhập. Hãy yêu cầu mã mới.");
+      }
+      if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+      otpCountdownTimer = 0;
+      updateMemberUI(sessionData.user);
+      closeModal();
+    } catch (error) {
+      showMessage(error.message || "Mã không hợp lệ hoặc đã hết hạn.", "error");
+    } finally {
+      otpSubmitButton.disabled = false;
+    }
+  });
+  otpInput.addEventListener("keydown", event => {
+    if (event.key === "Enter" && otpInput.value.length === 6) otpForm.requestSubmit();
+  });
+  otpResendButton.addEventListener("click", async () => {
+    if (!pendingUsername || otpResendButton.disabled) return;
+    otpResendButton.disabled = true;
+    try {
+      await requestLoginCode(pendingUsername);
+      showMessage("Nếu tài khoản hợp lệ, mã đăng nhập sẽ được gửi đến email đã đăng ký của bạn.", "success");
+      startOtpCountdown(60);
+    } catch {
+      showMessage("Chưa thể gửi yêu cầu lúc này. Hãy thử lại sau.", "error");
+      startOtpCountdown(60);
+    }
+  });
+  otpBackButton.addEventListener("click", () => {
+    if (otpCountdownTimer) clearInterval(otpCountdownTimer);
+    otpCountdownTimer = 0;
+    pendingUsername = "";
+    setTab("login");
+    usernameInput.focus();
   });
 
   resendButton.addEventListener("click", async () => {
