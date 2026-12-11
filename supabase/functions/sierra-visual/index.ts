@@ -82,6 +82,9 @@ function sceneFor(word: string, meaning: string, pos: string): Scene {
   const key = normalizeWord(`${word} ${meaning}`);
   const exact: Record<string, Scene> = {
     haus: { label: "Haus", icon: "house", category: "place" },
+    detailliert: { label: "Etwas genau untersuchen", icon: "magnifier", category: "concept" },
+    detailiert: { label: "Etwas genau untersuchen", icon: "magnifier", category: "concept" },
+    verderblich: { label: "Lebensmittel verderben schnell", icon: "perishable", category: "food" },
     auto: { label: "Auto", icon: "car", category: "object" },
     leasen: { label: "Auto mieten", icon: "lease", category: "finance" },
     mieten: { label: "Mieten", icon: "lease", category: "finance" },
@@ -119,6 +122,8 @@ function iconMarkup(name: string, color: string): string {
   switch (name) {
     case "house": return `<path d="M190 360 500 120l310 240v370H190z" fill="#fff" stroke="${color}" stroke-width="14"/><path d="M440 730V500h120v230M300 430h90v90h-90zM610 430h90v90h-90z" ${common}/>`;
     case "car": case "lease": return `<path d="m190 520 60-170q18-48 75-48h350q50 0 74 50l66 168v175H190z" fill="#fff" stroke="${color}" stroke-width="14"/><path d="m300 355-45 150h470l-54-150z" fill="#cde9f5" stroke="${color}" stroke-width="10"/><circle cx="330" cy="700" r="58" fill="#31415b"/><circle cx="700" cy="700" r="58" fill="#31415b"/>${name === "lease" ? `<rect x="380" y="180" width="240" height="145" rx="15" fill="#fff4c2" stroke="${color}" stroke-width="12"/><path d="M430 225h140m-140 38h95" ${common}/>` : ""}`;
+    case "magnifier": return `<rect x="200" y="250" width="440" height="450" rx="28" fill="#fff" stroke="${color}" stroke-width="14"/><path d="M300 360h240m-240 90h170m-170 90h210" ${common}/><circle cx="670" cy="590" r="150" fill="#d9efff" fill-opacity=".8" stroke="${color}" stroke-width="22"/><path d="m780 700 125 125" stroke="${color}" stroke-width="54" stroke-linecap="round"/><circle cx="670" cy="590" r="58" fill="#f3c65e"/><path d="M640 590h60m-30-30v60" stroke="#fff" stroke-width="14" stroke-linecap="round"/>`;
+    case "perishable": return `<path d="M210 660q0-250 290-250t290 250v90H210z" fill="#f1d7a6" stroke="${color}" stroke-width="14"/><path d="M250 650h500" stroke="${color}" stroke-width="14"/><circle cx="390" cy="555" r="78" fill="#f27062"/><path d="M375 476q35-55 82-24-20 52-82 24z" fill="#67a975"/><circle cx="590" cy="565" r="72" fill="#f6c94e"/><path d="M585 493q15-48 58-38-4 43-58 38z" fill="#67a975"/><circle cx="730" cy="300" r="116" fill="#fff" stroke="${color}" stroke-width="14"/><path d="M730 220v86l55 34" ${common}/><path d="m650 372 160-160" stroke="#e78a68" stroke-width="15" stroke-linecap="round"/>`;
     case "person": return `<circle cx="500" cy="270" r="110" fill="#f2c9a5"/><path d="M310 760q8-330 190-330t190 330z" fill="#315b83"/><path d="m420 445 80 105 80-105" fill="#fff"/>`;
     case "compare": return `<circle cx="280" cy="610" r="80" fill="#f5c86a"/><path d="M530 680 720 290l190 390z" fill="#86c6a4"/><path d="M160 790h720M450 445h100m-75-50 75 50-75 50" ${common}/>`;
     case "conversation": return `<path d="M140 200h420q50 0 50 50v230q0 50-50 50H330l-120 100v-100h-70q-50 0-50-50V250q0-50 50-50z" fill="#fff" stroke="${color}" stroke-width="12"/><path d="M500 420h300q50 0 50 50v180q0 50-50 50h-70v90L610 700H500q-50 0-50-50" fill="#e4f5e8" stroke="${color}" stroke-width="12"/><circle cx="250" cy="370" r="16" fill="${color}"/><circle cx="350" cy="370" r="16" fill="${color}"/><circle cx="450" cy="370" r="16" fill="${color}"/>`;
