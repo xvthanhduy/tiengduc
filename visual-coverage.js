@@ -127,7 +127,8 @@
     visit();
     if (doc.documentElement && !doc.documentElement.dataset.sierraObserver) {
       doc.documentElement.dataset.sierraObserver = "1";
-      new MutationObserver(visit).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "alt", "data-word", "data-vocabulary"] });
+      const Observer = doc.defaultView && doc.defaultView.MutationObserver;
+      if (Observer) new Observer(visit).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "alt", "data-word", "data-vocabulary"] });
     }
   }
 
