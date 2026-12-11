@@ -4,7 +4,7 @@ const PROJECT_URL = Deno.env.get("SUPABASE_URL") || "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const TABLE = "profiles";
 const ALLOWED_ORIGINS = new Set(["https://xvthanhduy.github.io"]);
-const PUBLIC_MESSAGE = "Nếu tài khoản hợp lệ, mã đăng nhập sẽ được gửi đến email đã đăng ký của bạn.";
+const PUBLIC_MESSAGE = "Nếu email hợp lệ, mã xác thực sẽ được gửi đến hộp thư của bạn.";
 const VERIFY_MESSAGE = "Mã không hợp lệ hoặc đã hết hạn.";
 
 function cors(origin: string | null): Record<string, string> {
@@ -22,6 +22,14 @@ function json(body: unknown, status: number, origin: string | null): Response {
     status,
     headers: { ...cors(origin), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
   });
+}
+
+function normalizeEmail(value: unknown): string {
+  return String(value || "").normalize("NFKC").trim().toLowerCase();
+}
+
+function validEmail(value: string): boolean {
+  return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 function normalizeUsername(value: unknown): string {
@@ -123,6 +131,37 @@ async function verifyOtp(username: string, token: string, ip: string): Promise<{
   };
 }
 
+async function checkEmailLimits(email: string, ip: string, action: "request" | "verify"): Promise<boolean> {
+  const isRequest = action === "request";
+  const perEmail = await consumeLimit("email:" + email, action, isRequest ? 3 : 5, 900, isRequest ? 60 : 0);
+  const perIp = await consumeLimit("ip:" + ip, action, isRequest ? 15 : 30, 900, isRequest ? 10 : 0);
+  return perEmail && perIp;
+}
+
+async function requestOtpByEmail(email: string, createUser: boolean, ip: string): Promise<void> {
+  if (!await checkEmailLimits(email, ip, "request")) return;
+  await rest("/auth/v1/otp", {
+    method: "POST",
+    body: JSON.stringify({ email, create_user: createUser }),
+  });
+}
+
+async function verifyOtpByEmail(email: string, token: string, ip: string): Promise<{ access_token: string; refresh_token: string; expires_at?: number } | null> {
+  if (!await checkEmailLimits(email, ip, "verify")) return null;
+  const response = await rest("/auth/v1/verify", {
+    method: "POST",
+    body: JSON.stringify({ email, token, type: "email" }),
+  });
+  if (!response.ok) return null;
+  const session = await response.json();
+  if (typeof session?.access_token !== "string" || typeof session?.refresh_token !== "string") return null;
+  return {
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    ...(typeof session.expires_at === "number" ? { expires_at: session.expires_at } : {}),
+  };
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
@@ -136,11 +175,14 @@ Deno.serve(async (req: Request) => {
     if (raw.length > 2048) return json({ error: "Invalid request." }, 400, origin);
     const input = JSON.parse(raw);
     const action = input?.action;
+    const email = normalizeEmail(input?.email);
     const username = normalizeUsername(input?.username);
 
     if (action === "request_otp") {
-      if (validUsername(username)) {
-        try { await requestOtp(username, ip); } catch { /* Keep the response identical for all account states. */ }
+      if (validEmail(email)) {
+        try { await requestOtpByEmail(email, input?.create_user === true, ip); } catch { /* Generic response for all account states. */ }
+      } else if (validUsername(username)) {
+        try { await requestOtp(username, ip); } catch { /* Preserve generic legacy-client response. */ }
       } else {
         try { await consumeLimit("ip:" + ip, "request", 15, 900, 10); } catch { /* Keep the response generic. */ }
       }
@@ -149,14 +191,19 @@ Deno.serve(async (req: Request) => {
 
     if (action === "verify_otp") {
       const token = String(input?.token || "").trim();
-      if (!validUsername(username) || !/^\d{6}$/.test(token)) {
+      if (!/^\d{6}$/.test(token)) {
         await consumeLimit("ip:" + ip, "verify", 30, 900, 0);
         return json({ error: VERIFY_MESSAGE }, 400, origin);
       }
-      try {
-        const session = await verifyOtp(username, token, ip);
-        if (session) return json(session, 200, origin);
-      } catch { /* Do not log usernames, emails, tokens, or Auth error bodies. */ }
+      let session = null;
+      if (validEmail(email)) {
+        try { session = await verifyOtpByEmail(email, token, ip); } catch { /* Never log email or code. */ }
+      } else if (validUsername(username)) {
+        try { session = await verifyOtp(username, token, ip); } catch { /* Never log email or code. */ }
+      } else {
+        await consumeLimit("ip:" + ip, "verify", 30, 900, 0);
+      }
+      if (session) return json(session, 200, origin);
       return json({ error: VERIFY_MESSAGE }, 400, origin);
     }
 
