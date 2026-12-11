@@ -2255,7 +2255,15 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-option{display:flex;flex-direction:column;gap:8px;min-width:0}
 .my-vocab-option-media{display:flex;position:relative;align-items:center;justify-content:center;width:100%;height:112px;overflow:hidden;border-radius:8px;background:#f1f4f8;color:#8391a4;font-size:10px;text-align:center}
 .my-vocab-option-media img{display:block;width:100%;height:112px;object-fit:cover}
-.my-vocab-option-media small{position:absolute;left:0;right:0;bottom:0;max-height:28px;overflow:hidden;padding:4px 6px;background:rgba(15,23,42,.72);color:#fff;font-size:8px;line-height:1.25;text-align:left}
+.my-vocab-image-source{
+  position:absolute;top:7px;right:7px;z-index:2;display:inline-flex;align-items:center;gap:4px;
+  padding:5px 8px;border:1px solid rgba(255,255,255,.55);border-radius:999px;
+  background:rgba(20,35,54,.78);color:#fff;text-decoration:none;font-size:9px;font-weight:750;
+  line-height:1;box-shadow:0 2px 8px rgba(15,23,42,.18);backdrop-filter:blur(5px);
+}
+.my-vocab-image-source:hover,.my-vocab-image-source:focus-visible{background:rgba(31,91,157,.94);color:#fff;outline:2px solid rgba(255,255,255,.9);outline-offset:2px}
+.my-vocab-option[aria-disabled="true"]{cursor:default}
+.my-vocab-option[aria-disabled="true"]:hover{border-color:#dce5f0;background:#fff}
 .my-vocab-option-label{display:block;line-height:1.45;overflow-wrap:anywhere}
 
 .my-vocab-option.correct{border-color:#31a36b;background:#effaf4;color:#18794e}
@@ -4849,6 +4857,17 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
       return;
     }
+    const attributionText = String(row.attribution_text || "").trim();
+    const embeddedSource = attributionText.match(/Source:\s*(https:\/\/[^\s|]+)/i);
+    const sourcePageUrl = String(row.source_page_url || (embeddedSource && embeddedSource[1]) || "").trim();
+    const licenseCode = String(row.license_code || "").trim();
+    const creatorName = String(row.source_name || "").trim();
+    const sourceDetails = [
+      creatorName ? "Tác giả: " + creatorName : "",
+      licenseCode ? "Giấy phép: " + licenseCode : "",
+      attributionText
+    ].filter(Boolean).join(" | ");
+
     document.querySelectorAll("[data-quiz-image-word-id]").forEach(node => {
       if (node.dataset.quizImageWordId !== String(item.id)) return;
       node.replaceChildren();
@@ -4860,11 +4879,26 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       img.referrerPolicy = "no-referrer";
       img.addEventListener("error", () => setQuizImagePlaceholder(item, "Ảnh hiện không khả dụng"), { once: true });
       node.appendChild(img);
-      if (row.attribution_text) {
-        const attribution = document.createElement("small");
-        attribution.textContent = String(row.attribution_text);
-        attribution.title = String(row.attribution_text);
-        node.appendChild(attribution);
+
+      if (sourcePageUrl) {
+        try {
+          const parsedSource = new URL(sourcePageUrl);
+          if (parsedSource.protocol === "https:") {
+            const sourceLink = document.createElement("a");
+            sourceLink.className = "my-vocab-image-source";
+            sourceLink.href = parsedSource.href;
+            sourceLink.target = "_blank";
+            sourceLink.rel = "noopener noreferrer";
+            sourceLink.textContent = "Nguồn ↗";
+            sourceLink.title = sourceDetails || ("Mở trang nguồn của ảnh cho " + item.word);
+            sourceLink.setAttribute("aria-label", sourceDetails || ("Mở nguồn ảnh cho " + item.word));
+            sourceLink.addEventListener("click", event => event.stopPropagation());
+            sourceLink.addEventListener("keydown", event => event.stopPropagation());
+            node.appendChild(sourceLink);
+          }
+        } catch (_) {
+          // Never create a source link from an invalid or untrusted URL.
+        }
       }
     });
   }
@@ -4937,7 +4971,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     try {
       const keys = [...new Set(uncached.map(item => quizVocabularyKey(item.word)))];
       const { data, error } = await client.from("vocabulary_image_assets")
-        .select("id,vocabulary_key,image_path,mime_type,alt_text,attribution_text")
+        .select("id,vocabulary_key,image_path,mime_type,alt_text,attribution_text,source_page_url,source_name,license_code,license_url")
         .in("vocabulary_key", keys)
         .eq("status", "approved")
         .eq("is_primary", true);
@@ -4998,12 +5032,23 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
         <div class="my-vocab-quiz-word">${showGerman ? escapeHTML(correct.word) : escapeHTML(correct.meaning)}</div>
         <div style="font-size:12px;color:#718096;margin-bottom:12px">${prompt}</div>
         <div class="my-vocab-options">
-          ${options.map(option => `<button type="button" class="my-vocab-option" data-answer="${option.label}"><span class="my-vocab-option-media" data-quiz-image-word-id="${escapeHTML(option.item.id)}"><span>Đang tìm ảnh phù hợp…</span></span><span class="my-vocab-option-label"><strong>${option.label}.</strong> ${escapeHTML(showGerman ? option.item.meaning : formatQuizGermanWord(option.item))}</span></button>`).join("")}
+          ${options.map(option => `<div class="my-vocab-option" role="button" tabindex="0" aria-disabled="false" data-answer="${option.label}"><span class="my-vocab-option-media" data-quiz-image-word-id="${escapeHTML(option.item.id)}"><span>Đang tìm ảnh phù hợp…</span></span><span class="my-vocab-option-label"><strong>${option.label}.</strong> ${escapeHTML(showGerman ? option.item.meaning : formatQuizGermanWord(option.item))}</span></div>`).join("")}
         </div>
         <div class="my-vocab-feedback" id="myVocabQuizFeedback" aria-live="polite"></div>
         <div class="my-vocab-quiz-actions"><span style="font-size:11px;color:#8391a4">${words.length} từ trong sổ</span><button type="button" class="my-vocab-secondary" id="myVocabNextQuiz">Câu tiếp theo →</button></div>
       </div>`;
-    area.querySelectorAll("[data-answer]").forEach(button => button.addEventListener("click", () => answerQuiz(button.dataset.answer)));
+    area.querySelectorAll("[data-answer]").forEach(card => {
+      card.addEventListener("click", () => {
+        if (!quizAnswered) answerQuiz(card.dataset.answer);
+      });
+      card.addEventListener("keydown", event => {
+        if (event.target.closest(".my-vocab-image-source")) return;
+        if ((event.key === "Enter" || event.key === " ") && !quizAnswered) {
+          event.preventDefault();
+          answerQuiz(card.dataset.answer);
+        }
+      });
+    });
     void ensureQuizOptionImages(options);
     $("myVocabNextQuiz").addEventListener("click", () => {
       if (dailyReview.completed) {
@@ -5019,11 +5064,11 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     quizAnswered = true;
     const chosen = currentQuiz.options.find(item => item.label === label);
     const feedback = $("myVocabQuizFeedback");
-    document.querySelectorAll("#myVocabQuizArea [data-answer]").forEach(button => {
-      const option = currentQuiz.options.find(item => item.label === button.dataset.answer);
-      if (option.ok) button.classList.add("correct");
-      else if (button.dataset.answer === label) button.classList.add("wrong");
-      button.disabled = true;
+    document.querySelectorAll("#myVocabQuizArea [data-answer]").forEach(card => {
+      const option = currentQuiz.options.find(item => item.label === card.dataset.answer);
+      if (option.ok) card.classList.add("correct");
+      else if (card.dataset.answer === label) card.classList.add("wrong");
+      card.setAttribute("aria-disabled", "true");
     });
     feedback.textContent = chosen.ok
       ? "Chính xác! " + formatQuizGermanWord(currentQuiz.correct) + " — " + currentQuiz.correct.meaning
