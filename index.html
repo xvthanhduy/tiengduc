@@ -4847,20 +4847,57 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       node.appendChild(placeholder);
     });
   }
+  function makeLocalQuizIllustration(item) {
+    const word = String(item && item.word || "Wort").slice(0, 80);
+    const label = escapeHTML(word.slice(0, 42));
+    const key = quizVocabularyKey(word);
+    const pos = String(item && item.partOfSpeech || "").toLowerCase();
+    let art = "";
+    if (key === "leasen" || key === "mieten") {
+      art = '<path d="m90 160 22-54q8-18 28-18h125q20 0 29 19l24 53v59H90z" fill="#fff" stroke="#42667a" stroke-width="7"/><path d="m132 91-17 48h179l-20-48z" fill="#cce6ef" stroke="#42667a" stroke-width="5"/><circle cx="137" cy="220" r="21" fill="#34485c"/><circle cx="269" cy="220" r="21" fill="#34485c"/><rect x="156" y="35" width="94" height="58" rx="7" fill="#fff4bf" stroke="#42667a" stroke-width="5"/><path d="M174 53h58m-58 17h42" stroke="#42667a" stroke-width="4"/>';
+    } else if (key === "sch-digen" || /sch.dig|damage/.test(key)) {
+      art = '<path d="M190 235V120m0 72q-78 0-78-73 78 0 78 66m0-25q0-78 78-78 0 74-78 78" fill="#a8d695" stroke="#4c9666" stroke-width="6"/><path d="m50 245 45-39 39 24 43-55 43 37 50-55 42 88" fill="#dce8ed" stroke="#78919d" stroke-width="6"/><path d="m188 152-11 18 17 9-12 22" fill="none" stroke="#d88e55" stroke-width="6" stroke-linecap="round"/>';
+    } else if (key === "unerheblich" || key === "unbestreitbar" || /adj|adjektiv|adverb/.test(pos)) {
+      art = '<circle cx="116" cy="167" r="36" fill="#f3c96b"/><path d="M205 222 270 88l65 134z" fill="#91c7a7"/><path d="M70 252h270m-130-85h48m-21-22 23 22-23 22" fill="none" stroke="#476f6b" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (/person|beruf|occupation/.test(pos) || /firmeninhaber|unternehmer/.test(key)) {
+      art = '<circle cx="205" cy="94" r="46" fill="#edc5a4"/><path d="M120 250q4-119 85-119t85 119z" fill="#577d9d"/><path d="m176 132 29 42 29-42" fill="#fff"/>';
+    } else if (/haus|wohnung|gebaude|institution/.test(key)) {
+      art = '<path d="M93 143 205 58l112 85v117H93z" fill="#fff" stroke="#507a69" stroke-width="7"/><path d="M180 260v-76h52v76M129 156h35v34h-35zm112 0h35v34h-35z" fill="#abd5c5" stroke="#507a69" stroke-width="5"/>';
+    } else if (/geld|finanz|kasse|zahlung|gewinn/.test(key)) {
+      art = '<ellipse cx="205" cy="207" rx="105" ry="35" fill="#edbd4e" stroke="#aa7b22" stroke-width="6"/><path d="M100 160v47q0 35 105 35t105-35v-47" fill="#f5cf6d" stroke="#aa7b22" stroke-width="6"/><ellipse cx="205" cy="158" rx="105" ry="35" fill="#ffe08a" stroke="#aa7b22" stroke-width="6"/><path d="M205 134v52m-22-39q3-16 24-16t22 15q0 13-24 18t-22 17q0 18 25 18t23-17" fill="none" stroke="#9b6e1d" stroke-width="5"/>';
+    } else if (/gesund|medizin|herz/.test(key)) {
+      art = '<path d="M205 246S93 177 93 104c0-62 77-71 112-15 35-56 112-47 112 15 0 73-112 142-112 142z" fill="#ed7d83" stroke="#bd4e5b" stroke-width="7"/><path d="M110 153h46l20-35 30 71 25-40h67" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (/verb|aktion/.test(pos)) {
+      art = '<path d="M87 204q38-88 104-88t104 88" fill="none" stroke="#5d9b83" stroke-width="13" stroke-linecap="round"/><path d="m268 174 29 30-40 10" fill="none" stroke="#5d9b83" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="205" cy="106" r="35" fill="#f0c778"/><path d="M205 145v87m-1-44-56 38m57-38 55 38" fill="none" stroke="#547487" stroke-width="12" stroke-linecap="round"/>';
+    } else {
+      art = '<rect x="116" y="68" width="178" height="176" rx="28" fill="#fff" stroke="#5f8790" stroke-width="7"/><circle cx="205" cy="130" r="39" fill="#f2cf76"/><path d="M160 205h90m-70 18h50" stroke="#63868b" stroke-width="7" stroke-linecap="round"/>';
+    }
+    const hue = [...key].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) % 360, 0);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 410 330" role="img" aria-label="' + label + '"><rect width="410" height="330" rx="26" fill="#f1f7f4"/><circle cx="335" cy="55" r="45" fill="hsl(' + hue + ' 45% 90%)"/><path d="M0 280q100-48 205 0t205 0v50H0z" fill="hsl(' + hue + ' 32% 87%)"/><g>' + art + '</g><rect x="28" y="282" width="354" height="36" rx="14" fill="#fff"/><text x="205" y="307" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" font-weight="700" fill="#263b45">' + label + '</text></svg>';
+    return {
+      type: "sierra_svg", source_type: "sierra_svg", generated: true,
+      attribution_label: "Minh họa SIERRA", attribution_text: "Minh họa SIERRA",
+      alt_text: "Minh họa SIERRA cho " + word,
+      image_url: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg),
+      source_page_url: "", license_code: ""
+    };
+  }
+
   function setQuizImageRow(item, row) {
     const client = window.__tdaiSupabaseClient;
-    let imageUrl = row && row.image_url;
+    const generated = !!(row && (row.generated === true || row.type === "sierra_svg" || row.source_type === "sierra_svg"));
+    let imageUrl = row && (row.image_url || row.imageUrl);
     if (!imageUrl && row && row.image_path && client) {
       imageUrl = client.storage.from("vocabulary-images").getPublicUrl(row.image_path).data.publicUrl;
     }
     if (!imageUrl) {
-      setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
-      return;
+      row = makeLocalQuizIllustration(item);
+      imageUrl = row.image_url;
     }
-    const attributionText = String(row.attribution_text || "").trim();
-    const embeddedSource = attributionText.match(/Source:\s*(https:\/\/[^\s|]+)/i);
-    const sourcePageUrl = String(row.source_page_url || (embeddedSource && embeddedSource[1]) || "").trim();
-    const licenseCode = String(row.license_code || "").trim();
+    const attributionText = String(row.attribution_text || row.attribution || "").trim();
+    const embeddedSource = attributionText.match(/Source:\\s*(https:\\/\\/[^\\s|]+)/i);
+    const sourcePageUrl = String(row.source_page_url || row.sourceUrl || (embeddedSource && embeddedSource[1]) || "").trim();
+    const licenseCode = String(row.license_code || row.license || "").trim();
     const creatorName = String(row.source_name || "").trim();
     const sourceDetails = [
       creatorName ? "Tác giả: " + creatorName : "",
@@ -4877,10 +4914,22 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       img.loading = "lazy";
       img.decoding = "async";
       img.referrerPolicy = "no-referrer";
-      img.addEventListener("error", () => setQuizImagePlaceholder(item, "Ảnh hiện không khả dụng"), { once: true });
+      img.style.objectFit = generated ? "contain" : "cover";
+      if (generated) img.style.background = "#f1f7f4";
+      img.addEventListener("error", () => {
+        const fallback = makeLocalQuizIllustration(item);
+        quizImageCache.set(quizVocabularyKey(item.word), fallback);
+        setQuizImageRow(item, fallback);
+      }, { once: true });
       node.appendChild(img);
 
-      if (sourcePageUrl) {
+      if (generated) {
+        const badge = document.createElement("span");
+        badge.className = "my-vocab-image-source my-vocab-image-generated";
+        badge.textContent = String(row.attribution_label || row.attribution || "Minh họa SIERRA");
+        badge.title = "Minh họa SIERRA · Không phải ảnh chụp từ nguồn Internet";
+        node.appendChild(badge);
+      } else if (sourcePageUrl) {
         try {
           const parsedSource = new URL(sourcePageUrl);
           if (parsedSource.protocol === "https:") {
@@ -4897,7 +4946,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
             node.appendChild(sourceLink);
           }
         } catch (_) {
-          // Never create a source link from an invalid or untrusted URL.
+          // A source link is created only for a valid HTTPS URL.
         }
       }
     });
@@ -4905,43 +4954,47 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
   async function discoverQuizImageForWord(item, client) {
     const key = quizVocabularyKey(item.word);
     if (quizImagePending.has(key) || quizImageAttempted.has(key)) return;
-    if (!vocabUserId || !vocabCloudReady || !client || !client.functions || typeof client.functions.invoke !== "function") {
-      setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
-      return;
-    }
     quizImageAttempted.add(key);
     quizImagePending.add(key);
-    setQuizImagePlaceholder(item, "AI đang xác minh ảnh…");
+    const localVisual = makeLocalQuizIllustration(item);
+    setQuizImageRow(item, localVisual);
+    if (!client || !client.functions || typeof client.functions.invoke !== "function") {
+      quizImageCache.set(key, localVisual);
+      quizImagePending.delete(key);
+      return;
+    }
     try {
-      const { data, error } = await client.functions.invoke("discover-vocabulary-image", {
+      const { data, error } = await client.functions.invoke("sierra-visual", {
         body: {
-          action: "discover_and_store",
-          germanTerm: item.word,
-          vietnameseMeaning: item.meaning || "",
-          imageSearchTerm: item.word,
-          vocabularyId: item.id,
+          word: item.word,
+          meaning: item.meaning || "",
           partOfSpeech: item.partOfSpeech || ""
         }
       });
       if (error) throw error;
-      if (data && data.success && data.image && data.image.image_url) {
-        quizImageCache.set(key, data.image);
-        setQuizImageRow(item, data.image);
-      } else {
-        quizImageCache.set(key, null);
-        const status = data && data.status;
-        setQuizImagePlaceholder(item, status === "PENDING_VISION_PROVIDER"
-          ? "Vision chưa được bật trên Production"
-          : "Chưa tìm được ảnh đạt chuẩn");
-      }
+      if (!data || data.found !== true || !data.imageUrl) throw new Error("Visual resolver returned no image.");
+      const row = {
+        type: data.type || (data.generated ? "sierra_svg" : "sourced_photo"),
+        source_type: data.type || (data.generated ? "sierra_svg" : "sourced_photo"),
+        generated: data.generated === true || data.type === "sierra_svg",
+        attribution_label: data.attribution || (data.generated ? "Minh họa SIERRA" : ""),
+        attribution_text: data.attribution || "",
+        source_page_url: data.sourceUrl || "",
+        license_code: data.license || "",
+        alt_text: "Ảnh minh họa " + item.word,
+        image_url: data.imageUrl
+      };
+      quizImageCache.set(key, row);
+      setQuizImageRow(item, row);
     } catch (error) {
-      quizImageCache.set(key, null);
-      setQuizImagePlaceholder(item, "Chưa có ảnh đạt chuẩn");
-      console.warn("SIERRA Image Discovery:", error && error.message ? error.message : "Request failed");
+      quizImageCache.set(key, localVisual);
+      setQuizImageRow(item, localVisual);
+      console.warn("SIERRA Visual Coverage:", error && error.message ? error.message : "Resolver unavailable.");
     } finally {
       quizImagePending.delete(key);
     }
   }
+
   async function ensureQuizOptionImages(options) {
     const client = window.__tdaiSupabaseClient;
     const uniqueItems = [];
@@ -4955,19 +5008,22 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       uniqueItems.push(item);
     });
     uniqueItems.forEach(item => {
-      const cached = quizImageCache.get(quizVocabularyKey(item.word));
-      if (cached) setQuizImageRow(item, cached);
-      else if (quizImageCache.has(quizVocabularyKey(item.word))) setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
-      else setQuizImagePlaceholder(item, "Đang tìm ảnh phù hợp…");
+      const key = quizVocabularyKey(item.word);
+      const cached = quizImageCache.get(key);
+      if (cached && (cached.image_url || cached.imageUrl || cached.image_path)) setQuizImageRow(item, cached);
+      else setQuizImageRow(item, makeLocalQuizIllustration(item));
     });
-    if (!client || !uniqueItems.length) {
-      uniqueItems.forEach(item => {
-        if (!quizImageCache.has(quizVocabularyKey(item.word))) setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
-      });
+    if (!uniqueItems.length) return;
+    const uncached = uniqueItems.filter(item => {
+      const key = quizVocabularyKey(item.word);
+      const cached = quizImageCache.get(key);
+      return !(cached && (cached.image_url || cached.imageUrl || cached.image_path)) && !quizImagePending.has(key);
+    });
+    if (!uncached.length) return;
+    if (!client) {
+      await Promise.all(uncached.map(item => discoverQuizImageForWord(item, null)));
       return;
     }
-    const uncached = uniqueItems.filter(item => !quizImageCache.has(quizVocabularyKey(item.word)) && !quizImagePending.has(quizVocabularyKey(item.word)));
-    if (!uncached.length) return;
     try {
       const keys = [...new Set(uncached.map(item => quizVocabularyKey(item.word)))];
       const { data, error } = await client.from("vocabulary_image_assets")
@@ -4983,23 +5039,19 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
           byKey.set(row.vocabulary_key, { ...row, image_url: publicData.data.publicUrl });
         }
       });
-      for (const item of uncached) {
+      await Promise.all(uncached.map(async item => {
         const key = quizVocabularyKey(item.word);
         const approved = byKey.get(key);
         if (approved) {
           quizImageCache.set(key, approved);
           setQuizImageRow(item, approved);
-        } else if (vocabUserId && vocabCloudReady) {
-          await discoverQuizImageForWord(item, client);
         } else {
-          setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
+          await discoverQuizImageForWord(item, client);
         }
-      }
+      }));
     } catch (error) {
-      uniqueItems.forEach(item => {
-        if (!quizImageCache.has(quizVocabularyKey(item.word))) setQuizImagePlaceholder(item, "Ảnh chưa tải được");
-      });
-      console.warn("Không thể tải ảnh Quiz A/B:", error && error.message ? error.message : "Query failed");
+      console.warn("Approved image cache query failed; resolver will check it again:", error && error.message ? error.message : "Query failed");
+      await Promise.all(uncached.map(item => discoverQuizImageForWord(item, client)));
     }
   }
 
