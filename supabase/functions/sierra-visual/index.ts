@@ -6,6 +6,8 @@ const BUCKET = "vocabulary-images";
 const TABLE = "sierra_visual_assets";
 const MAX_TERM = 80;
 const MAX_SVG_BYTES = 48_000;
+const REQUESTS_PER_MINUTE = 60;
+const requestCounts = new Map<string, { start: number; count: number }>();
 const ALLOWED_ORIGINS = new Set([
   "https://xvthanhduy.github.io",
 ]);
@@ -42,6 +44,30 @@ function safeText(value: unknown, max = MAX_TERM): string {
   const text = value.normalize("NFC").trim();
   if (!text || text.length > max || !/^[\p{L}\p{M}\p{N} '\-]+$/u.test(text)) return "";
   return text;
+}
+
+function safeMeaning(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const text = value.normalize("NFC").trim();
+  if (!text || text.length > 160 || !/^[\p{L}\p{M}\p{N}\s.,;:!?()/'’\-]+$/u.test(text)) return "";
+  return text;
+}
+
+function withinRateLimit(req: Request): boolean {
+  const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "unknown";
+  const key = forwarded.split(",")[0].trim().slice(0, 80) || "unknown";
+  const now = Date.now();
+  const current = requestCounts.get(key);
+  if (!current || now - current.start >= 60_000) {
+    requestCounts.set(key, { start: now, count: 1 });
+    return true;
+  }
+  if (current.count >= REQUESTS_PER_MINUTE) return false;
+  current.count++;
+  if (requestCounts.size > 10_000) {
+    for (const [ip, entry] of requestCounts) if (now - entry.start >= 60_000) requestCounts.delete(ip);
+  }
+  return true;
 }
 
 function hash(text: string): number {
@@ -148,7 +174,7 @@ async function approvedPhoto(word: string, key: string) {
 async function tryApprovedPhotoDiscovery(req: Request, input: Record<string, unknown>, word: string, key: string) {
   const authorization = req.headers.get("authorization") || "";
   const bearer = authorization.match(/^Bearer\s+([A-Za-z0-9._~-]{40,8192})$/i);
-  const meaning = safeText(input.vietnameseMeaning || input.meaning || "", 160);
+  const meaning = safeMeaning(input.vietnameseMeaning || input.meaning || "");
   if (!bearer || !meaning) return null;
 
   const sessionToken = bearer[1];
@@ -194,12 +220,13 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "POST required." }, 405, origin);
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
+  if (!withinRateLimit(req)) return json({ error: "Rate limit exceeded." }, 429, origin);
   try {
     const raw = await req.text();
     if (new TextEncoder().encode(raw).length > 8192) return json({ error: "Request too large." }, 413, origin);
     const input = JSON.parse(raw) as Record<string, unknown>;
     const word = safeText(input?.word);
-    const meaning = safeText(input?.meaning || "", 160);
+    const meaning = safeMeaning(input?.vietnameseMeaning || input?.meaning || "");
     const partOfSpeech = safeText(input?.partOfSpeech || "", 40);
     if (!word) return json({ error: "A valid German vocabulary word is required." }, 400, origin);
     const key = normalizeWord(word);
