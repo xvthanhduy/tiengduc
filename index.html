@@ -2252,6 +2252,12 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .my-vocab-option{padding:13px;text-align:left;border:1px solid #dce5f0;border-radius:10px;background:#fff;color:#344256;font-size:13px;cursor:pointer}
 .my-vocab-option:hover{border-color:#8eb4e5;background:#f7faff}
+.my-vocab-option{display:flex;flex-direction:column;gap:8px;min-width:0}
+.my-vocab-option-media{display:flex;position:relative;align-items:center;justify-content:center;width:100%;height:112px;overflow:hidden;border-radius:8px;background:#f1f4f8;color:#8391a4;font-size:10px;text-align:center}
+.my-vocab-option-media img{display:block;width:100%;height:112px;object-fit:cover}
+.my-vocab-option-media small{position:absolute;left:0;right:0;bottom:0;max-height:28px;overflow:hidden;padding:4px 6px;background:rgba(15,23,42,.72);color:#fff;font-size:8px;line-height:1.25;text-align:left}
+.my-vocab-option-label{display:block;line-height:1.45;overflow-wrap:anywhere}
+
 .my-vocab-option.correct{border-color:#31a36b;background:#effaf4;color:#18794e}
 .my-vocab-option.wrong{border-color:#d66a6a;background:#fff3f2;color:#a83232}
 .my-vocab-feedback{min-height:22px;margin-top:12px;color:#64748b;font-size:12px;line-height:1.5}
@@ -4229,6 +4235,9 @@ aiRenderHistory();
   let vocabSwitchToken = 0;
   let currentQuiz = null;
   let quizAnswered = false;
+  const quizImageCache = new Map();
+  const quizImagePending = new Set();
+  const quizImageAttempted = new Set();
   const DAILY_REVIEW_KEY = "deutschLernen_daily_vocab_review_v1";
   const QUIZ_STATS_KEY = "deutschLernen_vocab_quiz_stats_v2";
   const DAILY_REVIEW_TARGET = 5;
@@ -4471,6 +4480,7 @@ aiRenderHistory();
       example: row.example || "",
       exampleMeaning: row.example_meaning || "",
       note: row.note || "",
+      imageAssetId: row.image_asset_id || null,
       createdAt: row.created_at || new Date().toISOString()
     };
   }
@@ -4487,7 +4497,7 @@ aiRenderHistory();
     const client = window.__tdaiSupabaseClient;
     if (!client) throw new Error("Supabase chưa sẵn sàng.");
     const { data, error } = await client.from("user_vocabulary")
-      .select("id, word, part_of_speech, article, plural, meaning, example, example_meaning, note, created_at")
+      .select("id, word, part_of_speech, article, plural, meaning, example, example_meaning, note, image_asset_id, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -4815,6 +4825,150 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     return word;
   }
 
+
+  function quizVocabularyKey(word) {
+    return String(word || "").normalize("NFKC").toLowerCase().trim()
+      .replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 100);
+  }
+  function setQuizImagePlaceholder(item, message) {
+    document.querySelectorAll("[data-quiz-image-word-id]").forEach(node => {
+      if (node.dataset.quizImageWordId !== String(item.id)) return;
+      node.replaceChildren();
+      const placeholder = document.createElement("span");
+      placeholder.textContent = message;
+      node.appendChild(placeholder);
+    });
+  }
+  function setQuizImageRow(item, row) {
+    const client = window.__tdaiSupabaseClient;
+    let imageUrl = row && row.image_url;
+    if (!imageUrl && row && row.image_path && client) {
+      imageUrl = client.storage.from("vocabulary-images").getPublicUrl(row.image_path).data.publicUrl;
+    }
+    if (!imageUrl) {
+      setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
+      return;
+    }
+    document.querySelectorAll("[data-quiz-image-word-id]").forEach(node => {
+      if (node.dataset.quizImageWordId !== String(item.id)) return;
+      node.replaceChildren();
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.alt = String(row.alt_text || ("Ảnh minh họa " + item.word));
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.addEventListener("error", () => setQuizImagePlaceholder(item, "Ảnh hiện không khả dụng"), { once: true });
+      node.appendChild(img);
+      if (row.attribution_text) {
+        const attribution = document.createElement("small");
+        attribution.textContent = String(row.attribution_text);
+        attribution.title = String(row.attribution_text);
+        node.appendChild(attribution);
+      }
+    });
+  }
+  async function discoverQuizImageForWord(item, client) {
+    const key = quizVocabularyKey(item.word);
+    if (quizImagePending.has(key) || quizImageAttempted.has(key)) return;
+    if (!vocabUserId || !vocabCloudReady || !client || !client.functions || typeof client.functions.invoke !== "function") {
+      setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
+      return;
+    }
+    quizImageAttempted.add(key);
+    quizImagePending.add(key);
+    setQuizImagePlaceholder(item, "AI đang xác minh ảnh…");
+    try {
+      const { data, error } = await client.functions.invoke("discover-vocabulary-image", {
+        body: {
+          action: "discover_and_store",
+          germanTerm: item.word,
+          vietnameseMeaning: item.meaning || "",
+          imageSearchTerm: item.word,
+          vocabularyId: item.id,
+          partOfSpeech: item.partOfSpeech || ""
+        }
+      });
+      if (error) throw error;
+      if (data && data.success && data.image && data.image.image_url) {
+        quizImageCache.set(key, data.image);
+        setQuizImageRow(item, data.image);
+      } else {
+        quizImageCache.set(key, null);
+        const status = data && data.status;
+        setQuizImagePlaceholder(item, status === "PENDING_VISION_PROVIDER"
+          ? "Vision chưa được bật trên Production"
+          : "Chưa tìm được ảnh đạt chuẩn");
+      }
+    } catch (error) {
+      quizImageCache.set(key, null);
+      setQuizImagePlaceholder(item, "Chưa có ảnh đạt chuẩn");
+      console.warn("SIERRA Image Discovery:", error && error.message ? error.message : "Request failed");
+    } finally {
+      quizImagePending.delete(key);
+    }
+  }
+  async function ensureQuizOptionImages(options) {
+    const client = window.__tdaiSupabaseClient;
+    const uniqueItems = [];
+    const seenKeys = new Set();
+    (options || []).forEach(option => {
+      const item = option && option.item;
+      if (!item) return;
+      const key = quizVocabularyKey(item.word);
+      if (!key || seenKeys.has(key)) return;
+      seenKeys.add(key);
+      uniqueItems.push(item);
+    });
+    uniqueItems.forEach(item => {
+      const cached = quizImageCache.get(quizVocabularyKey(item.word));
+      if (cached) setQuizImageRow(item, cached);
+      else if (quizImageCache.has(quizVocabularyKey(item.word))) setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
+      else setQuizImagePlaceholder(item, "Đang tìm ảnh phù hợp…");
+    });
+    if (!client || !uniqueItems.length) {
+      uniqueItems.forEach(item => {
+        if (!quizImageCache.has(quizVocabularyKey(item.word))) setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
+      });
+      return;
+    }
+    const uncached = uniqueItems.filter(item => !quizImageCache.has(quizVocabularyKey(item.word)) && !quizImagePending.has(quizVocabularyKey(item.word)));
+    if (!uncached.length) return;
+    try {
+      const keys = [...new Set(uncached.map(item => quizVocabularyKey(item.word)))];
+      const { data, error } = await client.from("vocabulary_image_assets")
+        .select("id,vocabulary_key,image_path,mime_type,alt_text,attribution_text")
+        .in("vocabulary_key", keys)
+        .eq("status", "approved")
+        .eq("is_primary", true);
+      if (error) throw error;
+      const byKey = new Map();
+      (data || []).forEach(row => {
+        if (row && row.vocabulary_key) {
+          const publicData = client.storage.from("vocabulary-images").getPublicUrl(row.image_path);
+          byKey.set(row.vocabulary_key, { ...row, image_url: publicData.data.publicUrl });
+        }
+      });
+      for (const item of uncached) {
+        const key = quizVocabularyKey(item.word);
+        const approved = byKey.get(key);
+        if (approved) {
+          quizImageCache.set(key, approved);
+          setQuizImageRow(item, approved);
+        } else if (vocabUserId && vocabCloudReady) {
+          await discoverQuizImageForWord(item, client);
+        } else {
+          setQuizImagePlaceholder(item, "Chưa có ảnh được duyệt");
+        }
+      }
+    } catch (error) {
+      uniqueItems.forEach(item => {
+        if (!quizImageCache.has(quizVocabularyKey(item.word))) setQuizImagePlaceholder(item, "Ảnh chưa tải được");
+      });
+      console.warn("Không thể tải ảnh Quiz A/B:", error && error.message ? error.message : "Query failed");
+    }
+  }
+
   function renderQuiz(forcedWord = null) {
     const area = $("myVocabQuizArea");
     const quizPool = words.filter(item => !isWordMastered(item));
@@ -4844,12 +4998,13 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
         <div class="my-vocab-quiz-word">${showGerman ? escapeHTML(correct.word) : escapeHTML(correct.meaning)}</div>
         <div style="font-size:12px;color:#718096;margin-bottom:12px">${prompt}</div>
         <div class="my-vocab-options">
-          ${options.map(option => `<button type="button" class="my-vocab-option" data-answer="${option.label}"><strong>${option.label}.</strong> ${escapeHTML(showGerman ? option.item.meaning : formatQuizGermanWord(option.item))}</button>`).join("")}
+          ${options.map(option => `<button type="button" class="my-vocab-option" data-answer="${option.label}"><span class="my-vocab-option-media" data-quiz-image-word-id="${escapeHTML(option.item.id)}"><span>Đang tìm ảnh phù hợp…</span></span><span class="my-vocab-option-label"><strong>${option.label}.</strong> ${escapeHTML(showGerman ? option.item.meaning : formatQuizGermanWord(option.item))}</span></button>`).join("")}
         </div>
         <div class="my-vocab-feedback" id="myVocabQuizFeedback" aria-live="polite"></div>
         <div class="my-vocab-quiz-actions"><span style="font-size:11px;color:#8391a4">${words.length} từ trong sổ</span><button type="button" class="my-vocab-secondary" id="myVocabNextQuiz">Câu tiếp theo →</button></div>
       </div>`;
     area.querySelectorAll("[data-answer]").forEach(button => button.addEventListener("click", () => answerQuiz(button.dataset.answer)));
+    void ensureQuizOptionImages(options);
     $("myVocabNextQuiz").addEventListener("click", () => {
       if (dailyReview.completed) {
         updateDailyTask();
