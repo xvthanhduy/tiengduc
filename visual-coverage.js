@@ -27,6 +27,32 @@
     return text.split(/[\n·|:–—]/)[0].trim();
   }
 
+  function findMeaning(img) {
+    const host = img.closest("[data-meaning], [data-vietnamese-meaning], .answer-option, .quiz-option, .option-card, .answer-card, [role=option], button, label");
+    return normalize(img.getAttribute("data-vietnamese-meaning") || img.getAttribute("data-meaning") || host?.getAttribute("data-vietnamese-meaning") || host?.getAttribute("data-meaning") || "");
+  }
+
+  function getAccessToken() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith("sb-") || !key.endsWith("-auth-token")) continue;
+        const session = JSON.parse(localStorage.getItem(key) || "null");
+        if (session && typeof session.access_token === "string") return session.access_token;
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function localFallback(img, word) {
+    const key = normalize(word);
+    const label = key.replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" rx="24" fill="#edf5f1"/><circle cx="200" cy="115" r="55" fill="#a9d4be"/><path d="M90 250h220M145 220h110" stroke="#315b4b" stroke-width="14" stroke-linecap="round"/><text x="200" y="282" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" fill="#24463a">${label.slice(0, 32)}</text></svg>`;
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    img.dataset.sierraResolvedFor = key;
+    mark(img, { type: "sierra_svg", imageUrl: img.src, attribution: "Minh họa SIERRA" });
+  }
+
   function mark(img, asset) {
     img.dataset.sierraVisual = asset.type;
     img.dataset.sierraVisualKey = normalize(img.getAttribute("data-word") || img.alt || img.title || "");
@@ -58,11 +84,14 @@
     holder.appendChild(badge);
   }
 
-  async function resolve(img, word) {
+  async function resolve(img, word, meaning = "") {
     const key = normalize(word);
     if (!key || key.length > MAX_WORD_LENGTH) return;
     if (img.dataset.sierraResolving === key || img.dataset.sierraVisualKey === key) return;
     img.dataset.sierraResolving = key;
+    const fallbackTimer = window.setTimeout(() => {
+      if (img.isConnected && img.dataset.sierraResolvedFor !== key) localFallback(img, key);
+    }, 7000);
     try {
       let asset = generated.get(key);
       if (!asset) {
@@ -70,8 +99,8 @@
         if (!pending) {
           pending = fetch(FUNCTION_URL, {
             method: "POST",
-            headers: { "Content-Type": "application/json", apikey: PUBLIC_KEY, Authorization: `Bearer ${PUBLIC_KEY}` },
-            body: JSON.stringify({ word: key }),
+            headers: { "Content-Type": "application/json", apikey: PUBLIC_KEY, Authorization: `Bearer ${getAccessToken() || PUBLIC_KEY}` },
+            body: JSON.stringify({ word: key, meaning }),
           }).then(async response => {
             if (!response.ok) throw new Error(`Visual service returned ${response.status}`);
             return response.json();
@@ -88,14 +117,11 @@
     } catch (error) {
       // Keep a non-empty, local visual fallback if the service is temporarily unavailable.
       if (img.isConnected && img.dataset.sierraResolvedFor !== key) {
-        const label = key.replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" rx="24" fill="#edf5f1"/><circle cx="200" cy="115" r="55" fill="#a9d4be"/><path d="M90 250h220M145 220h110" stroke="#315b4b" stroke-width="14" stroke-linecap="round"/><text x="200" y="282" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" fill="#24463a">${label.slice(0, 32)}</text></svg>`;
-        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-        img.dataset.sierraResolvedFor = key;
-        mark(img, { type: "sierra_svg", imageUrl: img.src, attribution: "Minh họa SIERRA" });
+        localFallback(img, key);
       }
       console.debug("SIERRA visual fallback:", error instanceof Error ? error.message : "unavailable");
     } finally {
+      window.clearTimeout(fallbackTimer);
       if (img.dataset.sierraResolving === key) delete img.dataset.sierraResolving;
     }
   }
@@ -109,9 +135,9 @@
         const hasValidImage = img.complete && img.naturalWidth > 0 && img.dataset.sierraResolvedFor !== normalize(word);
         const blank = !img.getAttribute("src") || img.getAttribute("src") === "#" || img.getAttribute("src").startsWith("data:image/gif");
         if (!img.dataset.sierraVisual && (blank || img.dataset.sierraFailed === "1" || img.dataset.sierraSearch === "1")) {
-          resolve(img, word);
+          resolve(img, word, findMeaning(img));
         } else if (img.dataset.sierraVisual && img.dataset.sierraResolvedFor !== normalize(word)) {
-          resolve(img, word);
+          resolve(img, word, findMeaning(img));
         } else if (hasValidImage) {
           img.dataset.sierraResolvedFor = normalize(word);
         }
@@ -119,7 +145,7 @@
           img.dataset.sierraErrorHooked = "1";
           img.addEventListener("error", () => {
             img.dataset.sierraFailed = "1";
-            resolve(img, findWord(img));
+            resolve(img, findWord(img), findMeaning(img));
           });
         }
       }
