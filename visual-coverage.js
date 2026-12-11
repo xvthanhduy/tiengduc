@@ -18,7 +18,7 @@
   function findWord(img) {
     const direct = normalize(img.getAttribute("data-word") || img.getAttribute("alt") || img.getAttribute("title"));
     if (direct) return direct;
-    const host = img.closest("[data-word], [data-vocabulary], .answer-option, .quiz-option, .option-card, .answer-card, [role=option], button, label");
+    const host = img.closest("[data-word], [data-vocabulary], .answer-option, .quiz-option, .option-card, .answer-card, [role=option], button, label") || img.parentElement?.closest("div");
     if (!host) return "";
     const tagged = normalize(host.getAttribute("data-word") || host.getAttribute("data-vocabulary"));
     if (tagged) return tagged;
@@ -28,7 +28,7 @@
   }
 
   function findMeaning(img) {
-    const host = img.closest("[data-meaning], [data-vietnamese-meaning], .answer-option, .quiz-option, .option-card, .answer-card, [role=option], button, label");
+    const host = img.closest("[data-meaning], [data-vietnamese-meaning], .answer-option, .quiz-option, .option-card, .answer-card, [role=option], button, label") || img.parentElement?.closest("div");
     const explicit = normalize(img.getAttribute("data-vietnamese-meaning") || img.getAttribute("data-meaning") || host?.getAttribute("data-vietnamese-meaning") || host?.getAttribute("data-meaning") || "");
     if (explicit) return explicit;
     const word = findWord(img).toLocaleLowerCase("de-DE");
