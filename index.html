@@ -4855,6 +4855,10 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     let art = "";
     if (key === "leasen" || key === "mieten") {
       art = '<path d="m90 160 22-54q8-18 28-18h125q20 0 29 19l24 53v59H90z" fill="#fff" stroke="#42667a" stroke-width="7"/><path d="m132 91-17 48h179l-20-48z" fill="#cce6ef" stroke="#42667a" stroke-width="5"/><circle cx="137" cy="220" r="21" fill="#34485c"/><circle cx="269" cy="220" r="21" fill="#34485c"/><rect x="156" y="35" width="94" height="58" rx="7" fill="#fff4bf" stroke="#42667a" stroke-width="5"/><path d="M174 53h58m-58 17h42" stroke="#42667a" stroke-width="4"/>';
+    } else if (key === "detailliert" || key === "detailiert") {
+      art = '<rect x="105" y="58" width="192" height="210" rx="12" fill="#fff" stroke="#52798a" stroke-width="7"/><path d="M140 108h120m-120 34h83m-83 34h98" stroke="#648994" stroke-width="7" stroke-linecap="round"/><circle cx="270" cy="196" r="57" fill="#d7eff9" fill-opacity=".85" stroke="#426e83" stroke-width="9"/><path d="m309 238 48 48" stroke="#426e83" stroke-width="21" stroke-linecap="round"/><circle cx="270" cy="196" r="19" fill="#f2c967"/>';
+    } else if (key === "verderblich") {
+      art = '<path d="M90 224q0-106 115-106t115 106v33H90z" fill="#f2d8ad" stroke="#90694c" stroke-width="6"/><circle cx="155" cy="174" r="35" fill="#f17765"/><path d="M149 139q17-30 39-13-12 27-39 13z" fill="#67a975"/><circle cx="233" cy="176" r="33" fill="#f4c94e"/><path d="M230 143q8-25 28-20-2 22-28 20z" fill="#67a975"/><circle cx="303" cy="87" r="50" fill="#fff" stroke="#52798a" stroke-width="7"/><path d="M303 58v34l24 15m-60 17 70-70" fill="none" stroke="#52798a" stroke-width="8" stroke-linecap="round"/>';
     } else if (key === "sch-digen" || /sch.dig|damage/.test(key)) {
       art = '<path d="M190 235V120m0 72q-78 0-78-73 78 0 78 66m0-25q0-78 78-78 0 74-78 78" fill="#a8d695" stroke="#4c9666" stroke-width="6"/><path d="m50 245 45-39 39 24 43-55 43 37 50-55 42 88" fill="#dce8ed" stroke="#78919d" stroke-width="6"/><path d="m188 152-11 18 17 9-12 22" fill="none" stroke="#d88e55" stroke-width="6" stroke-linecap="round"/>';
     } else if (key === "unerheblich" || key === "unbestreitbar" || /adj|adjektiv|adverb/.test(pos)) {
@@ -4924,13 +4928,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       }, { once: true });
       node.appendChild(img);
 
-      if (generated) {
-        const badge = document.createElement("span");
-        badge.className = "my-vocab-image-source my-vocab-image-generated";
-        badge.textContent = String(row.attribution_label || row.attribution || "Minh họa SIERRA");
-        badge.title = "Minh họa SIERRA · Không phải ảnh chụp từ nguồn Internet";
-        node.appendChild(badge);
-      } else if (sourcePageUrl) {
+      if (!generated && sourcePageUrl) {
         try {
           const parsedSource = new URL(sourcePageUrl);
           if (parsedSource.protocol === "https:") {
