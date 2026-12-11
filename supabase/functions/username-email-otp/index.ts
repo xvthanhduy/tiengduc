@@ -6,6 +6,7 @@ const TABLE = "profiles";
 const ALLOWED_ORIGINS = new Set(["https://xvthanhduy.github.io"]);
 const PUBLIC_MESSAGE = "Nếu email hợp lệ, mã xác thực sẽ được gửi đến hộp thư của bạn.";
 const VERIFY_MESSAGE = "Mã không hợp lệ hoặc đã hết hạn.";
+type OtpRequestResult = "accepted" | "rate_limited" | "unavailable";
 
 function cors(origin: string | null): Record<string, string> {
   const allowed = origin && ALLOWED_ORIGINS.has(origin) ? origin : "https://xvthanhduy.github.io";
@@ -102,16 +103,18 @@ async function resolveConfirmedEmail(username: string): Promise<string | null> {
   return email;
 }
 
-async function requestOtp(username: string, ip: string): Promise<boolean> {
-  if (!await checkLimits(username, ip, "request")) return true;
+async function requestOtp(username: string, ip: string): Promise<OtpRequestResult> {
+  if (!await checkLimits(username, ip, "request")) return "rate_limited";
   const email = await resolveConfirmedEmail(username);
-  if (!email) return true;
+  if (!email) return "accepted";
   // The address is resolved and consumed server-side; it is never returned to the browser.
   const response = await rest("/auth/v1/otp", {
     method: "POST",
     body: JSON.stringify({ email, create_user: false }),
   });
-  return response.status < 500;
+  if (response.status >= 500) return "unavailable";
+  if (response.status === 429) return "rate_limited";
+  return "accepted";
 }
 
 async function verifyOtp(username: string, token: string, ip: string): Promise<{ access_token: string; refresh_token: string; expires_at?: number } | null> {
@@ -139,13 +142,15 @@ async function checkEmailLimits(email: string, ip: string, action: "request" | "
   return perEmail && perIp;
 }
 
-async function requestOtpByEmail(email: string, createUser: boolean, ip: string): Promise<boolean> {
-  if (!await checkEmailLimits(email, ip, "request")) return true;
+async function requestOtpByEmail(email: string, createUser: boolean, ip: string): Promise<OtpRequestResult> {
+  if (!await checkEmailLimits(email, ip, "request")) return "rate_limited";
   const response = await rest("/auth/v1/otp", {
     method: "POST",
     body: JSON.stringify({ email, create_user: createUser }),
   });
-  return response.status < 500;
+  if (response.status >= 500) return "unavailable";
+  if (response.status === 429) return "rate_limited";
+  return "accepted";
 }
 
 async function verifyOtpByEmail(email: string, token: string, ip: string): Promise<{ access_token: string; refresh_token: string; expires_at?: number } | null> {
@@ -181,16 +186,19 @@ Deno.serve(async (req: Request) => {
     const username = normalizeUsername(input?.username);
 
     if (action === "request_otp") {
-      let upstreamUnavailable = false;
+      let requestResult: OtpRequestResult = "accepted";
       if (validEmail(email)) {
-        try { upstreamUnavailable = !await requestOtpByEmail(email, input?.create_user === true, ip); } catch { upstreamUnavailable = true; }
+        try { requestResult = await requestOtpByEmail(email, input?.create_user === true, ip); } catch { requestResult = "unavailable"; }
       } else if (validUsername(username)) {
-        try { upstreamUnavailable = !await requestOtp(username, ip); } catch { upstreamUnavailable = true; }
+        try { requestResult = await requestOtp(username, ip); } catch { requestResult = "unavailable"; }
       } else {
         try { await consumeLimit("ip:" + ip, "request", 15, 900, 10); } catch { /* Keep account response generic. */ }
       }
-      if (upstreamUnavailable) {
+      if (requestResult === "unavailable") {
         return json({ error: "Email delivery is temporarily unavailable. Please try again later." }, 503, origin);
+      }
+      if (requestResult === "rate_limited") {
+        return json({ error: "Too many requests. Please try again later." }, 429, origin);
       }
       return json({ ok: true, message: PUBLIC_MESSAGE }, 200, origin);
     }
