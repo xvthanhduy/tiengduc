@@ -102,15 +102,16 @@ async function resolveConfirmedEmail(username: string): Promise<string | null> {
   return email;
 }
 
-async function requestOtp(username: string, ip: string): Promise<void> {
-  if (!await checkLimits(username, ip, "request")) return;
+async function requestOtp(username: string, ip: string): Promise<boolean> {
+  if (!await checkLimits(username, ip, "request")) return true;
   const email = await resolveConfirmedEmail(username);
-  if (!email) return;
+  if (!email) return true;
   // The address is resolved and consumed server-side; it is never returned to the browser.
-  await rest("/auth/v1/otp", {
+  const response = await rest("/auth/v1/otp", {
     method: "POST",
     body: JSON.stringify({ email, create_user: false }),
   });
+  return response.status < 500;
 }
 
 async function verifyOtp(username: string, token: string, ip: string): Promise<{ access_token: string; refresh_token: string; expires_at?: number } | null> {
@@ -138,12 +139,13 @@ async function checkEmailLimits(email: string, ip: string, action: "request" | "
   return perEmail && perIp;
 }
 
-async function requestOtpByEmail(email: string, createUser: boolean, ip: string): Promise<void> {
-  if (!await checkEmailLimits(email, ip, "request")) return;
-  await rest("/auth/v1/otp", {
+async function requestOtpByEmail(email: string, createUser: boolean, ip: string): Promise<boolean> {
+  if (!await checkEmailLimits(email, ip, "request")) return true;
+  const response = await rest("/auth/v1/otp", {
     method: "POST",
     body: JSON.stringify({ email, create_user: createUser }),
   });
+  return response.status < 500;
 }
 
 async function verifyOtpByEmail(email: string, token: string, ip: string): Promise<{ access_token: string; refresh_token: string; expires_at?: number } | null> {
@@ -179,12 +181,16 @@ Deno.serve(async (req: Request) => {
     const username = normalizeUsername(input?.username);
 
     if (action === "request_otp") {
+      let upstreamUnavailable = false;
       if (validEmail(email)) {
-        try { await requestOtpByEmail(email, input?.create_user === true, ip); } catch { /* Generic response for all account states. */ }
+        try { upstreamUnavailable = !await requestOtpByEmail(email, input?.create_user === true, ip); } catch { upstreamUnavailable = true; }
       } else if (validUsername(username)) {
-        try { await requestOtp(username, ip); } catch { /* Preserve generic legacy-client response. */ }
+        try { upstreamUnavailable = !await requestOtp(username, ip); } catch { upstreamUnavailable = true; }
       } else {
-        try { await consumeLimit("ip:" + ip, "request", 15, 900, 10); } catch { /* Keep the response generic. */ }
+        try { await consumeLimit("ip:" + ip, "request", 15, 900, 10); } catch { /* Keep account response generic. */ }
+      }
+      if (upstreamUnavailable) {
+        return json({ error: "Email delivery is temporarily unavailable. Please try again later." }, 503, origin);
       }
       return json({ ok: true, message: PUBLIC_MESSAGE }, 200, origin);
     }
