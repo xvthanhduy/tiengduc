@@ -4885,7 +4885,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
 
   function setQuizImageRow(item, row) {
     const client = window.__tdaiSupabaseClient;
-    const generated = !!(row && (row.generated === true || row.type === "sierra_svg" || row.source_type === "sierra_svg"));
+    let generated = !!(row && (row.generated === true || row.type === "sierra_svg" || row.source_type === "sierra_svg"));
     let imageUrl = row && (row.image_url || row.imageUrl);
     if (!imageUrl && row && row.image_path && client) {
       imageUrl = client.storage.from("vocabulary-images").getPublicUrl(row.image_path).data.publicUrl;
@@ -4893,9 +4893,10 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     if (!imageUrl) {
       row = makeLocalQuizIllustration(item);
       imageUrl = row.image_url;
+      generated = true;
     }
     const attributionText = String(row.attribution_text || row.attribution || "").trim();
-    const embeddedSource = attributionText.match(/Source:\\s*(https:\\/\\/[^\\s|]+)/i);
+    const embeddedSource = attributionText.match(/Source:\s*(https:\/\/[^\s|]+)/i);
     const sourcePageUrl = String(row.source_page_url || row.sourceUrl || (embeddedSource && embeddedSource[1]) || "").trim();
     const licenseCode = String(row.license_code || row.license || "").trim();
     const creatorName = String(row.source_name || "").trim();
