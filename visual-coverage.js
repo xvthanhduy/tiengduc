@@ -132,6 +132,21 @@
 
   function scan(doc) {
     if (!doc || doc.defaultView?.location.origin !== window.location.origin) return;
+    const ensureOptionImages = () => {
+      const selectors = ".answer-option, .quiz-option, .option-card, .answer-card, .choice-option, .answer-choice, [role=option], [data-option], button[data-word], button[data-vocabulary]";
+      for (const option of doc.querySelectorAll(selectors)) {
+        if (option.querySelector("img")) continue;
+        const word = normalize(option.getAttribute("data-word") || option.getAttribute("data-vocabulary") || String(option.innerText || option.textContent || "").split(/[\n·|:–—]/)[0]);
+        if (!word || option.dataset.sierraSlot === "1") continue;
+        option.dataset.sierraSlot = "1";
+        const img = doc.createElement("img");
+        img.alt = word;
+        img.dataset.word = word;
+        img.loading = "lazy";
+        Object.assign(img.style, { display: "block", width: "100%", maxHeight: "150px", minHeight: "105px", objectFit: "contain", borderRadius: "12px", background: "#f3f7f5", margin: "0 auto 8px" });
+        option.insertBefore(img, option.firstChild);
+      }
+    };
     const visit = () => {
       for (const img of doc.querySelectorAll("img")) {
         const word = findWord(img);
@@ -154,6 +169,7 @@
         }
       }
     };
+    ensureOptionImages();
     visit();
   }
 
