@@ -5395,26 +5395,6 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
 (() => {
   "use strict";
 
-  // Supabase project configuration. The publishable key is intended for browser use.
-  // NEVER put a service_role/secret key in this file.
-  const SUPABASE_URL = "https://gzfomoeyeqaeaubwmbmd.supabase.co";
-  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_AzL6ANRZT1oj-tJAN81hIQ_2ZXanCIc";
-
-  const entry = document.getElementById("memberEntry");
-  const modal = document.getElementById("memberModal");
-  const openButton = document.getElementById("memberOpenButton");
-  const userButton = document.getElementById("memberUserButton");
-  const closeButton = document.getElementById("memberCloseButton");
-  const accountCloseButton = document.getElementById("memberAccountCloseButton");
-  const authView = document.getElementById("memberAuthView");
-  const accountView = document.getElementById("memberAccountView");
-  const tabs = document.getElementById("memberTabs");
-  const form = document.getElementById("memberAuthForm");
-  const usernameInput = document.getElementById("memberUsername");
-  const usernameField = document.getElementById("memberUsernameFie<script>
-(() => {
-  "use strict";
-
   const SUPABASE_URL = "https://gzfomoeyeqaeaubwmbmd.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_AzL6ANRZT1oj-tJAN81hIQ_2ZXanCIc";
 
@@ -5713,17 +5693,7 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   setTab("login");
 })();
 </script>
-ule=Array.isArray(item.weeklySchedule)?item.weeklySchedule:[];
-      return `<article class="personal-calendar-item"><h3>${esc(item.title||'Lộ trình tiếng Đức cá nhân')}</h3><p>Ngày lưu: ${esc(item.createdAt?new Date(item.createdAt).toLocaleString('vi-VN'):'Không rõ')} · ${esc(item.startingLevel||'')} → ${esc(item.target||'')}</p>${weeks.map(w=>`<p><b>${esc(w.week||'')}</b> · ${esc(w.focus||'')}<br>${(w.activities||[]).map(esc).join(' · ')}</p>`).join('')}${schedule.length?'<ul>'+schedule.map(x=>`<li><b>${esc(x.day||'')}</b> · ${esc(x.duration||'')} — ${(x.activities||[]).map(esc).join(', ')}</li>`).join('')+'</ul>':''}<button type="button" data-remove="${esc(item.id||'')}">Xóa lộ trình này</button></article>`;
-    }).join('');
-  }
-  toggle.addEventListener('click',()=>{render();win.hidden=!win.hidden;});
-  close.addEventListener('click',()=>win.hidden=true);
-  list.addEventListener('click',event=>{const button=event.target.closest('[data-remove]');if(!button)return;const id=button.dataset.remove;if(!confirm('Cậu có chắc muốn xóa lộ trình này khỏi lịch cá nhân không?'))return;const items=readItems().filter(x=>String(x.id||'')!==id);localStorage.setItem(KEY,JSON.stringify(items));render();});
-  window.addEventListener('storage',event=>{if(event.key===KEY&&!win.hidden)render();});
-})();
 
-</script>
 
 
 <script>
