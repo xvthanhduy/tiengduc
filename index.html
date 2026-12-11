@@ -5534,6 +5534,24 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     });
     if (error) throw error;
   }
+  async function getAuthRequestErrorMessage(error) {
+    const context = error && error.context;
+    const status = Number(error && error.status) || Number(context && context.status) || 0;
+    let detail = String(error && error.message || "");
+    if (context && typeof context.clone === "function") {
+      try {
+        const payload = await context.clone().json();
+        detail += " " + String(payload && (payload.error || payload.message) || "");
+      } catch { /* The response may not contain JSON. */ }
+    }
+    if (status === 429 || /too many requests|rate.?limit|over_email_send_rate_limit|over_request_rate_limit/i.test(detail)) {
+      return "Cậu vừa yêu cầu gửi liên kết quá nhanh. SIERRA đang giới hạn số lần gửi để bảo vệ tài khoản. Vui lòng chờ ít nhất 60 giây rồi thử lại.";
+    }
+    if (status === 503 || /temporarily unavailable|email delivery/i.test(detail)) {
+      return "Dịch vụ gửi email SIERRA đang tạm thời gián đoạn. Cậu vui lòng thử lại sau ít phút.";
+    }
+    return "Chưa thể gửi liên kết đăng nhập lúc này. Cậu vui lòng kiểm tra kết nối và thử lại sau.";
+  }
   function startOtpCountdown(seconds = 60) {
     if (otpCountdownTimer) clearInterval(otpCountdownTimer);
     let remaining = seconds;
@@ -5575,7 +5593,7 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     } catch (error) {
       showMessage(error && error.message === "Nhập địa chỉ email hợp lệ."
         ? error.message
-        : "Chưa thể gửi yêu cầu lúc này. Hãy thử lại sau.", "error");
+        : await getAuthRequestErrorMessage(error), "error");
     } finally {
       submitButton.disabled = false;
     }
@@ -5588,8 +5606,8 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
       await requestMagicLink(pendingEmail, pendingCreateUser);
       showMessage("Nếu email hợp lệ, liên kết xác thực đã được gửi đến hộp thư của cậu.", "success");
       startOtpCountdown(60);
-    } catch {
-      showMessage("Chưa thể gửi yêu cầu lúc này. Hãy thử lại sau.", "error");
+    } catch (error) {
+      showMessage(await getAuthRequestErrorMessage(error), "error");
       startOtpCountdown(60);
     }
   });
