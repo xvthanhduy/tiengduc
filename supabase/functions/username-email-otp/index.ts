@@ -5,7 +5,7 @@ const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const TABLE = "profiles";
 const AUTH_REDIRECT_URL = "https://xvthanhduy.github.io/tiengduc/";
 const ALLOWED_ORIGINS = new Set(["https://xvthanhduy.github.io"]);
-const PUBLIC_MESSAGE = "Nếu email hợp lệ, mã xác thực sẽ được gửi đến hộp thư của bạn.";
+const PUBLIC_MESSAGE = "Nếu email hợp lệ, liên kết đăng nhập sẽ được gửi đến hộp thư của bạn.";
 const VERIFY_MESSAGE = "Mã không hợp lệ hoặc đã hết hạn.";
 type OtpRequestResult = "accepted" | "rate_limited" | "unavailable";
 
