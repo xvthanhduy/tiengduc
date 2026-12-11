@@ -2254,6 +2254,13 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-option:hover{border-color:#8eb4e5;background:#f7faff}
 .my-vocab-option.correct{border-color:#31a36b;background:#effaf4;color:#18794e}
 .my-vocab-option.wrong{border-color:#d66a6a;background:#fff3f2;color:#a83232}
+.my-vocab-option{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0;height:100%}
+.my-vocab-option-media{display:block;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#f1f5f9;color:#718096;font-size:11px;line-height:1.4;text-align:center}
+.my-vocab-option-media[hidden],.my-vocab-image-credit[hidden]{display:none}
+.my-vocab-option-media img{display:block;width:100%;height:100%;object-fit:cover}
+.my-vocab-option-label{display:block;line-height:1.45}
+.my-vocab-image-credit{display:block;font-size:9px;line-height:1.35;color:#8391a4;overflow-wrap:anywhere}
+.my-vocab-image-status{margin-top:8px;font-size:10px;line-height:1.45;color:#8391a4}
 .my-vocab-feedback{min-height:22px;margin-top:12px;color:#64748b;font-size:12px;line-height:1.5}
 .my-vocab-quiz-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
 .my-vocab-question-form{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px}
@@ -4457,7 +4464,8 @@ aiRenderHistory();
       example: String(item.example || ""),
       example_meaning: String(item.exampleMeaning || ""),
       note: String(item.note || ""),
-      created_at: item.createdAt || new Date().toISOString()
+      created_at: item.createdAt || new Date().toISOString(),
+      image_asset_id: item.imageAssetId || null
     };
   }
   function fromCloudWord(row) {
@@ -4471,7 +4479,8 @@ aiRenderHistory();
       example: row.example || "",
       exampleMeaning: row.example_meaning || "",
       note: row.note || "",
-      createdAt: row.created_at || new Date().toISOString()
+      createdAt: row.created_at || new Date().toISOString(),
+      imageAssetId: row.image_asset_id || null
     };
   }
   function renderVocabularyState() {
@@ -4487,7 +4496,7 @@ aiRenderHistory();
     const client = window.__tdaiSupabaseClient;
     if (!client) throw new Error("Supabase chưa sẵn sàng.");
     const { data, error } = await client.from("user_vocabulary")
-      .select("id, word, part_of_speech, article, plural, meaning, example, example_meaning, note, created_at")
+      .select("id, word, part_of_speech, article, plural, meaning, example, example_meaning, note, created_at, image_asset_id")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -4815,6 +4824,66 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     return word;
   }
 
+  async function loadQuizOptionImage(option, quizRef) {
+    const item = option.item;
+    const area = $("myVocabQuizArea");
+    const button = area.querySelector('[data-answer="' + option.label + '"]');
+    const slot = button && button.querySelector('[data-image-slot="' + option.label + '"]');
+    const creditNode = button && button.querySelector('[data-image-credit="' + option.label + '"]');
+    if (!slot || !vocabUserId || !vocabCloudReady || !window.__tdaiSupabaseClient) return false;
+    slot.hidden = false;
+    slot.textContent = "Sierra đang kiểm tra ảnh…";
+    let asset = null;
+    const client = window.__tdaiSupabaseClient;
+    try {
+      if (item.imageAssetId) {
+        const { data, error } = await client.from("vocabulary_image_assets")
+          .select("id,image_path,mime_type,alt_text,attribution_text,license_code,status,is_primary")
+          .eq("id", item.imageAssetId).eq("status", "approved").eq("is_primary", true).maybeSingle();
+        if (!error && data) asset = data;
+      }
+      if (!asset) {
+        const attemptKey = "sierra_image_attempt_v1:" + vocabUserId + ":" + item.id;
+        let shouldAttempt = true;
+        try {
+          const lastAttempt = Number(sessionStorage.getItem(attemptKey) || 0);
+          if (lastAttempt && Date.now() - lastAttempt < 6 * 60 * 60 * 1000) shouldAttempt = false;
+          if (shouldAttempt) sessionStorage.setItem(attemptKey, String(Date.now()));
+        } catch (_) {}
+        if (shouldAttempt) {
+          const { data, error } = await client.functions.invoke("sierra-image-runtime", {
+            body: { vocabularyId: item.id }
+          });
+          if (!error && data && data.asset && data.asset.status === "approved" && data.asset.is_primary === true) {
+            asset = data.asset;
+            item.imageAssetId = asset.id;
+          }
+        }
+      }
+    } catch (error) {
+      console.warn("SIERRA Image Runtime:", error && error.message ? error.message : error);
+    }
+    if (currentQuiz !== quizRef || !slot.isConnected) return false;
+    if (!asset || !asset.image_path) {
+      slot.hidden = true;
+      return false;
+    }
+    const publicUrl = client.storage.from("vocabulary-images").getPublicUrl(asset.image_path).data.publicUrl;
+    const image = document.createElement("img");
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.alt = String(asset.alt_text || item.word || "Vocabulary image");
+    image.src = publicUrl;
+    image.onerror = () => { slot.hidden = true; };
+    slot.replaceChildren(image);
+    slot.hidden = false;
+    if (creditNode && asset.attribution_text) {
+      creditNode.textContent = asset.attribution_text;
+      creditNode.hidden = false;
+    }
+    return true;
+  }
+
   function renderQuiz(forcedWord = null) {
     const area = $("myVocabQuizArea");
     const quizPool = words.filter(item => !isWordMastered(item));
@@ -4835,21 +4904,44 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
       : [{label:"A", item:wrong, ok:false},{label:"B", item:correct, ok:true}];
     currentQuiz = { correct, options };
     quizAnswered = false;
+    const quizRef = currentQuiz;
     const showGerman = Math.random() < .5;
     currentQuiz.showGerman = showGerman;
-    const prompt = showGerman ? `Nghĩa tiếng Việt của từ này là gì?` : `Từ tiếng Đức nào tương ứng với nghĩa “${escapeHTML(correct.meaning)}”?`;
-    area.innerHTML = `
-      <div class="my-vocab-quiz-card">
-        <div class="my-vocab-quiz-kicker">CÂU HỎI · ${showGerman ? "ĐỨC → VIỆT" : "VIỆT → ĐỨC"}</div>
-        <div class="my-vocab-quiz-word">${showGerman ? escapeHTML(correct.word) : escapeHTML(correct.meaning)}</div>
-        <div style="font-size:12px;color:#718096;margin-bottom:12px">${prompt}</div>
-        <div class="my-vocab-options">
-          ${options.map(option => `<button type="button" class="my-vocab-option" data-answer="${option.label}"><strong>${option.label}.</strong> ${escapeHTML(showGerman ? option.item.meaning : formatQuizGermanWord(option.item))}</button>`).join("")}
-        </div>
-        <div class="my-vocab-feedback" id="myVocabQuizFeedback" aria-live="polite"></div>
-        <div class="my-vocab-quiz-actions"><span style="font-size:11px;color:#8391a4">${words.length} từ trong sổ</span><button type="button" class="my-vocab-secondary" id="myVocabNextQuiz">Câu tiếp theo →</button></div>
-      </div>`;
+    const prompt = showGerman ? "Nghĩa tiếng Việt của từ này là gì?" : "Từ tiếng Đức nào tương ứng với nghĩa “" + escapeHTML(correct.meaning) + "”?";
+    area.innerHTML =
+      '<div class="my-vocab-quiz-card">' +
+        '<div class="my-vocab-quiz-kicker">CÂU HỎI · ' + (showGerman ? "ĐỨC → VIỆT" : "VIỆT → ĐỨC") + '</div>' +
+        '<div class="my-vocab-quiz-word">' + (showGerman ? escapeHTML(correct.word) : escapeHTML(correct.meaning)) + '</div>' +
+        '<div style="font-size:12px;color:#718096;margin-bottom:12px">' + prompt + '</div>' +
+        '<div class="my-vocab-options">' +
+          options.map(option =>
+            '<button type="button" class="my-vocab-option" data-answer="' + option.label + '">' +
+              '<span class="my-vocab-option-media" data-image-slot="' + option.label + '" hidden></span>' +
+              '<span class="my-vocab-option-label"><strong>' + option.label + '.</strong> ' +
+                escapeHTML(showGerman ? option.item.meaning : formatQuizGermanWord(option.item)) + '</span>' +
+              '<span class="my-vocab-image-credit" data-image-credit="' + option.label + '" hidden></span>' +
+            '</button>'
+          ).join("") +
+        '</div>' +
+        '<div class="my-vocab-image-status" id="myVocabImageStatus" hidden></div>' +
+        '<div class="my-vocab-feedback" id="myVocabQuizFeedback" aria-live="polite"></div>' +
+        '<div class="my-vocab-quiz-actions"><span style="font-size:11px;color:#8391a4">' + words.length + ' từ trong sổ</span><button type="button" class="my-vocab-secondary" id="myVocabNextQuiz">Câu tiếp theo →</button></div>' +
+      '</div>';
     area.querySelectorAll("[data-answer]").forEach(button => button.addEventListener("click", () => answerQuiz(button.dataset.answer)));
+    if (vocabUserId && vocabCloudReady) {
+      void Promise.all(options.map(option => loadQuizOptionImage(option, quizRef))).then(results => {
+        if (currentQuiz !== quizRef) return;
+        const count = results.filter(Boolean).length;
+        const status = $("myVocabImageStatus");
+        if (status && count === 0) {
+          status.textContent = "Ảnh chỉ xuất hiện sau khi vượt qua kiểm tra giấy phép và xác minh hình ảnh của Sierra.";
+          status.hidden = false;
+        } else if (status && count === 1) {
+          status.textContent = "Một đáp án chưa có ảnh đã được xác minh.";
+          status.hidden = false;
+        }
+      });
+    }
     $("myVocabNextQuiz").addEventListener("click", () => {
       if (dailyReview.completed) {
         updateDailyTask();
