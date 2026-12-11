@@ -5528,7 +5528,7 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
   function isValidEmail(value) {
     return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
-  async function requestEmailCode(email, createUser) {
+  async function requestMagicLink(email, createUser) {
     const { error } = await supabaseClient.functions.invoke("username-email-otp", {
       body: { action: "request_otp", email, create_user: createUser }
     });
@@ -5540,8 +5540,8 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     otpResendButton.disabled = true;
     const tick = () => {
       otpCountdown.textContent = remaining > 0
-        ? "Có thể gửi lại mã sau " + remaining + " giây."
-        : "Cậu có thể yêu cầu gửi lại mã.";
+        ? "Có thể gửi lại liên kết sau " + remaining + " giây."
+        : "Cậu có thể yêu cầu gửi lại liên kết.";
       otpResendButton.textContent = remaining > 0 ? "Gửi lại liên kết (" + remaining + ")" : "Gửi lại liên kết";
       if (remaining <= 0) {
         otpResendButton.disabled = false;
@@ -5565,7 +5565,7 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
       pendingEmail = email;
       pendingAuthTab = activeTab;
       pendingCreateUser = activeTab === "signup";
-      await requestEmailCode(email, pendingCreateUser);
+      await requestMagicLink(email, pendingCreateUser);
       form.hidden = true;
       tabs.hidden = true;
       otpView.hidden = false;
@@ -5585,7 +5585,7 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     if (!pendingEmail || otpResendButton.disabled) return;
     otpResendButton.disabled = true;
     try {
-      await requestEmailCode(pendingEmail, pendingCreateUser);
+      await requestMagicLink(pendingEmail, pendingCreateUser);
       showMessage("Nếu email hợp lệ, liên kết xác thực đã được gửi đến hộp thư của cậu.", "success");
       startOtpCountdown(60);
     } catch {
