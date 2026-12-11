@@ -29,7 +29,11 @@
 
   function findMeaning(img) {
     const host = img.closest("[data-meaning], [data-vietnamese-meaning], .answer-option, .quiz-option, .option-card, .answer-card, [role=option], button, label");
-    return normalize(img.getAttribute("data-vietnamese-meaning") || img.getAttribute("data-meaning") || host?.getAttribute("data-vietnamese-meaning") || host?.getAttribute("data-meaning") || "");
+    const explicit = normalize(img.getAttribute("data-vietnamese-meaning") || img.getAttribute("data-meaning") || host?.getAttribute("data-vietnamese-meaning") || host?.getAttribute("data-meaning") || "");
+    if (explicit) return explicit;
+    const word = findWord(img).toLocaleLowerCase("de-DE");
+    const pieces = String(host?.innerText || host?.textContent || "").split(/[\n·|]/).map(normalize).filter(Boolean);
+    return pieces.find(piece => piece.toLocaleLowerCase("de-DE") !== word && piece.length <= 160) || "";
   }
 
   function getAccessToken() {
