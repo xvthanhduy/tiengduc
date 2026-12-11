@@ -4865,7 +4865,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và giải thích các
     const sourceDetails = [
       creatorName ? "Tác giả: " + creatorName : "",
       licenseCode ? "Giấy phép: " + licenseCode : "",
-      attributionText
+      "Nhấn để mở trang nguồn"
     ].filter(Boolean).join(" | ");
 
     document.querySelectorAll("[data-quiz-image-word-id]").forEach(node => {
