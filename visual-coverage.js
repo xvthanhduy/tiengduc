@@ -1,0 +1,141 @@
+/* SIERRA Visual Coverage: fills image slots inside the same-origin site frame. */
+(() => {
+  "use strict";
+
+  const frame = document.getElementById("website");
+  if (!frame) return;
+
+  const FUNCTION_URL = "https://gzfomoeyeqaeaubwmbmd.supabase.co/functions/v1/sierra-visual";
+  const PUBLIC_KEY = "sb_publishable_AzL6ANRZT1oj-tJAN81hIQ_2ZXanCIc";
+  const inFlight = new Map();
+  const generated = new Map();
+  const MAX_WORD_LENGTH = 80;
+
+  function normalize(value) {
+    return String(value || "").normalize("NFC").replace(/\s+/g, " ").trim().slice(0, MAX_WORD_LENGTH);
+  }
+
+  function findWord(img) {
+    const direct = normalize(img.getAttribute("data-word") || img.getAttribute("alt") || img.getAttribute("title"));
+    if (direct) return direct;
+    const host = img.closest("[data-word], [data-vocabulary], .answer-option, .quiz-option, .option-card, .answer-card, [role=option], button, label");
+    if (!host) return "";
+    const tagged = normalize(host.getAttribute("data-word") || host.getAttribute("data-vocabulary"));
+    if (tagged) return tagged;
+    const text = normalize(host.innerText || host.textContent);
+    if (!text || text.length > MAX_WORD_LENGTH) return "";
+    return text.split(/[\n·|:–—]/)[0].trim();
+  }
+
+  function mark(img, asset) {
+    img.dataset.sierraVisual = asset.type;
+    img.dataset.sierraVisualKey = normalize(img.getAttribute("data-word") || img.alt || img.title || "");
+    img.alt = img.alt || img.dataset.sierraVisualKey;
+    img.style.objectFit = img.style.objectFit || "contain";
+    img.style.backgroundColor = img.style.backgroundColor || "#f3f7f5";
+    const holder = img.parentElement;
+    if (!holder) return;
+    const style = getComputedStyle(holder);
+    if (style.position === "static") holder.style.position = "relative";
+    const existing = holder.querySelector(":scope > .sierra-visual-badge");
+    if (existing) existing.remove();
+    const badge = img.ownerDocument.createElement(asset.type === "sourced_photo" && asset.sourceUrl ? "a" : "span");
+    badge.className = "sierra-visual-badge";
+    badge.textContent = asset.type === "sierra_svg" ? "Minh họa SIERRA" : "Nguồn ↗";
+    badge.title = asset.type === "sierra_svg" ? "Minh họa SIERRA" : (asset.attribution || "Mở trang nguồn");
+    if (badge.tagName === "A") {
+      badge.href = asset.sourceUrl;
+      badge.target = "_blank";
+      badge.rel = "noopener noreferrer";
+    }
+    Object.assign(badge.style, {
+      position: "absolute", top: "7px", right: "7px", zIndex: "4",
+      display: "inline-flex", alignItems: "center", padding: "4px 7px",
+      borderRadius: "999px", background: "rgba(15,31,34,.82)", color: "#fff",
+      font: "600 11px/1.2 Segoe UI,Arial,sans-serif", textDecoration: "none",
+      boxShadow: "0 1px 5px rgba(0,0,0,.25)",
+    });
+    holder.appendChild(badge);
+  }
+
+  async function resolve(img, word) {
+    const key = normalize(word);
+    if (!key || key.length > MAX_WORD_LENGTH) return;
+    if (img.dataset.sierraResolving === key || img.dataset.sierraVisualKey === key) return;
+    img.dataset.sierraResolving = key;
+    try {
+      let asset = generated.get(key);
+      if (!asset) {
+        let pending = inFlight.get(key);
+        if (!pending) {
+          pending = fetch(FUNCTION_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: PUBLIC_KEY, Authorization: `Bearer ${PUBLIC_KEY}` },
+            body: JSON.stringify({ word: key }),
+          }).then(async response => {
+            if (!response.ok) throw new Error(`Visual service returned ${response.status}`);
+            return response.json();
+          }).finally(() => inFlight.delete(key));
+          inFlight.set(key, pending);
+        }
+        asset = await pending;
+        if (asset && asset.imageUrl) generated.set(key, asset);
+      }
+      if (!img.isConnected || !asset || !asset.imageUrl) return;
+      img.dataset.sierraResolvedFor = key;
+      img.src = asset.imageUrl;
+      mark(img, asset);
+    } catch (error) {
+      // Keep a non-empty, local visual fallback if the service is temporarily unavailable.
+      if (img.isConnected && img.dataset.sierraResolvedFor !== key) {
+        const label = key.replace(/[&<>"']/g, ch => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[ch]);
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" rx="24" fill="#edf5f1"/><circle cx="200" cy="115" r="55" fill="#a9d4be"/><path d="M90 250h220M145 220h110" stroke="#315b4b" stroke-width="14" stroke-linecap="round"/><text x="200" y="282" text-anchor="middle" font-family="Arial,sans-serif" font-size="18" fill="#24463a">${label.slice(0, 32)}</text></svg>`;
+        img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+        img.dataset.sierraResolvedFor = key;
+        mark(img, { type: "sierra_svg", imageUrl: img.src, attribution: "Minh họa SIERRA" });
+      }
+      console.debug("SIERRA visual fallback:", error instanceof Error ? error.message : "unavailable");
+    } finally {
+      if (img.dataset.sierraResolving === key) delete img.dataset.sierraResolving;
+    }
+  }
+
+  function scan(doc) {
+    if (!doc || doc.defaultView?.location.origin !== window.location.origin) return;
+    const visit = () => {
+      for (const img of doc.querySelectorAll("img")) {
+        const word = findWord(img);
+        if (!word) continue;
+        const hasValidImage = img.complete && img.naturalWidth > 0 && img.dataset.sierraResolvedFor !== normalize(word);
+        const blank = !img.getAttribute("src") || img.getAttribute("src") === "#" || img.getAttribute("src").startsWith("data:image/gif");
+        if (!img.dataset.sierraVisual && (blank || img.dataset.sierraFailed === "1" || img.dataset.sierraSearch === "1")) {
+          resolve(img, word);
+        } else if (img.dataset.sierraVisual && img.dataset.sierraResolvedFor !== normalize(word)) {
+          resolve(img, word);
+        } else if (hasValidImage) {
+          img.dataset.sierraResolvedFor = normalize(word);
+        }
+        if (!img.dataset.sierraErrorHooked) {
+          img.dataset.sierraErrorHooked = "1";
+          img.addEventListener("error", () => {
+            img.dataset.sierraFailed = "1";
+            resolve(img, findWord(img));
+          });
+        }
+      }
+    };
+    visit();
+    if (doc.documentElement && !doc.documentElement.dataset.sierraObserver) {
+      doc.documentElement.dataset.sierraObserver = "1";
+      new MutationObserver(visit).observe(doc.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "alt", "data-word", "data-vocabulary"] });
+    }
+  }
+
+  function connect() {
+    try { scan(frame.contentDocument); } catch (_) { /* Only same-origin quiz pages are processed. */ }
+  }
+  frame.addEventListener("load", connect);
+  connect();
+  window.setInterval(connect, 1500);
+})();
+
