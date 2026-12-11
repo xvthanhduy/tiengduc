@@ -145,6 +145,37 @@ async function approvedPhoto(word: string, key: string) {
   return Array.isArray(byWord) ? byWord[0] || null : null;
 }
 
+async function tryApprovedPhotoDiscovery(req: Request, input: Record<string, unknown>, word: string, key: string) {
+  const authorization = req.headers.get("authorization") || "";
+  const bearer = authorization.match(/^Bearer\s+([A-Za-z0-9._~-]{40,8192})$/i);
+  const meaning = safeText(input.vietnameseMeaning || input.meaning || "", 160);
+  if (!bearer || !meaning) return null;
+
+  const sessionToken = bearer[1];
+  const userCheck = await fetch(`${PROJECT_URL}/auth/v1/user`, {
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${sessionToken}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!userCheck.ok) return null;
+
+  const apiKey = req.headers.get("apikey") || "";
+  const response = await fetch(`${PROJECT_URL}/functions/v1/discover-vocabulary-image`, {
+    method: "POST",
+    headers: { apikey: apiKey, Authorization: `Bearer ${sessionToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "discover_and_store", word, germanTerm: word,
+      vietnameseMeaning: meaning,
+      englishTerm: safeText(input.englishTerm || "", 160),
+      imageSearchTerm: safeText(input.imageSearchTerm || "", 160),
+    }),
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!response.ok) return null;
+  const result = await response.json();
+  if (result?.success !== true) return null;
+  return await approvedPhoto(word, key);
+}
+
 function responseAsset(row: Record<string, unknown>, generated: boolean) {
   if (generated) return {
     found: true, type: "sierra_svg", imageUrl: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(String(row.svg_content))}`,
@@ -166,7 +197,7 @@ Deno.serve(async (req: Request) => {
   try {
     const raw = await req.text();
     if (new TextEncoder().encode(raw).length > 8192) return json({ error: "Request too large." }, 413, origin);
-    const input = JSON.parse(raw);
+    const input = JSON.parse(raw) as Record<string, unknown>;
     const word = safeText(input?.word);
     const meaning = safeText(input?.meaning || "", 160);
     const partOfSpeech = safeText(input?.partOfSpeech || "", 40);
@@ -176,6 +207,15 @@ Deno.serve(async (req: Request) => {
     // Approved source cache is always checked before any discovery or generation.
     const photo = await approvedPhoto(word, key);
     if (photo) return json(responseAsset(photo, false), 200, origin);
+
+    // Signed-in members can use the existing license and Vision checked,
+    // multi-provider discovery path. Guests continue to receive an SVG.
+    try {
+      const discovered = await tryApprovedPhotoDiscovery(req, input, word, key);
+      if (discovered) return json(responseAsset(discovered, false), 200, origin);
+    } catch {
+      // Discovery is best effort; the deterministic fallback still guarantees a visual.
+    }
 
     const existing = await rest(`${TABLE}?select=vocabulary_key,word,meaning,part_of_speech,svg_content,attribution_label&vocabulary_key=eq.${encodeURIComponent(key)}&limit=1`);
     if (Array.isArray(existing) && existing[0]) return json(responseAsset(existing[0], true), 200, origin);
