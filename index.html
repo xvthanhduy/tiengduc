@@ -3785,8 +3785,7 @@ function startFocusTimer() {
     stopFocusTimer();
     return;
   }
-  // Khởi tạo âm thanh trong thao tác nhấn của người dùng để tránh chặn autoplay.
-  prepareFocusTimerAudio();
+  // Nhạc chuông MP3 chỉ phát khi phiên kết thúc hoặc khi người dùng nghe thử.
   if (focusTimerSeconds <= 0) {
     focusTimerSeconds = focusTimerInitialSeconds;
     focusTimerCompleted = false;
