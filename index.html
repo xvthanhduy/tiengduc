@@ -5529,8 +5529,8 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     return value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   }
   async function requestMagicLink(email, createUser) {
-    const { error } = await supabaseClient.functions.invoke("username-email-otp", {
-      body: { action: "request_otp", email, create_user: createUser }
+    const { error } = await supabaseClient.functions.invoke("email-magic-link", {
+      body: { email, create_user: createUser }
     });
     if (error) throw error;
   }
