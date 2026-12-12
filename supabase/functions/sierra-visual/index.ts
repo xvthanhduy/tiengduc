@@ -63,7 +63,7 @@ function safeExample(value: unknown): string {
 
 async function verifySignedInUser(req: Request): Promise<string | null> {
   const authorization = req.headers.get("authorization") || "";
-  const bearer = authorization.match(/^Bearer\\s+([A-Za-z0-9._~-]{40,8192})$/i);
+  const bearer = authorization.match(/^Bearer\s+([A-Za-z0-9._~-]{40,8192})$/i);
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
   if (!bearer || !anonKey || !PROJECT_URL) return null;
 
