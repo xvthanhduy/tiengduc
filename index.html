@@ -3088,19 +3088,19 @@ html, body {
         <button type="button" data-minutes="25" class="active">25 phút</button>
         <button type="button" data-minutes="5">5 phút nghỉ</button>
     </div>
-    <div class="focus-timer-custom focus-timer-alarm-settings">
-        <label for="focusTimerAlarmSound">Âm thanh</label>
+    <div class="focus-timer-custom">
+        <label for="focusTimerCustomMinutes">Thời gian tập trung (phút)</label>
         <div>
-            <select id="focusTimerAlarmSound" aria-label="Chọn âm thanh">
-                <option value="neon">Neon Code</option>
-                <option value="pulse">Pulse Pluck</option>
-                <option value="retro">Retro Future</option>
-            </select>
-            <button type="button" id="focusTimerPreviewAlarm">Nghe thử</button>
+            <input id="focusTimerCustomMinutes" type="number" min="1" max="999" step="1" value="25" inputmode="numeric">
+            <button type="button" id="focusTimerApplyCustom">Áp dụng</button>
         </div>
     </div>
-    <div class="focus-timer-complete" id="focusTimerComplete" role="status" aria-live="polite" hidden>
-        <button type="button" id="focusTimerStopAlarm">Dừng</button>
+    <div class="focus-timer-custom">
+        <label for="focusTimerCustomBreakMinutes">Thời gian nghỉ (phút)</label>
+        <div>
+            <input id="focusTimerCustomBreakMinutes" type="number" min="1" max="999" step="1" value="5" inputmode="numeric">
+            <button type="button" id="focusTimerApplyCustomBreak">Áp dụng</button>
+        </div>
     </div>
     <div class="focus-timer-custom focus-timer-alarm-settings">
         <label for="focusTimerAlarmSound">Âm thanh</label>
@@ -3818,7 +3818,33 @@ document.querySelectorAll(".focus-timer-presets button").forEach(button => {
 });
 renderFocusTimer();
 
+const focusTimerCustomMinutes = document.getElementById("focusTimerCustomMinutes");
+document.getElementById("focusTimerApplyCustom").addEventListener("click", () => {
+  const minutes = Number(focusTimerCustomMinutes.value);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 999) {
+    focusTimerCustomMinutes.setCustomValidity("Hãy nhập số phút từ 1 đến 999.");
+    focusTimerCustomMinutes.reportValidity();
+    return;
+  }
+  focusTimerCustomMinutes.setCustomValidity("");
+  setFocusTimer(minutes, "Tùy chỉnh");
+  focusTimerCustomMinutes.value = String(minutes);
+});
+focusTimerCustomMinutes.addEventListener("input", () => focusTimerCustomMinutes.setCustomValidity(""));
 
+const focusTimerCustomBreakMinutes = document.getElementById("focusTimerCustomBreakMinutes");
+document.getElementById("focusTimerApplyCustomBreak").addEventListener("click", () => {
+  const minutes = Number(focusTimerCustomBreakMinutes.value);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 999) {
+    focusTimerCustomBreakMinutes.setCustomValidity("Hãy nhập số phút nghỉ từ 1 đến 999.");
+    focusTimerCustomBreakMinutes.reportValidity();
+    return;
+  }
+  focusTimerCustomBreakMinutes.setCustomValidity("");
+  setFocusTimer(minutes, "Nghỉ tùy chỉnh");
+  focusTimerCustomBreakMinutes.value = String(minutes);
+});
+focusTimerCustomBreakMinutes.addEventListener("input", () => focusTimerCustomBreakMinutes.setCustomValidity(""));
 
 /* Kéo Focus Timer bằng thanh tiêu đề, hoạt động cả trên màn hình cảm ứng. */
 (function focusTimerEnableDrag() {
