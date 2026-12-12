@@ -2417,8 +2417,16 @@ async function lookupWord(word) {
     setText(getElement("popup-status"), "Cậu hãy kiểm tra kết nối Internet nhé.");
     const saveButton = getElement("popup-save-word-button");
     if (saveButton) {
-      saveButton.disabled = true;
-      saveButton.textContent = "Chưa có thông tin để thêm";
+      saveButton.disabled = !String(activeLookupWord || "").trim();
+      saveButton.textContent = saveButton.disabled
+        ? "Chưa có từ để phân tích"
+        : "✦ AI phân tích & thêm từ";
+    }
+    const saveStatus = getElement("popup-status");
+    if (saveStatus) {
+      saveStatus.textContent = "Từ điển chưa phản hồi, nhưng cậu vẫn có thể nhờ AI phân tích và thêm từ này.";
+      saveStatus.classList.remove("success");
+      saveStatus.classList.add("error");
     }
   }
 }
@@ -2474,8 +2482,6 @@ function showWordResult(word, result) {
   setText(getElement("popup-meaning"), result.meaning || "Chưa tìm thấy nghĩa.");
   setText(getElement("popup-pos"), "Từ loại: " + (result.type || "Chưa xác định"));
   setText(getElement("popup-plural"), "Số nhiều: " + (result.plural || "Chưa xác định"));
-  const meaningIsUsable = !!String(result.meaning || "").trim() &&
-    !/^chưa tìm thấy nghĩa/i.test(String(result.meaning || "").trim());
   const saveButton = getElement("popup-save-word-button");
   const saveStatus = getElement("popup-status");
   if (saveStatus) {
@@ -2483,9 +2489,9 @@ function showWordResult(word, result) {
     saveStatus.classList.remove("success", "error");
   }
   if (saveButton) {
-    saveButton.disabled = !meaningIsUsable;
+    saveButton.disabled = !String(word || "").trim();
     saveButton.classList.remove("is-saved");
-    saveButton.textContent = "✦ Thêm vào từ vựng của tôi";
+    saveButton.textContent = "✦ AI phân tích & thêm từ";
   }
   const popup = getElement("word-popup");
   if (popup) popup.style.display = "flex";
@@ -2506,10 +2512,8 @@ function findLocalArticle(word) {
 async function saveCurrentWordToMyVocabulary() {
   const button = getElement("popup-save-word-button");
   const status = getElement("popup-status");
-  const result = activeLookupResult;
   const word = String(activeLookupWord || "").trim();
-  const meaning = String(result && result.meaning || "").trim();
-  if (!button || !word || !meaning || savingLookupWord) return;
+  if (!button || !word || savingLookupWord) return;
 
   let bridge = null;
   try {
@@ -2534,47 +2538,38 @@ async function saveCurrentWordToMyVocabulary() {
 
   savingLookupWord = true;
   button.disabled = true;
-  button.textContent = "Đang thêm vào sổ từ vựng…";
+  button.textContent = "Đang phân tích bằng AI…";
   if (status) {
-    status.textContent = "Đang lưu từ vựng vào tài khoản SIERRA…";
+    status.textContent = "AI đang kiểm tra từ trùng, chuẩn hóa từ và bổ sung thông tin…";
     status.classList.remove("success", "error");
   }
 
   try {
-    const saveResult = await bridge({
-      word,
-      meaning,
-      partOfSpeech: String(result.type || "Chưa xác định"),
-      article: findLocalArticle(word),
-      plural: String(result.plural || ""),
-      example: "",
-      exampleMeaning: "",
-      note: "Được thêm từ chức năng từ điển trong Lesen B2."
-    });
+    const saveResult = await bridge({ word });
 
     if (saveResult && saveResult.status === "exists") {
-      button.textContent = "✓ Đã có trong từ vựng của tôi";
+      button.textContent = "✓ Đã có trong sổ từ vựng";
       button.classList.add("is-saved");
       if (status) {
-        status.textContent = "Từ này đã có trong sổ từ vựng, SIERRA không thêm bản trùng.";
+        status.textContent = `Từ “${saveResult.word || word}” đã có trong sổ từ vựng của cậu. SIERRA không tạo bản trùng.`;
         status.classList.add("success");
       }
       return;
     }
 
-    button.textContent = "✓ Đã thêm vào từ vựng của tôi";
+    button.textContent = "✓ AI đã phân tích & thêm từ";
     button.classList.add("is-saved");
     if (status) {
       status.textContent = saveResult && saveResult.accountChanged
         ? "Từ đã được lưu vào tài khoản ban đầu. Tài khoản hiện tại đã thay đổi."
-        : "Đã lưu thành công. Cậu có thể mở Từ vựng của tôi để ôn tập ngay.";
+        : `AI đã phân tích và thêm “${saveResult && saveResult.word || word}” vào sổ từ vựng. Cậu có thể mở Từ vựng của tôi để ôn tập.`;
       status.classList.add("success");
     }
   } catch (error) {
     button.disabled = false;
-    button.textContent = "✦ Thử thêm lại vào từ vựng";
+    button.textContent = "✦ Thử phân tích và thêm lại";
     if (status) {
-      status.textContent = "Chưa lưu được từ này: " + String(error && error.message || "Lỗi kết nối.");
+      status.textContent = "Chưa thêm được từ này: " + String(error && error.message || "Lỗi kết nối.");
       status.classList.add("error");
     }
   } finally {
