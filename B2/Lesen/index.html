@@ -2748,7 +2748,7 @@ function showWordResult(word, result) {
   const lemma = String(result.lemma || word).trim() || word;
   const lemmaNode = getElement("popup-lemma");
   if (lemmaNode) {
-    lemmaNode.textContent = "Dạng từ điển (Lemma): " + lemma;
+    lemmaNode.textContent = "Dạng từ điển: " + lemma;
     lemmaNode.hidden = false;
   }
 
