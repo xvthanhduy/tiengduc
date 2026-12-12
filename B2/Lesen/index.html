@@ -356,11 +356,12 @@ header p {
 }
 
 .word-lemma {
-    display: none;
-    margin: -6px 0 12px;
+    display: block;
+    margin: -5px 0 14px;
     color: #93c5fd;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 650;
+    line-height: 1.5;
     text-align: center;
 }
 .word-meaning {
@@ -1362,6 +1363,8 @@ header p {
     <div class="popup-content">
 
         <h2 id="popup-word"></h2>
+
+        <div class="word-lemma" id="popup-lemma"></div>
 
         <div class="word-meaning" id="popup-meaning"></div>
 
@@ -2742,6 +2745,12 @@ function showWordResult(word, result) {
   activeLookupWord = word;
   activeLookupResult = result || {};
   setText(getElement("popup-word"), word);
+  const lemma = String(result.lemma || word).trim() || word;
+  const lemmaNode = getElement("popup-lemma");
+  if (lemmaNode) {
+    lemmaNode.textContent = "Dạng từ điển (Lemma): " + lemma;
+    lemmaNode.hidden = false;
+  }
 
   let meanings = Array.isArray(result.meanings)
     ? result.meanings.map(item => String(item || "").trim()).filter(Boolean)
@@ -2770,12 +2779,8 @@ function showWordResult(word, result) {
     /Không áp dụng|nicht anwendbar/i.test(pluralText)
       ? "Số nhiều: Không áp dụng" : "Số nhiều: " + pluralText);
 
-  // All AI-generated supplementary analysis belongs inside this one expandable area.
+  // All supplementary analysis except the main Lemma field belongs inside this expandable area.
   const details = [];
-  const lemma = String(result.lemma || "").trim();
-  if (lemma && normalizeWord(lemma) !== normalizeWord(word)) {
-    details.push("Dạng từ điển: " + lemma);
-  }
   if (result.example) details.push("Ví dụ: " + String(result.example).trim());
   if (result.exampleMeaning) details.push("Nghĩa ví dụ: " + String(result.exampleMeaning).trim());
   if (result.inflectionNote) details.push("Dạng trong bài: " + String(result.inflectionNote).trim());
