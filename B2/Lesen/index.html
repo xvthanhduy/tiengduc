@@ -2494,12 +2494,12 @@ function showWordResult(word, result) {
 function findLocalArticle(word) {
   const normalized = normalizeWord(word);
   for (const key of Object.keys(vocabulary)) {
-    const match = key.match(/^(der|die|das)\\s+/i);
+    const match = key.match(/^(der|die|das)\s+/i);
     if (!match) continue;
-    const withoutArticle = key.replace(/^(der|die|das)\\s+/i, "");
+    const withoutArticle = key.replace(/^(der|die|das)\s+/i, "");
     if (normalizeWord(withoutArticle) === normalized) return match[1].toLowerCase();
   }
-  const directArticle = String(word || "").match(/^(der|die|das)\\s+/i);
+  const directArticle = String(word || "").match(/^(der|die|das)\s+/i);
   return directArticle ? directArticle[1].toLowerCase() : "";
 }
 
