@@ -2792,6 +2792,7 @@ function showWordResult(word, result) {
   if (lemmaNode) {
     const visible = !!lemma && normalizeWord(lemma) !== normalizeWord(word);
     lemmaNode.textContent = visible ? "Dạng từ điển: " + lemma : "";
+    lemmaNode.hidden = !visible;
     lemmaNode.style.display = visible ? "block" : "none";
   }
 
