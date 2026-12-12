@@ -3662,100 +3662,62 @@ const focusTimerToggle = document.getElementById("focusTimerToggle");
 let focusTimerSeconds = 25 * 60;
 let focusTimerInitialSeconds = 25 * 60;
 let focusTimerInterval = null;
-let focusTimerAudioContext = null;
 
-// SIERRA Modern Ringtones — Web Audio synthesis based on the three supplied sound designs.
-// The selected motif is scheduled as a seamless repeating alarm; preview plays only one pass.
-function prepareFocusTimerAudio() {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-  if (!AudioContextClass) return null;
-  if (!focusTimerAudioContext) focusTimerAudioContext = new AudioContextClass();
-  if (focusTimerAudioContext.state === "suspended") focusTimerAudioContext.resume().catch(() => {});
-  return focusTimerAudioContext;
-}
-
-const focusTimerAlarmPatterns = {
-  neon: {
-    cycle: 3.45, wave: "sine", volume: .105,
-    notes: [[72,0,.24],[79,.16,.22],[84,.48,.24],[91,.82,.28],[84,1.35,.30],[88,1.58,.24],[96,2.0,.32],[88,2.45,.28],[84,2.82,.34]]
-  },
-  pulse: {
-    cycle: 3.65, wave: "triangle", volume: .14,
-    notes: [[69,0,.42],[72,.32,.38],[76,.64,.42],[81,1.12,.48],[79,1.60,.42],[76,1.92,.42],[72,2.40,.42],[76,2.80,.40],[84,3.20,.38]]
-  },
-  retro: {
-    cycle: 3.25, wave: "square", volume: .085,
-    notes: [[74,0,.22],[81,.22,.22],[86,.44,.28],[81,.90,.22],[77,1.12,.22],[84,1.34,.28],[89,1.80,.30],[86,2.30,.22],[81,2.55,.32]]
-  }
+// SIERRA original ringtone assets. Audio files are hosted in the repository.
+const FOCUS_TIMER_AUDIO_BASE = new URL("Sierra-Timer-Assets/", document.baseURI).href;
+const focusTimerAlarmSources = {
+  neon: FOCUS_TIMER_AUDIO_BASE + "neon-code.mp3",
+  pulse: FOCUS_TIMER_AUDIO_BASE + "pulse-pluck.mp3",
+  retro: FOCUS_TIMER_AUDIO_BASE + "retro-future.mp3"
 };
-let focusTimerAlarmLoop = null;
-let focusTimerAlarmNodes = [];
+let focusTimerAlarmAudio = null;
+let focusTimerAlarmLoopTimer = null;
 
-function scheduleFocusTimerAlarmPass(pattern, startAt) {
-  const ctx = prepareFocusTimerAudio();
-  if (!ctx) return;
-  pattern.notes.forEach(([midi, offset, duration]) => {
-    const oscillator = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const frequency = 440 * Math.pow(2, (midi - 69) / 12);
-    const at = startAt + offset;
-    oscillator.type = pattern.wave;
-    oscillator.frequency.setValueAtTime(frequency, at);
-    if (pattern.wave === "square") {
-      oscillator.detune.setValueAtTime(-4, at);
-    }
-    gain.gain.setValueAtTime(.0001, at);
-    gain.gain.exponentialRampToValueAtTime(pattern.volume, at + .018);
-    gain.gain.setValueAtTime(pattern.volume * .62, at + Math.max(.045, duration * .55));
-    gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
-    oscillator.connect(gain);
-    gain.connect(ctx.destination);
-    oscillator.start(at);
-    oscillator.stop(at + duration + .025);
-    focusTimerAlarmNodes.push({ oscillator, gain });
-    oscillator.onended = () => {
-      focusTimerAlarmNodes = focusTimerAlarmNodes.filter(node => node.oscillator !== oscillator);
-      try { oscillator.disconnect(); gain.disconnect(); } catch (_) {}
-    };
-  });
-}
-
-function playFocusTimerAlarm(preview = false) {
-  const ctx = prepareFocusTimerAudio();
-  if (!ctx) return;
-  const select = document.getElementById("focusTimerAlarmSound");
-  const pattern = focusTimerAlarmPatterns[select ? select.value : "neon"] || focusTimerAlarmPatterns.neon;
-  if (preview) {
-    scheduleFocusTimerAlarmPass(pattern, ctx.currentTime + .04);
-    return;
+function getFocusTimerAlarmAudio() {
+  if (!focusTimerAlarmAudio) {
+    focusTimerAlarmAudio = new Audio();
+    focusTimerAlarmAudio.preload = "auto";
+    focusTimerAlarmAudio.loop = false;
   }
-  stopFocusTimerAlarm();
-  scheduleFocusTimerAlarmPass(pattern, ctx.currentTime + .04);
-  focusTimerAlarmLoop = window.setInterval(() => {
-    if (!focusTimerCompleted) { stopFocusTimerAlarm(); return; }
-    scheduleFocusTimerAlarmPass(pattern, ctx.currentTime + .04);
-  }, pattern.cycle * 1000);
-  if (typeof navigator.vibrate === "function") {
-    try { navigator.vibrate([220,100,220]); } catch (_) {}
-  }
+  return focusTimerAlarmAudio;
 }
 
 function stopFocusTimerAlarm() {
-  if (focusTimerAlarmLoop !== null) {
-    window.clearInterval(focusTimerAlarmLoop);
-    focusTimerAlarmLoop = null;
+  if (focusTimerAlarmLoopTimer !== null) {
+    window.clearTimeout(focusTimerAlarmLoopTimer);
+    focusTimerAlarmLoopTimer = null;
   }
-  focusTimerAlarmNodes.forEach(({ oscillator, gain }) => {
-    try {
-      const now = focusTimerAudioContext ? focusTimerAudioContext.currentTime : 0;
-      gain.gain.cancelScheduledValues(now);
-      gain.gain.setTargetAtTime(.0001, now, .025);
-      oscillator.stop(now + .12);
-    } catch (_) {}
-  });
-  focusTimerAlarmNodes = [];
+  if (focusTimerAlarmAudio) {
+    focusTimerAlarmAudio.pause();
+    try { focusTimerAlarmAudio.currentTime = 0; } catch (_) {}
+    focusTimerAlarmAudio.onended = null;
+    focusTimerAlarmAudio.onerror = null;
+  }
   if (typeof navigator.vibrate === "function") {
     try { navigator.vibrate(0); } catch (_) {}
+  }
+}
+
+function playFocusTimerAlarm(preview = false) {
+  const select = document.getElementById("focusTimerAlarmSound");
+  const soundId = select ? select.value : "neon";
+  const source = focusTimerAlarmSources[soundId] || focusTimerAlarmSources.neon;
+  const audio = getFocusTimerAlarmAudio();
+
+  // Reset any previous playback before loading a different selected ringtone.
+  stopFocusTimerAlarm();
+  audio.src = source;
+  audio.loop = !preview;
+
+  const playPromise = audio.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(error => {
+      console.warn("SIERRA Focus Timer could not play the selected ringtone:", error);
+    });
+  }
+
+  if (!preview && typeof navigator.vibrate === "function") {
+    try { navigator.vibrate([220, 100, 220]); } catch (_) {}
   }
 }
 
