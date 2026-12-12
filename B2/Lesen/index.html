@@ -370,6 +370,36 @@ header p {
     font-size: 13px;
     margin-top: 12px;
 }
+.word-status.success { color: #4ade80; }
+.word-status.error { color: #fca5a5; }
+
+.save-vocabulary-button {
+    display: block;
+    width: 100%;
+    margin-top: 22px;
+    padding: 12px 16px;
+    border: 1px solid #2563eb;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background .18s ease, transform .18s ease, opacity .18s ease;
+}
+.save-vocabulary-button:hover:not(:disabled) {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    transform: translateY(-1px);
+}
+.save-vocabulary-button:disabled {
+    opacity: .62;
+    cursor: not-allowed;
+}
+.save-vocabulary-button.is-saved {
+    border-color: #15803d;
+    background: #166534;
+    color: #dcfce7;
+}
 
 .close-popup {
     margin-top: 22px;
@@ -1274,7 +1304,16 @@ header p {
 
         <div class="word-plural" id="popup-plural"></div>
 
-        <div class="word-status" id="popup-status"></div>
+        <div class="word-status" id="popup-status" aria-live="polite"></div>
+
+        <button
+            class="save-vocabulary-button"
+            id="popup-save-word-button"
+            type="button"
+            onclick="saveCurrentWordToMyVocabulary()"
+            disabled>
+            ✦ Thêm vào từ vựng của tôi
+        </button>
 
         <button class="close-popup" onclick="closePopup()">
             Đóng
@@ -2223,6 +2262,9 @@ let currentIndex = 0;
 let score = 0;
 let answered = false;
 let wordCache = {};
+let activeLookupWord = "";
+let activeLookupResult = null;
+let savingLookupWord = false;
 
 try {
   wordCache = JSON.parse(localStorage.getItem("lesenB2_wordCache") || "{}");
@@ -2323,11 +2365,24 @@ async function lookupWord(word) {
   if (!popup) return;
 
   popup.style.display = "flex";
+  activeLookupWord = word;
+  activeLookupResult = null;
+  savingLookupWord = false;
+  const saveButton = getElement("popup-save-word-button");
+  if (saveButton) {
+    saveButton.disabled = true;
+    saveButton.classList.remove("is-saved");
+    saveButton.textContent = "Đang tra từ...";
+  }
+  const saveStatus = getElement("popup-status");
+  if (saveStatus) {
+    saveStatus.classList.remove("success", "error");
+    saveStatus.textContent = "Vui lòng chờ một chút nhé.";
+  }
   setText(getElement("popup-word"), word);
   setText(getElement("popup-meaning"), "Đang tra từ điển...");
   setText(getElement("popup-pos"), "");
   setText(getElement("popup-plural"), "");
-  setText(getElement("popup-status"), "Vui lòng chờ một chút nhé.");
 
   const normalized = normalizeWord(word);
   const localResult = findLocalWord(normalized);
@@ -2360,6 +2415,11 @@ async function lookupWord(word) {
     setText(getElement("popup-pos"), "Từ loại: Chưa xác định");
     setText(getElement("popup-plural"), "Số nhiều: Chưa xác định");
     setText(getElement("popup-status"), "Cậu hãy kiểm tra kết nối Internet nhé.");
+    const saveButton = getElement("popup-save-word-button");
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.textContent = "Chưa có thông tin để thêm";
+    }
   }
 }
 
@@ -2408,13 +2468,118 @@ async function lookupOnline(word) {
 }
 
 function showWordResult(word, result) {
+  activeLookupWord = word;
+  activeLookupResult = result || null;
   setText(getElement("popup-word"), word);
   setText(getElement("popup-meaning"), result.meaning || "Chưa tìm thấy nghĩa.");
   setText(getElement("popup-pos"), "Từ loại: " + (result.type || "Chưa xác định"));
   setText(getElement("popup-plural"), "Số nhiều: " + (result.plural || "Chưa xác định"));
-  setText(getElement("popup-status"), "");
+  const meaningIsUsable = !!String(result.meaning || "").trim() &&
+    !/^chưa tìm thấy nghĩa/i.test(String(result.meaning || "").trim());
+  const saveButton = getElement("popup-save-word-button");
+  const saveStatus = getElement("popup-status");
+  if (saveStatus) {
+    saveStatus.textContent = "";
+    saveStatus.classList.remove("success", "error");
+  }
+  if (saveButton) {
+    saveButton.disabled = !meaningIsUsable;
+    saveButton.classList.remove("is-saved");
+    saveButton.textContent = "✦ Thêm vào từ vựng của tôi";
+  }
   const popup = getElement("word-popup");
   if (popup) popup.style.display = "flex";
+}
+
+function findLocalArticle(word) {
+  const normalized = normalizeWord(word);
+  for (const key of Object.keys(vocabulary)) {
+    const match = key.match(/^(der|die|das)\\s+/i);
+    if (!match) continue;
+    const withoutArticle = key.replace(/^(der|die|das)\\s+/i, "");
+    if (normalizeWord(withoutArticle) === normalized) return match[1].toLowerCase();
+  }
+  const directArticle = String(word || "").match(/^(der|die|das)\\s+/i);
+  return directArticle ? directArticle[1].toLowerCase() : "";
+}
+
+async function saveCurrentWordToMyVocabulary() {
+  const button = getElement("popup-save-word-button");
+  const status = getElement("popup-status");
+  const result = activeLookupResult;
+  const word = String(activeLookupWord || "").trim();
+  const meaning = String(result && result.meaning || "").trim();
+  if (!button || !word || !meaning || savingLookupWord) return;
+
+  let bridge = null;
+  try {
+    const parentWindow = window.parent;
+    if (parentWindow && parentWindow.location.origin === window.location.origin &&
+        typeof parentWindow.__sierraAddVocabularyWord === "function") {
+      bridge = parentWindow.__sierraAddVocabularyWord.bind(parentWindow);
+    } else if (typeof window.__sierraAddVocabularyWord === "function") {
+      bridge = window.__sierraAddVocabularyWord;
+    }
+  } catch (_) {
+    bridge = null;
+  }
+
+  if (!bridge) {
+    if (status) {
+      status.textContent = "Hãy mở bài Lesen bên trong website SIERRA để lưu vào Từ vựng của tôi.";
+      status.classList.add("error");
+    }
+    return;
+  }
+
+  savingLookupWord = true;
+  button.disabled = true;
+  button.textContent = "Đang thêm vào sổ từ vựng…";
+  if (status) {
+    status.textContent = "Đang lưu từ vựng vào tài khoản SIERRA…";
+    status.classList.remove("success", "error");
+  }
+
+  try {
+    const saveResult = await bridge({
+      word,
+      meaning,
+      partOfSpeech: String(result.type || "Chưa xác định"),
+      article: findLocalArticle(word),
+      plural: String(result.plural || ""),
+      example: "",
+      exampleMeaning: "",
+      note: "Được thêm từ chức năng từ điển trong Lesen B2."
+    });
+
+    if (saveResult && saveResult.status === "exists") {
+      button.textContent = "✓ Đã có trong từ vựng của tôi";
+      button.classList.add("is-saved");
+      if (status) {
+        status.textContent = "Từ này đã có trong sổ từ vựng, SIERRA không thêm bản trùng.";
+        status.classList.add("success");
+      }
+      return;
+    }
+
+    button.textContent = "✓ Đã thêm vào từ vựng của tôi";
+    button.classList.add("is-saved");
+    if (status) {
+      status.textContent = saveResult && saveResult.accountChanged
+        ? "Từ đã được lưu vào tài khoản ban đầu. Tài khoản hiện tại đã thay đổi."
+        : "Đã lưu thành công. Cậu có thể mở Từ vựng của tôi để ôn tập ngay.";
+      status.classList.add("success");
+    }
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "✦ Thử thêm lại vào từ vựng";
+    if (status) {
+      status.textContent = "Chưa lưu được từ này: " + String(error && error.message || "Lỗi kết nối.");
+      status.classList.add("error");
+    }
+  } finally {
+    savingLookupWord = false;
+  }
 }
 
 function closeWordPopup() {
