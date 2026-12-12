@@ -1719,6 +1719,28 @@ body {
     background: #fff; font: 600 11px "Segoe UI", Arial, sans-serif;
 }
 .focus-timer-alarm-settings button { min-width: 76px; }
+.focus-timer-complete {
+    display:flex; align-items:center; gap:10px; margin-top:12px; padding:12px;
+    border:1px solid #9ac8ad; border-radius:12px;
+    background:linear-gradient(135deg,#effcf4,#e3f5eb);
+    color:#174c31; box-shadow:0 8px 24px rgba(28,110,68,.13);
+    animation:focusTimerCompleteIn .28s ease-out;
+}
+.focus-timer-complete[hidden] { display:none !important; }
+.focus-timer-complete-icon {
+    flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center;
+    border-radius:50%; color:#fff; background:#26965d; font-weight:800;
+}
+.focus-timer-complete-copy { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+.focus-timer-complete-copy strong { font-size:12px; }
+.focus-timer-complete-copy span { font-size:10px; line-height:1.4; color:#47735b; }
+.focus-timer-complete button {
+    flex:0 0 auto; margin:0; padding:7px 12px; border:0; border-radius:8px;
+    color:#fff; background:#198754; font:700 11px "Segoe UI",Arial,sans-serif; cursor:pointer;
+}
+html.app-dark .focus-timer-complete { color:#d9f8e5; background:linear-gradient(135deg,#173c2d,#1d4936); border-color:#347b55; }
+html.app-dark .focus-timer-complete-copy span { color:#b3d8c2; }
+@keyframes focusTimerCompleteIn { from { opacity:0; transform:translateY(6px) scale(.98); } to { opacity:1; transform:translateY(0) scale(1); } }
 html.app-dark .focus-timer-alarm-settings select {
     color: #e8eef7; background: #34445a; border-color: #4a5d75;
 }
@@ -3094,19 +3116,24 @@ html, body {
         <small>Thời gian nghỉ tùy chỉnh từ 1 đến 999 phút</small>
     </div>
     <div class="focus-timer-custom focus-timer-alarm-settings">
-        <label for="focusTimerAlarmSound">Kiểu chuông khi hết giờ</label>
+        <label for="focusTimerAlarmSound">Nhạc chuông khi hết giờ</label>
         <div>
-            <select id="focusTimerAlarmSound" aria-label="Chọn kiểu chuông">
-                <option value="classic">Chuông cổ điển</option>
-                <option value="piano">Piano nhẹ nhàng</option>
-                <option value="digital">Digital / điện tử</option>
-                <option value="marimba">Marimba vui tươi</option>
-                <option value="bell">Chuông ngân dài</option>
-                <option value="urgent">Báo thức mạnh mẽ</option>
+            <select id="focusTimerAlarmSound" aria-label="Chọn nhạc chuông">
+                <option value="neon">Neon Code</option>
+                <option value="pulse">Pulse Pluck</option>
+                <option value="retro">Retro Future</option>
             </select>
             <button type="button" id="focusTimerPreviewAlarm">Nghe thử</button>
         </div>
-        <small>Âm báo kéo dài khoảng 5–7 giây. Có thể đổi kiểu chuông bất cứ lúc nào.</small>
+        <small>Chọn một trong ba âm báo SIERRA mới. Khi hết giờ, nhạc sẽ lặp đến khi cậu nhấn Dừng.</small>
+    </div>
+    <div class="focus-timer-complete" id="focusTimerComplete" role="status" aria-live="polite" hidden>
+        <div class="focus-timer-complete-icon" aria-hidden="true">✓</div>
+        <div class="focus-timer-complete-copy">
+            <strong>Hoàn thành phiên tập trung!</strong>
+            <span>Cậu đã hoàn thành mục tiêu. Hãy tận hưởng thành quả nhé.</span>
+        </div>
+        <button type="button" id="focusTimerStopAlarm">Dừng</button>
     </div>
     <div class="focus-timer-actions">
         <button type="button" id="focusTimerStart">Bắt đầu</button>
@@ -3637,52 +3664,108 @@ let focusTimerInitialSeconds = 25 * 60;
 let focusTimerInterval = null;
 let focusTimerAudioContext = null;
 
-// Âm báo Focus Timer: nhiều kiểu chuông, có thể nghe thử trước khi dùng.
+// SIERRA Modern Ringtones — Web Audio synthesis based on the three supplied sound designs.
+// The selected motif is scheduled as a seamless repeating alarm; preview plays only one pass.
 function prepareFocusTimerAudio() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
   if (!focusTimerAudioContext) focusTimerAudioContext = new AudioContextClass();
-  if (focusTimerAudioContext.state === "suspended") {
-    focusTimerAudioContext.resume().catch(() => {});
-  }
+  if (focusTimerAudioContext.state === "suspended") focusTimerAudioContext.resume().catch(() => {});
   return focusTimerAudioContext;
 }
 
 const focusTimerAlarmPatterns = {
-  classic:  { notes: [[784,0,.34],[988,.48,.34],[1175,.96,.62],[988,1.78,.34],[1175,2.26,.34],[1568,2.74,.85],[1175,3.85,.55]], wave: "sine", volume: .18 },
-  piano:    { notes: [[659,0,.55],[784,.42,.55],[988,.84,.75],[784,1.75,.55],[659,2.18,.55],[523,2.61,1.0],[659,3.8,.8]], wave: "triangle", volume: .16 },
-  digital:  { notes: [[1047,0,.18],[1047,.25,.18],[1319,.55,.18],[1319,.8,.18],[1568,1.1,.38],[1319,1.75,.18],[1568,2,.18],[1760,2.3,.55],[1568,3.1,.18],[1760,3.35,.65]], wave: "square", volume: .075 },
-  marimba:  { notes: [[523,0,.32],[659,.36,.32],[784,.72,.32],[1047,1.08,.55],[784,1.8,.32],[988,2.16,.32],[1175,2.52,.72],[1047,3.45,.8]], wave: "sine", volume: .2 },
-  bell:     { notes: [[880,0,1.25],[1175,1.05,1.35],[1397,2.2,1.65],[1175,3.65,1.25],[880,4.75,1.4]], wave: "sine", volume: .19 },
-  urgent:   { notes: [[880,0,.28],[660,.34,.28],[880,.68,.28],[660,1.02,.28],[988,1.5,.32],[740,1.88,.32],[988,2.26,.32],[740,2.64,.32],[1175,3.1,.75],[880,4,.75]], wave: "sawtooth", volume: .055 }
+  neon: {
+    cycle: 3.45, wave: "sine", volume: .105,
+    notes: [[72,0,.24],[79,.16,.22],[84,.48,.24],[91,.82,.28],[84,1.35,.30],[88,1.58,.24],[96,2.0,.32],[88,2.45,.28],[84,2.82,.34]]
+  },
+  pulse: {
+    cycle: 3.65, wave: "triangle", volume: .14,
+    notes: [[69,0,.42],[72,.32,.38],[76,.64,.42],[81,1.12,.48],[79,1.60,.42],[76,1.92,.42],[72,2.40,.42],[76,2.80,.40],[84,3.20,.38]]
+  },
+  retro: {
+    cycle: 3.25, wave: "square", volume: .085,
+    notes: [[74,0,.22],[81,.22,.22],[86,.44,.28],[81,.90,.22],[77,1.12,.22],[84,1.34,.28],[89,1.80,.30],[86,2.30,.22],[81,2.55,.32]]
+  }
 };
+let focusTimerAlarmLoop = null;
+let focusTimerAlarmNodes = [];
+
+function scheduleFocusTimerAlarmPass(pattern, startAt) {
+  const ctx = prepareFocusTimerAudio();
+  if (!ctx) return;
+  pattern.notes.forEach(([midi, offset, duration]) => {
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const frequency = 440 * Math.pow(2, (midi - 69) / 12);
+    const at = startAt + offset;
+    oscillator.type = pattern.wave;
+    oscillator.frequency.setValueAtTime(frequency, at);
+    if (pattern.wave === "square") {
+      oscillator.detune.setValueAtTime(-4, at);
+    }
+    gain.gain.setValueAtTime(.0001, at);
+    gain.gain.exponentialRampToValueAtTime(pattern.volume, at + .018);
+    gain.gain.setValueAtTime(pattern.volume * .62, at + Math.max(.045, duration * .55));
+    gain.gain.exponentialRampToValueAtTime(.0001, at + duration);
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start(at);
+    oscillator.stop(at + duration + .025);
+    focusTimerAlarmNodes.push({ oscillator, gain });
+    oscillator.onended = () => {
+      focusTimerAlarmNodes = focusTimerAlarmNodes.filter(node => node.oscillator !== oscillator);
+      try { oscillator.disconnect(); gain.disconnect(); } catch (_) {}
+    };
+  });
+}
 
 function playFocusTimerAlarm(preview = false) {
-  // Mẫu rung dài hơn trên thiết bị hỗ trợ; trình duyệt máy tính có thể bỏ qua.
-  if (typeof navigator.vibrate === "function") {
-    try { navigator.vibrate(preview ? [180,100,180,100,280] : [300,140,300,140,500,180,300]); } catch (_) {}
+  const ctx = prepareFocusTimerAudio();
+  if (!ctx) return;
+  const select = document.getElementById("focusTimerAlarmSound");
+  const pattern = focusTimerAlarmPatterns[select ? select.value : "neon"] || focusTimerAlarmPatterns.neon;
+  if (preview) {
+    scheduleFocusTimerAlarmPass(pattern, ctx.currentTime + .04);
+    return;
   }
-  const audioContext = prepareFocusTimerAudio();
-  if (!audioContext) return;
-  const selected = document.getElementById("focusTimerAlarmSound");
-  const pattern = focusTimerAlarmPatterns[selected ? selected.value : "classic"] || focusTimerAlarmPatterns.classic;
-  const now = audioContext.currentTime + .04;
-  pattern.notes.forEach(([frequency, offset, duration]) => {
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const startAt = now + offset;
-    oscillator.type = pattern.wave;
-    oscillator.frequency.setValueAtTime(frequency, startAt);
-    // Âm sắc ngân nhẹ, tránh tiếng bật/tắt đột ngột.
-    gain.gain.setValueAtTime(.0001, startAt);
-    gain.gain.exponentialRampToValueAtTime(pattern.volume, startAt + .025);
-    gain.gain.setValueAtTime(pattern.volume * .72, startAt + Math.max(.06, duration * .55));
-    gain.gain.exponentialRampToValueAtTime(.0001, startAt + duration);
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start(startAt);
-    oscillator.stop(startAt + duration + .02);
+  stopFocusTimerAlarm();
+  scheduleFocusTimerAlarmPass(pattern, ctx.currentTime + .04);
+  focusTimerAlarmLoop = window.setInterval(() => {
+    if (!focusTimerCompleted) { stopFocusTimerAlarm(); return; }
+    scheduleFocusTimerAlarmPass(pattern, ctx.currentTime + .04);
+  }, pattern.cycle * 1000);
+  if (typeof navigator.vibrate === "function") {
+    try { navigator.vibrate([220,100,220]); } catch (_) {}
+  }
+}
+
+function stopFocusTimerAlarm() {
+  if (focusTimerAlarmLoop !== null) {
+    window.clearInterval(focusTimerAlarmLoop);
+    focusTimerAlarmLoop = null;
+  }
+  focusTimerAlarmNodes.forEach(({ oscillator, gain }) => {
+    try {
+      const now = focusTimerAudioContext ? focusTimerAudioContext.currentTime : 0;
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setTargetAtTime(.0001, now, .025);
+      oscillator.stop(now + .12);
+    } catch (_) {}
   });
+  focusTimerAlarmNodes = [];
+  if (typeof navigator.vibrate === "function") {
+    try { navigator.vibrate(0); } catch (_) {}
+  }
+}
+
+function showFocusTimerComplete() {
+  const popup = document.getElementById("focusTimerComplete");
+  if (popup) popup.hidden = false;
+}
+function hideFocusTimerComplete() {
+  const popup = document.getElementById("focusTimerComplete");
+  if (popup) popup.hidden = true;
 }
 
 let focusTimerDeadline = null;
@@ -3712,6 +3795,7 @@ function completeFocusTimer() {
   renderFocusTimer();
   focusTimerMode.textContent = "Hoàn thành!";
   focusTimerStart.textContent = "Bắt đầu lại";
+  showFocusTimerComplete();
   playFocusTimerAlarm();
   if ("Notification" in window && Notification.permission === "granted") {
     try {
@@ -3730,6 +3814,11 @@ function stopFocusTimer() {
 }
 
 function startFocusTimer() {
+  if (focusTimerCompleted) {
+    stopFocusTimerAlarm();
+    hideFocusTimerComplete();
+    setFocusTimer(focusTimerInitialSeconds / 60, focusTimerMode.textContent);
+  }
   if (focusTimerDeadline !== null) {
     stopFocusTimer();
     return;
@@ -3754,6 +3843,8 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("focus", syncFocusTimerWithClock);
 function setFocusTimer(minutes, mode) {
+  stopFocusTimerAlarm();
+  hideFocusTimerComplete();
   if (focusTimerInterval) window.clearInterval(focusTimerInterval);
   focusTimerInterval = null;
   focusTimerDeadline = null;
@@ -3778,6 +3869,10 @@ focusTimerStart.addEventListener("click", startFocusTimer);
 document.getElementById("focusTimerPreviewAlarm").addEventListener("click", () => {
   prepareFocusTimerAudio();
   playFocusTimerAlarm(true);
+});
+document.getElementById("focusTimerStopAlarm").addEventListener("click", () => {
+  stopFocusTimerAlarm();
+  hideFocusTimerComplete();
 });
 focusTimerReset.addEventListener("click", () => setFocusTimer(focusTimerInitialSeconds / 60, focusTimerMode.textContent));
 document.querySelectorAll(".focus-timer-presets button").forEach(button => {
