@@ -404,9 +404,7 @@ header p {
     border-color: rgba(96,165,250,.75);
 }
 
-.word-example,
-.word-inflection,
-.word-note {
+.word-example {
     margin-top: 10px;
     padding: 11px 12px;
     border: 1px solid rgba(148,163,184,.22);
@@ -419,20 +417,8 @@ header p {
     overflow-wrap: anywhere;
 }
 
-.word-inflection {
-    color: #bfdbfe;
-    background: rgba(30,58,138,.24);
-}
-
-.word-note {
-    color: #cbd5e1;
-    background: rgba(30,41,59,.65);
-}
-
 .word-disclosure[hidden],
-.word-example[hidden],
-.word-inflection[hidden],
-.word-note[hidden] {
+.word-example[hidden] {
     display: none !important;
 }
 .word-status {
@@ -1377,8 +1363,6 @@ header p {
 
         <h2 id="popup-word"></h2>
 
-        <div class="word-lemma" id="popup-lemma"></div>
-
         <div class="word-meaning" id="popup-meaning"></div>
 
         <div class="word-pos" id="popup-pos"></div>
@@ -1394,18 +1378,7 @@ header p {
             <div class="word-example" id="popup-example" hidden></div>
         </div>
 
-        <div class="word-disclosure" id="popup-inflection-section" hidden>
-            <button class="word-disclosure-button" id="popup-inflection-toggle"
-                type="button" aria-expanded="false"
-                onclick="toggleDictionarySection('inflection')">
-                Bấm vào đây để xem dạng trong bài
-            </button>
-            <div class="word-inflection" id="popup-inflection" hidden></div>
-        </div>
-
-        <div class="word-note" id="popup-note" hidden></div>
-
-        <div class="word-status" id="popup-status" aria-live="polite"></div>
+        <div class="word-status" id="popup-status" aria-live="polite" hidden></div>
 
         <button
             class="save-vocabulary-button"
@@ -2499,8 +2472,9 @@ async function lookupWord(word, span, passageText = "") {
   }
   const status = getElement("popup-status");
   if (status) {
+    status.hidden = true;
     status.classList.remove("success", "error");
-    status.textContent = "Đang tra cứu từ điển…";
+    status.textContent = "";
   }
   setText(getElement("popup-word"), word);
   setText(getElement("popup-lemma"), "");
@@ -2508,22 +2482,15 @@ async function lookupWord(word, span, passageText = "") {
   setText(getElement("popup-pos"), "");
   setText(getElement("popup-plural"), "");
   setText(getElement("popup-example"), "");
-  setText(getElement("popup-inflection"), "");
-  setText(getElement("popup-note"), "");
-  ["popup-lemma", "popup-example-section", "popup-inflection-section",
-   "popup-example", "popup-inflection", "popup-note"].forEach(id => {
+  ["popup-example-section", "popup-example", "popup-status"].forEach(id => {
     const node = getElement(id);
     if (node) node.hidden = true;
   });
-  ["example", "inflection"].forEach(section => {
-    const button = getElement("popup-" + section + "-toggle");
-    if (button) {
-      button.setAttribute("aria-expanded", "false");
-      button.textContent = section === "example"
-        ? "Bấm vào đây để xem ví dụ"
-        : "Bấm vào đây để xem dạng trong bài";
-    }
-  });
+  const detailsButton = getElement("popup-example-toggle");
+  if (detailsButton) {
+    detailsButton.setAttribute("aria-expanded", "false");
+    detailsButton.textContent = "Bấm vào đây để xem ví dụ";
+  }
 
   let baseResult = null;
   const localResult = findLocalWord(normalized);
@@ -2532,10 +2499,7 @@ async function lookupWord(word, span, passageText = "") {
     (wordCache[normalized] && !wordCache[normalized].aiEnhanced ? wordCache[normalized] : null);
   if (cachedResult && cachedResult.aiEnhanced) {
     showWordResult(word, cachedResult);
-    if (status) {
-      status.textContent = "Đã tải mục từ điển AI đã lưu trên thiết bị.";
-      status.classList.add("success");
-    }
+    if (status) status.hidden = true;
     return;
   }
   if (localResult) {
@@ -2558,8 +2522,8 @@ async function lookupWord(word, span, passageText = "") {
   if (requestId !== lookupRequestId) return;
   showWordResult(word, baseResult || {});
   if (status) {
-    status.textContent = "Đang dùng AI để bổ sung nghĩa, dạng từ điển, loại từ và số nhiều…";
-    status.classList.remove("success", "error");
+    status.hidden = true;
+    status.textContent = "";
   }
   try {
     const aiResult = await lookupWithAI(word, context, baseResult || {});
@@ -2587,16 +2551,10 @@ async function lookupWord(word, span, passageText = "") {
     wordCache[contextCacheKey] = merged;
     try { localStorage.setItem("lesenB2_wordCache", JSON.stringify(wordCache)); } catch (_) {}
     showWordResult(word, merged);
-    if (status) {
-      status.textContent = "Đã bổ sung bằng AI, có đối chiếu dữ liệu từ điển và ngữ cảnh bài đọc.";
-      status.classList.add("success");
-    }
+    if (status) status.hidden = true;
   } catch (_) {
     if (requestId !== lookupRequestId) return;
-    if (status) {
-      status.textContent = "Đã hiển thị dữ liệu từ điển hiện có; AI bổ sung tạm thời chưa khả dụng.";
-      status.classList.add("error");
-    }
+    if (status) status.hidden = true;
   }
 }
 
@@ -2767,19 +2725,17 @@ Yêu cầu:
 
 
 function toggleDictionarySection(section) {
-  if (section !== "example" && section !== "inflection") return;
-  const content = getElement("popup-" + section);
-  const button = getElement("popup-" + section + "-toggle");
+  if (section !== "example") return;
+  const content = getElement("popup-example");
+  const button = getElement("popup-example-toggle");
   if (!content || !button || (content.hidden && !content.textContent.trim())) return;
 
   const expanded = content.hidden;
   content.hidden = !expanded;
   button.setAttribute("aria-expanded", String(expanded));
   button.textContent = expanded
-    ? (section === "example" ? "Ẩn ví dụ" : "Ẩn dạng trong bài")
-    : (section === "example"
-      ? "Bấm vào đây để xem ví dụ"
-      : "Bấm vào đây để xem dạng trong bài");
+    ? "Ẩn ví dụ và ghi chú"
+    : "Bấm vào đây để xem ví dụ";
 }
 
 function showWordResult(word, result) {
@@ -2787,17 +2743,9 @@ function showWordResult(word, result) {
   activeLookupResult = result || {};
   setText(getElement("popup-word"), word);
 
-  const lemma = String(result.lemma || "").trim();
-  const lemmaNode = getElement("popup-lemma");
-  if (lemmaNode) {
-    const visible = !!lemma && normalizeWord(lemma) !== normalizeWord(word);
-    lemmaNode.textContent = visible ? "Dạng từ điển: " + lemma : "";
-    lemmaNode.hidden = !visible;
-    lemmaNode.style.display = visible ? "block" : "none";
-  }
-
   let meanings = Array.isArray(result.meanings)
-    ? result.meanings.map(item => String(item || "").trim()).filter(Boolean) : [];
+    ? result.meanings.map(item => String(item || "").trim()).filter(Boolean)
+    : [];
   if (!meanings.length && result.meaning) {
     meanings = String(result.meaning).split(/\n+/).map(item => item.trim()).filter(Boolean);
   }
@@ -2822,51 +2770,37 @@ function showWordResult(word, result) {
     /Không áp dụng|nicht anwendbar/i.test(pluralText)
       ? "Số nhiều: Không áp dụng" : "Số nhiều: " + pluralText);
 
-  const exampleNode = getElement("popup-example");
-  const exampleSection = getElement("popup-example-section");
-  const exampleText = [
-    result.example ? "Ví dụ: " + result.example : "",
-    result.exampleMeaning ? "Nghĩa: " + result.exampleMeaning : ""
-  ].filter(Boolean).join("\n");
-  if (exampleNode && exampleSection) {
-    exampleNode.textContent = exampleText;
-    exampleNode.hidden = true;
-    exampleSection.hidden = !exampleText;
+  // All AI-generated supplementary analysis belongs inside this one expandable area.
+  const details = [];
+  const lemma = String(result.lemma || "").trim();
+  if (lemma && normalizeWord(lemma) !== normalizeWord(word)) {
+    details.push("Dạng từ điển: " + lemma);
   }
+  if (result.example) details.push("Ví dụ: " + String(result.example).trim());
+  if (result.exampleMeaning) details.push("Nghĩa ví dụ: " + String(result.exampleMeaning).trim());
+  if (result.inflectionNote) details.push("Dạng trong bài: " + String(result.inflectionNote).trim());
+  if (result.grammarNote) details.push("Ghi chú ngữ pháp: " + String(result.grammarNote).trim());
+  if (result.germanDefinition) details.push("Giải nghĩa bằng tiếng Đức: " + String(result.germanDefinition).trim());
 
-  const inflectionNode = getElement("popup-inflection");
-  const inflectionSection = getElement("popup-inflection-section");
-  const inflectionText = String(result.inflectionNote || "").trim();
-  if (inflectionNode && inflectionSection) {
-    inflectionNode.textContent = inflectionText ? "Dạng trong bài: " + inflectionText : "";
-    inflectionNode.hidden = true;
-    inflectionSection.hidden = !inflectionText;
+  const detailsNode = getElement("popup-example");
+  const detailsSection = getElement("popup-example-section");
+  const detailsButton = getElement("popup-example-toggle");
+  const detailsText = details.join("\n\n");
+  if (detailsNode && detailsSection) {
+    detailsNode.textContent = detailsText;
+    detailsNode.hidden = true;
+    detailsSection.hidden = !detailsText;
   }
-
-  const noteNode = getElement("popup-note");
-  const noteText = [
-    result.grammarNote ? "Ghi chú: " + result.grammarNote : "",
-    result.germanDefinition ? "Giải nghĩa Đức: " + result.germanDefinition : ""
-  ].filter(Boolean).join("\n");
-  if (noteNode) {
-    noteNode.textContent = noteText;
-    noteNode.hidden = !noteText;
+  if (detailsButton) {
+    detailsButton.setAttribute("aria-expanded", "false");
+    detailsButton.textContent = "Bấm vào đây để xem ví dụ";
   }
-
-  ["example", "inflection"].forEach(section => {
-    const button = getElement("popup-" + section + "-toggle");
-    if (button) {
-      button.setAttribute("aria-expanded", "false");
-      button.textContent = section === "example"
-        ? "Bấm vào đây để xem ví dụ"
-        : "Bấm vào đây để xem dạng trong bài";
-    }
-  });
 
   const saveButton = getElement("popup-save-word-button");
   const saveStatus = getElement("popup-status");
   if (saveStatus) {
     saveStatus.textContent = "";
+    saveStatus.hidden = true;
     saveStatus.classList.remove("success", "error");
   }
   if (saveButton) {
@@ -2911,6 +2845,7 @@ async function saveCurrentWordToMyVocabulary() {
 
   if (!bridge) {
     if (status) {
+      status.hidden = false;
       status.textContent = "Hãy mở bài Lesen bên trong website SIERRA để lưu vào Từ vựng của tôi.";
       status.classList.add("error");
     }
@@ -2921,6 +2856,7 @@ async function saveCurrentWordToMyVocabulary() {
   button.disabled = true;
   button.textContent = "Đang thêm vào từ vựng…";
   if (status) {
+    status.hidden = false;
     status.textContent = "AI đang kiểm tra từ trùng, chuẩn hóa từ và bổ sung thông tin…";
     status.classList.remove("success", "error");
   }
@@ -2932,6 +2868,7 @@ async function saveCurrentWordToMyVocabulary() {
       button.textContent = "✓ Đã có trong sổ từ vựng";
       button.classList.add("is-saved");
       if (status) {
+        status.hidden = false;
         status.textContent = `Từ “${saveResult.word || word}” đã có trong sổ từ vựng của cậu. SIERRA không tạo bản trùng.`;
         status.classList.add("success");
       }
@@ -2941,6 +2878,7 @@ async function saveCurrentWordToMyVocabulary() {
     button.textContent = "✓ Đã thêm vào từ vựng của tôi";
     button.classList.add("is-saved");
     if (status) {
+      status.hidden = false;
       status.textContent = saveResult && saveResult.accountChanged
         ? "Từ đã được lưu vào tài khoản ban đầu. Tài khoản hiện tại đã thay đổi."
         : `AI đã phân tích và thêm “${saveResult && saveResult.word || word}” vào sổ từ vựng. Cậu có thể mở Từ vựng của tôi để ôn tập.`;
@@ -2950,6 +2888,7 @@ async function saveCurrentWordToMyVocabulary() {
     button.disabled = false;
     button.textContent = "Thử thêm lại vào từ vựng của tôi";
     if (status) {
+      status.hidden = false;
       status.textContent = "Chưa thêm được từ này: " + String(error && error.message || "Lỗi kết nối.");
       status.classList.add("error");
     }
