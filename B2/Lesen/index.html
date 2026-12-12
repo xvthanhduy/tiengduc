@@ -2461,7 +2461,9 @@ async function lookupWord(word, span, passageText = "") {
 
   let baseResult = null;
   const localResult = findLocalWord(normalized);
-  const cachedResult = wordCache[normalized];
+  const contextCacheKey = normalized + "::" + context.toLocaleLowerCase("de").slice(0, 180);
+  const cachedResult = wordCache[contextCacheKey] ||
+    (wordCache[normalized] && !wordCache[normalized].aiEnhanced ? wordCache[normalized] : null);
   if (cachedResult && cachedResult.aiEnhanced) {
     showWordResult(word, cachedResult);
     if (status) {
@@ -2508,13 +2510,15 @@ async function lookupWord(word, span, passageText = "") {
       meaning: finalMeanings.join("\n"),
       type: aiResult.type && aiResult.type !== "Chưa xác định"
         ? aiResult.type : (baseResult.type || "Chưa xác định"),
-      article: aiResult.article || baseResult.article || "",
+      article: aiResult.article && !/^chưa xác định/i.test(aiResult.article)
+        ? aiResult.article
+        : (baseResult.article || ""),
       plural: aiResult.plural && !/chưa xác định/i.test(aiResult.plural)
         ? aiResult.plural : (baseResult.plural || "Chưa xác định"),
       source: "Từ điển + SIERRA AI",
       aiEnhanced: true
     };
-    wordCache[normalized] = merged;
+    wordCache[contextCacheKey] = merged;
     try { localStorage.setItem("lesenB2_wordCache", JSON.stringify(wordCache)); } catch (_) {}
     showWordResult(word, merged);
     if (status) {
@@ -2714,11 +2718,15 @@ function showWordResult(word, result) {
   if (!meanings.length && result.meaning) {
     meanings = String(result.meaning).split(/\n+/).map(item => item.trim()).filter(Boolean);
   }
-  let meaningText = meanings.length
-    ? meanings.map((item, index) => (meanings.length > 1 ? (index + 1) + ". " : "") + item).join("\n")
-    : "Chưa tìm thấy nghĩa phù hợp.";
+  const otherMeanings = result.contextMeaning
+    ? meanings.filter(item => item.toLocaleLowerCase("vi") !== String(result.contextMeaning).toLocaleLowerCase("vi"))
+    : meanings;
+  let meaningText = otherMeanings.length
+    ? otherMeanings.map((item, index) => (otherMeanings.length > 1 ? (index + 1) + ". " : "") + item).join("\n")
+    : (result.contextMeaning ? "" : "Chưa tìm thấy nghĩa phù hợp.");
   if (result.contextMeaning) {
-    meaningText = "Trong bài đọc: " + result.contextMeaning + "\n\nCác nghĩa khác:\n" + meaningText;
+    meaningText = "Trong bài đọc: " + result.contextMeaning +
+      (otherMeanings.length ? "\n\nCác nghĩa khác:\n" + meaningText : "");
   }
   setText(getElement("popup-meaning"), meaningText);
 
