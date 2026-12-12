@@ -337,12 +337,15 @@ header p {
 
 .popup-content {
     width: 100%;
-    max-width: 430px;
+    max-width: 480px;
+    max-height: 88vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: #1e293b;
     border: 1px solid #475569;
     border-radius: 15px;
     padding: 25px;
-    text-align: center;
+    text-align: left;
     box-shadow: 0 15px 40px rgba(0,0,0,.4);
 }
 
@@ -352,17 +355,49 @@ header p {
     overflow-wrap: anywhere;
 }
 
-.word-meaning {
-    font-size: 20px;
-    color: #f8fafc;
-    margin: 18px 0 10px;
+.word-lemma {
+    display: none;
+    margin: -6px 0 12px;
+    color: #93c5fd;
+    font-size: 13px;
+    font-weight: 650;
+    text-align: center;
 }
-
+.word-meaning {
+    font-size: 16px;
+    line-height: 1.7;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    color: #f8fafc;
+    margin: 18px 0 14px;
+}
 .word-pos,
 .word-plural {
     color: #cbd5e1;
     font-size: 14px;
+    line-height: 1.55;
     margin-top: 8px;
+}
+.word-example,
+.word-note {
+    display: none;
+    margin-top: 13px;
+    padding: 11px 12px;
+    border: 1px solid rgba(148,163,184,.22);
+    border-radius: 9px;
+    background: rgba(15,23,42,.55);
+    color: #dbeafe;
+    font-size: 13px;
+    line-height: 1.65;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.word-note {
+    color: #cbd5e1;
+    background: rgba(30,41,59,.65);
+}
+.word-status {
+    text-align: center;
 }
 
 .word-status {
@@ -413,6 +448,11 @@ header p {
 }
 
 @media(max-width:600px) {
+    .popup-content {
+        max-height: 84vh;
+        padding: 20px 17px;
+    }
+
     body {
         padding: 15px 10px;
     }
@@ -1298,11 +1338,17 @@ header p {
 
         <h2 id="popup-word"></h2>
 
+        <div class="word-lemma" id="popup-lemma"></div>
+
         <div class="word-meaning" id="popup-meaning"></div>
 
         <div class="word-pos" id="popup-pos"></div>
 
         <div class="word-plural" id="popup-plural"></div>
+
+        <div class="word-example" id="popup-example"></div>
+
+        <div class="word-note" id="popup-note"></div>
 
         <div class="word-status" id="popup-status" aria-live="polite"></div>
 
@@ -2264,7 +2310,10 @@ let answered = false;
 let wordCache = {};
 let activeLookupWord = "";
 let activeLookupResult = null;
+let activeLookupContext = "";
 let savingLookupWord = false;
+let lookupRequestId = 0;
+const SIERRA_DICTIONARY_WORKER = "https://german-schreiben-ai.xv-thanhduy.workers.dev";
 
 try {
   wordCache = JSON.parse(localStorage.getItem("lesenB2_wordCache") || "{}");
@@ -2322,7 +2371,7 @@ function renderPassage(text) {
       span.textContent = part;
       span.dataset.word = part;
       span.title = "Bấm để tra nghĩa";
-      span.addEventListener("click", () => lookupWord(part, span));
+      span.addEventListener("click", () => lookupWord(part, span, text));
       passageElement.appendChild(span);
     } else {
       passageElement.appendChild(document.createTextNode(part));
@@ -2360,12 +2409,31 @@ function findLocalWord(word) {
   return null;
 }
 
-async function lookupWord(word) {
+
+function extractWordContext(passageText, word) {
+  const text = String(passageText || "").replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  const lowerText = text.toLocaleLowerCase("de");
+  const lowerWord = String(word || "").toLocaleLowerCase("de");
+  const index = lowerText.indexOf(lowerWord);
+  if (index < 0) return text.slice(0, 260);
+  const start = Math.max(0, index - 125);
+  const end = Math.min(text.length, index + lowerWord.length + 145);
+  return (start > 0 ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
+}
+
+async function lookupWord(word, span, passageText = "") {
   const popup = getElement("word-popup");
   if (!popup) return;
-
+  const requestId = ++lookupRequestId;
+  const normalized = normalizeWord(word);
+  const context = extractWordContext(
+    passageText || (span && span.parentElement ? span.parentElement.textContent : ""),
+    word
+  );
   popup.style.display = "flex";
   activeLookupWord = word;
+  activeLookupContext = context;
   activeLookupResult = null;
   savingLookupWord = false;
   const saveButton = getElement("popup-save-word-button");
@@ -2374,114 +2442,316 @@ async function lookupWord(word) {
     saveButton.classList.remove("is-saved");
     saveButton.textContent = "Đang tra từ...";
   }
-  const saveStatus = getElement("popup-status");
-  if (saveStatus) {
-    saveStatus.classList.remove("success", "error");
-    saveStatus.textContent = "Vui lòng chờ một chút nhé.";
+  const status = getElement("popup-status");
+  if (status) {
+    status.classList.remove("success", "error");
+    status.textContent = "Đang tra cứu từ điển…";
   }
   setText(getElement("popup-word"), word);
-  setText(getElement("popup-meaning"), "Đang tra từ điển...");
+  setText(getElement("popup-lemma"), "");
+  setText(getElement("popup-meaning"), "Đang tra nghĩa…");
   setText(getElement("popup-pos"), "");
   setText(getElement("popup-plural"), "");
+  setText(getElement("popup-example"), "");
+  setText(getElement("popup-note"), "");
+  ["popup-lemma", "popup-example", "popup-note"].forEach(id => {
+    const node = getElement(id);
+    if (node) node.style.display = "none";
+  });
 
-  const normalized = normalizeWord(word);
+  let baseResult = null;
   const localResult = findLocalWord(normalized);
-
-  if (localResult) {
-    showWordResult(word, {
-      meaning: localResult[0],
-      type: localResult[1],
-      plural: localResult[2] || "Không áp dụng"
-    });
-    return;
-  }
-
-  if (wordCache[normalized]) {
-    showWordResult(word, wordCache[normalized]);
-    return;
-  }
-
-  try {
-    const result = await lookupOnline(word);
-    wordCache[normalized] = result;
-
-    try {
-      localStorage.setItem("lesenB2_wordCache", JSON.stringify(wordCache));
-    } catch (e) {}
-
-    showWordResult(word, result);
-  } catch (error) {
-    setText(getElement("popup-meaning"), "Chưa tìm được nghĩa của từ này.");
-    setText(getElement("popup-pos"), "Từ loại: Chưa xác định");
-    setText(getElement("popup-plural"), "Số nhiều: Chưa xác định");
-    setText(getElement("popup-status"), "Cậu hãy kiểm tra kết nối Internet nhé.");
-    const saveButton = getElement("popup-save-word-button");
-    if (saveButton) {
-      saveButton.disabled = !String(activeLookupWord || "").trim();
-      saveButton.textContent = saveButton.disabled
-        ? "Chưa có từ để phân tích"
-        : "✦ AI phân tích & thêm từ";
+  const cachedResult = wordCache[normalized];
+  if (cachedResult && cachedResult.aiEnhanced) {
+    showWordResult(word, cachedResult);
+    if (status) {
+      status.textContent = "Đã tải mục từ điển AI đã lưu trên thiết bị.";
+      status.classList.add("success");
     }
-    const saveStatus = getElement("popup-status");
-    if (saveStatus) {
-      saveStatus.textContent = "Từ điển chưa phản hồi, nhưng cậu vẫn có thể nhờ AI phân tích và thêm từ này.";
-      saveStatus.classList.remove("success");
-      saveStatus.classList.add("error");
+    return;
+  }
+  if (localResult) {
+    baseResult = {
+      meaning: String(localResult[0] || ""),
+      meanings: [String(localResult[0] || "")].filter(Boolean),
+      type: String(localResult[1] || "Chưa xác định"),
+      plural: String(localResult[2] || "Chưa xác định"),
+      source: "Từ điển SIERRA"
+    };
+  } else if (cachedResult) {
+    baseResult = cachedResult;
+  } else {
+    try {
+      baseResult = await lookupOnline(word);
+    } catch (_) {
+      baseResult = { meaning: "", meanings: [], type: "Chưa xác định", plural: "Chưa xác định", source: "Chưa có nguồn từ điển" };
+    }
+  }
+  if (requestId !== lookupRequestId) return;
+  showWordResult(word, baseResult || {});
+  if (status) {
+    status.textContent = "Đang dùng AI để bổ sung nghĩa, dạng từ điển, loại từ và số nhiều…";
+    status.classList.remove("success", "error");
+  }
+  try {
+    const aiResult = await lookupWithAI(word, context, baseResult || {});
+    if (requestId !== lookupRequestId) return;
+    const aiMeanings = Array.isArray(aiResult.meanings) ? aiResult.meanings.filter(Boolean) : [];
+    const baseMeanings = Array.isArray(baseResult && baseResult.meanings)
+      ? baseResult.meanings.filter(Boolean)
+      : (baseResult && baseResult.meaning ? [baseResult.meaning] : []);
+    const finalMeanings = aiMeanings.length ? aiMeanings : baseMeanings;
+    const merged = {
+      ...baseResult,
+      ...aiResult,
+      meanings: finalMeanings,
+      meaning: finalMeanings.join("\n"),
+      type: aiResult.type && aiResult.type !== "Chưa xác định"
+        ? aiResult.type : (baseResult.type || "Chưa xác định"),
+      article: aiResult.article || baseResult.article || "",
+      plural: aiResult.plural && !/chưa xác định/i.test(aiResult.plural)
+        ? aiResult.plural : (baseResult.plural || "Chưa xác định"),
+      source: "Từ điển + SIERRA AI",
+      aiEnhanced: true
+    };
+    wordCache[normalized] = merged;
+    try { localStorage.setItem("lesenB2_wordCache", JSON.stringify(wordCache)); } catch (_) {}
+    showWordResult(word, merged);
+    if (status) {
+      status.textContent = "Đã bổ sung bằng AI, có đối chiếu dữ liệu từ điển và ngữ cảnh bài đọc.";
+      status.classList.add("success");
+    }
+  } catch (_) {
+    if (requestId !== lookupRequestId) return;
+    if (status) {
+      status.textContent = "Đã hiển thị dữ liệu từ điển hiện có; AI bổ sung tạm thời chưa khả dụng.";
+      status.classList.add("error");
     }
   }
 }
+
 
 async function lookupOnline(word) {
-  let meaning = "Chưa tìm thấy nghĩa tiếng Việt.";
+  let meaning = "";
   let type = "Chưa xác định";
   let plural = "Chưa xác định";
+  let article = "";
+  let germanDefinition = "";
 
-  try {
-    const url =
-      "https://api.mymemory.translated.net/get?q=" +
-      encodeURIComponent(word) +
-      "&langpair=de|vi";
+  const translationTask = (async () => {
+    try {
+      const url = "https://api.mymemory.translated.net/get?q=" +
+        encodeURIComponent(word) + "&langpair=de|vi";
+      const response = await fetch(url);
+      if (!response.ok) return "";
+      const data = await response.json();
+      const translation = data && data.responseData && data.responseData.translatedText;
+      if (!translation || /mymemory warning/i.test(translation)) return "";
+      return String(translation).trim();
+    } catch (_) { return ""; }
+  })();
 
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Không thể tra bản dịch");
-    const data = await response.json();
-    const translation = data?.responseData?.translatedText;
+  const wiktionaryTask = (async () => {
+    try {
+      const url = "https://de.wiktionary.org/w/api.php?action=parse&page=" +
+        encodeURIComponent(word) + "&prop=wikitext&format=json&origin=*";
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const data = await response.json();
+      const wikiText = data && data.parse && data.parse.wikitext ? data.parse.wikitext["*"] || "" : "";
+      if (!wikiText) return null;
 
-    if (translation && !translation.toLowerCase().includes("mymemory warning")) {
-      meaning = translation;
-    }
-  } catch (e) {}
+      const wordType = wikiText.match(/\{\{\s*Wortart\s*\|\s*([^|}]+)\s*\|\s*Deutsch/i);
+      if (wordType) {
+        const germanType = wordType[1].trim().toLowerCase();
+        const map = {
+          substantiv: "Danh từ (Substantiv)", nomen: "Danh từ (Substantiv)",
+          verb: "Động từ (Verb)", adjektiv: "Tính từ (Adjektiv)",
+          adverb: "Trạng từ (Adverb)", pronomen: "Đại từ (Pronomen)",
+          präposition: "Giới từ (Präposition)", konjunktion: "Liên từ (Konjunktion)",
+          interjektion: "Thán từ (Interjektion)", numerale: "Số từ (Numerale)"
+        };
+        type = map[germanType] || germanType;
+      } else if (/\bSubstantiv\b/i.test(wikiText)) type = "Danh từ (Substantiv)";
+      else if (/\bVerb\b/i.test(wikiText)) type = "Động từ (Verb)";
+      else if (/\bAdjektiv\b/i.test(wikiText)) type = "Tính từ (Adjektiv)";
+      else if (/\bAdverb\b/i.test(wikiText)) type = "Trạng từ (Adverb)";
 
-  try {
-    const url =
-      "https://de.wiktionary.org/w/api.php?action=parse&page=" +
-      encodeURIComponent(word) +
-      "&prop=wikitext&format=json&origin=*";
+      const overviewMatch = wikiText.match(/\{\{\s*Deutsch Substantiv Übersicht[\s\S]{0,6000}?\}\}/i);
+      const overview = overviewMatch ? overviewMatch[0] : wikiText;
+      const genderMatch = overview.match(/\bGenus\s*=\s*([mfn])\b/i);
+      if (genderMatch) article = ({ m: "der", f: "die", n: "das" })[genderMatch[1].toLowerCase()] || "";
 
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Không thể tra Wiktionary");
-    const data = await response.json();
-    const wikiText = data?.parse?.wikitext?.["*"] || "";
+      const pluralMatch =
+        overview.match(/(?:Nominativ\s+)?Plural\s*=\s*([^|}\n]+)/i) ||
+        wikiText.match(/\|\s*Plural\s*=\s*([^|}\n]+)/i);
+      if (pluralMatch) {
+        plural = pluralMatch[1]
+          .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, "$2")
+          .replace(/\[\[|\]\]|<[^>]+>/g, "")
+          .trim();
+      }
 
-    if (/==\s*Substantiv\s*==/i.test(wikiText)) type = "Danh từ";
-    else if (/==\s*Verb\s*==/i.test(wikiText)) type = "Động từ";
-    else if (/==\s*Adjektiv\s*==/i.test(wikiText)) type = "Tính từ";
-    else if (/==\s*Adverb\s*==/i.test(wikiText)) type = "Trạng từ";
+      const meaningBlock = wikiText.match(/\{\{\s*Bedeutungen\s*\}\}([\s\S]*?)(?=\n={2,}|$)/i);
+      if (meaningBlock) {
+        germanDefinition = meaningBlock[1].split("\n")
+          .filter(line => /^\s*[:#*]/.test(line))
+          .slice(0, 5)
+          .map(line => line.replace(/^\s*[:#*]+\s*/, "")
+            .replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, "$2")
+            .replace(/\[\[([^\]]+)\]\]/g, "$1")
+            .replace(/\{\{[^{}]*\}\}/g, "")
+            .replace(/'''''?|''/g, "")
+            .replace(/<[^>]*>/g, "").trim())
+          .filter(Boolean).join("; ");
+      }
+      return { type, plural, article, germanDefinition };
+    } catch (_) { return null; }
+  })();
 
-    const pluralMatch = wikiText.match(/\|\s*Plural\s*=\s*([^\n|]+)/i);
-    if (pluralMatch) plural = pluralMatch[1].trim();
-  } catch (e) {}
-
-  return { meaning, type, plural };
+  const [translated, wiki] = await Promise.all([translationTask, wiktionaryTask]);
+  if (translated) meaning = translated;
+  if (wiki) {
+    if (wiki.type && wiki.type !== "Chưa xác định") type = wiki.type;
+    if (wiki.plural && wiki.plural !== "Chưa xác định") plural = wiki.plural;
+    article = wiki.article || article;
+    germanDefinition = wiki.germanDefinition || germanDefinition;
+  }
+  return {
+    meaning, meanings: meaning ? [meaning] : [], type, article, plural, germanDefinition,
+    source: [translated ? "MyMemory" : "", wiki ? "Wiktionary" : ""].filter(Boolean).join(" + ") || "Chưa có nguồn từ điển"
+  };
 }
+
+async function lookupWithAI(word, context, dictionaryData) {
+  const knownData = JSON.stringify({
+    meaning: dictionaryData.meaning || "",
+    type: dictionaryData.type || "",
+    article: dictionaryData.article || "",
+    plural: dictionaryData.plural || "",
+    germanDefinition: dictionaryData.germanDefinition || ""
+  });
+  const prompt = `Hãy tạo một mục từ điển Đức–Việt chính xác, hữu ích cho người học tiếng Đức.
+Từ xuất hiện trong bài: "${word}".
+Ngữ cảnh câu/bài đọc: "${context || "Không có ngữ cảnh bổ sung"}".
+Dữ liệu từ điển đã tra được (có thể thiếu hoặc sai định dạng): ${knownData}.
+
+Trả về DUY NHẤT JSON hợp lệ, không Markdown, theo cấu trúc:
+{
+  "lemma": "dạng từ điển/nguyên mẫu chuẩn của từ; giữ nguyên nếu không chắc",
+  "type": "loại từ bằng tiếng Việt, kèm thuật ngữ Đức trong ngoặc; ví dụ Danh từ (Substantiv)",
+  "article": "der, die, das; chỉ điền nếu là danh từ, nếu chưa chắc ghi Chưa xác định",
+  "plural": "dạng số nhiều chính xác của danh từ; với từ không phải danh từ ghi Không áp dụng; nếu danh từ nhưng không đủ căn cứ ghi Chưa xác định chắc chắn",
+  "meanings": ["nghĩa tiếng Việt thứ nhất", "nghĩa thứ hai nếu thực sự có", "nghĩa khác nếu thông dụng và hữu ích"],
+  "contextMeaning": "nghĩa phù hợp nhất trong đúng ngữ cảnh của bài đọc",
+  "inflectionNote": "giải thích dạng đang xuất hiện trong bài nếu khác lemma; nếu không khác để trống",
+  "example": "một câu ví dụ tiếng Đức tự nhiên ở mức B1-B2",
+  "exampleMeaning": "nghĩa tiếng Việt của câu ví dụ",
+  "grammarNote": "ghi chú ngữ pháp hoặc cách dùng quan trọng; nếu không cần để trống"
+}
+Yêu cầu:
+- Ưu tiên dữ liệu từ điển đã cho, kiến thức tiếng Đức chuẩn và ngữ cảnh; không tự bịa số nhiều.
+- Danh từ đếm được: xác định mạo từ và plural; danh từ không đếm được thì ghi rõ. Nếu không chắc, ghi Chưa xác định chắc chắn.
+- Động từ đã chia: đưa lemma về Infinitiv và giải thích dạng chia ở inflectionNote.
+- Tính từ/trạng từ biến đổi đuôi: đưa về dạng gốc nếu chắc chắn; không gán số nhiều cho tính từ.
+- meanings gồm các nghĩa Việt quan trọng, không lặp; contextMeaning phải chọn đúng nghĩa của câu.
+- Không nhầm danh từ với tính từ/động từ; không đoán mạo từ hoặc plural nếu thiếu căn cứ.
+- Nếu cùng chính tả có nhiều loại từ, nêu loại phù hợp ngữ cảnh và ghi chú loại khác khi chắc chắn.`;
+
+  const response = await fetch(SIERRA_DICTIONARY_WORKER, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "chat", level: "B2",
+      messages: [
+        { role: "system", content: "Bạn là từ điển tiếng Đức–Việt và giáo viên tiếng Đức chính xác, thận trọng. Không đoán bừa hình thái từ. Chỉ trả JSON đúng cấu trúc." },
+        { role: "user", content: prompt }
+      ]
+    })
+  });
+  const data = await response.json();
+  if (!response.ok || !data || !data.reply) {
+    throw new Error((data && (data.error || data.details)) || "AI chưa trả về kết quả.");
+  }
+  const cleaned = String(data.reply).replace(/\x60\x60\x60(?:json)?/gi, "").replace(/\x60\x60\x60/g, "").trim();
+  const first = cleaned.indexOf("{");
+  const last = cleaned.lastIndexOf("}");
+  if (first < 0 || last <= first) throw new Error("AI chưa trả JSON hợp lệ.");
+  const parsed = JSON.parse(cleaned.slice(first, last + 1));
+  const meanings = Array.isArray(parsed.meanings)
+    ? parsed.meanings.map(item => String(item || "").trim()).filter(Boolean).slice(0, 6)
+    : (parsed.meaning ? [String(parsed.meaning).trim()] : []);
+  return {
+    lemma: String(parsed.lemma || word).trim(),
+    type: String(parsed.type || "Chưa xác định").trim(),
+    article: String(parsed.article || "").trim(),
+    plural: String(parsed.plural || "Chưa xác định chắc chắn").trim(),
+    meanings,
+    contextMeaning: String(parsed.contextMeaning || "").trim(),
+    inflectionNote: String(parsed.inflectionNote || "").trim(),
+    example: String(parsed.example || "").trim(),
+    exampleMeaning: String(parsed.exampleMeaning || "").trim(),
+    grammarNote: String(parsed.grammarNote || "").trim()
+  };
+}
+
 
 function showWordResult(word, result) {
   activeLookupWord = word;
-  activeLookupResult = result || null;
+  activeLookupResult = result || {};
   setText(getElement("popup-word"), word);
-  setText(getElement("popup-meaning"), result.meaning || "Chưa tìm thấy nghĩa.");
-  setText(getElement("popup-pos"), "Từ loại: " + (result.type || "Chưa xác định"));
-  setText(getElement("popup-plural"), "Số nhiều: " + (result.plural || "Chưa xác định"));
+
+  const lemma = String(result.lemma || "").trim();
+  const lemmaNode = getElement("popup-lemma");
+  if (lemmaNode) {
+    const visible = !!lemma && normalizeWord(lemma) !== normalizeWord(word);
+    lemmaNode.textContent = visible ? "Dạng từ điển: " + lemma : "";
+    lemmaNode.style.display = visible ? "block" : "none";
+  }
+
+  let meanings = Array.isArray(result.meanings)
+    ? result.meanings.map(item => String(item || "").trim()).filter(Boolean) : [];
+  if (!meanings.length && result.meaning) {
+    meanings = String(result.meaning).split(/\n+/).map(item => item.trim()).filter(Boolean);
+  }
+  let meaningText = meanings.length
+    ? meanings.map((item, index) => (meanings.length > 1 ? (index + 1) + ". " : "") + item).join("\n")
+    : "Chưa tìm thấy nghĩa phù hợp.";
+  if (result.contextMeaning) {
+    meaningText = "Trong bài đọc: " + result.contextMeaning + "\n\nCác nghĩa khác:\n" + meaningText;
+  }
+  setText(getElement("popup-meaning"), meaningText);
+
+  const articleText = result.article && result.article !== "Chưa xác định"
+    ? " · Mạo từ: " + result.article : "";
+  setText(getElement("popup-pos"), "Từ loại: " + (result.type || "Chưa xác định") + articleText);
+
+  const pluralText = result.plural || "Chưa xác định";
+  setText(getElement("popup-plural"),
+    /Không áp dụng|nicht anwendbar/i.test(pluralText)
+      ? "Số nhiều: Không áp dụng" : "Số nhiều: " + pluralText);
+
+  const exampleNode = getElement("popup-example");
+  const exampleText = [
+    result.example ? "Ví dụ: " + result.example : "",
+    result.exampleMeaning ? "Nghĩa: " + result.exampleMeaning : ""
+  ].filter(Boolean).join("\n");
+  if (exampleNode) {
+    exampleNode.textContent = exampleText;
+    exampleNode.style.display = exampleText ? "block" : "none";
+  }
+
+  const noteNode = getElement("popup-note");
+  const noteText = [
+    result.inflectionNote ? "Dạng trong bài: " + result.inflectionNote : "",
+    result.grammarNote ? "Ghi chú: " + result.grammarNote : "",
+    result.germanDefinition ? "Giải nghĩa Đức: " + result.germanDefinition : ""
+  ].filter(Boolean).join("\n");
+  if (noteNode) {
+    noteNode.textContent = noteText;
+    noteNode.style.display = noteText ? "block" : "none";
+  }
+
   const saveButton = getElement("popup-save-word-button");
   const saveStatus = getElement("popup-status");
   if (saveStatus) {
@@ -2578,6 +2848,7 @@ async function saveCurrentWordToMyVocabulary() {
 }
 
 function closeWordPopup() {
+  lookupRequestId++;
   const popup = getElement("word-popup");
   if (popup) popup.style.display = "none";
 }
