@@ -7,8 +7,6 @@ const TABLE = "sierra_visual_assets";
 const MAX_TERM = 80;
 const MAX_SVG_BYTES = 48_000;
 const TEMPLATE_VERSION = 3;
-const REQUESTS_PER_MINUTE = 60;
-const requestCounts = new Map<string, { start: number; count: number }>();
 const ALLOWED_ORIGINS = new Set([
   "https://xvthanhduy.github.io",
 ]);
@@ -85,21 +83,23 @@ async function verifySignedInUser(req: Request): Promise<string | null> {
   }
 }
 
-function withinRateLimit(req: Request): boolean {
-  const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "unknown";
-  const key = forwarded.split(",")[0].trim().slice(0, 80) || "unknown";
-  const now = Date.now();
-  const current = requestCounts.get(key);
-  if (!current || now - current.start >= 60_000) {
-    requestCounts.set(key, { start: now, count: 1 });
-    return true;
-  }
-  if (current.count >= REQUESTS_PER_MINUTE) return false;
-  current.count++;
-  if (requestCounts.size > 10_000) {
-    for (const [ip, entry] of requestCounts) if (now - entry.start >= 60_000) requestCounts.delete(ip);
-  }
-  return true;
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function consumeDistributedRateLimit(scope: string, limit: number): Promise<boolean> {
+  const scopeHash = await sha256Hex(scope);
+  const response = await fetch(`${PROJECT_URL}/rest/v1/rpc/consume_sierra_visual_rate_limit`, {
+    method: "POST",
+    headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ p_scope_hash: scopeHash, p_limit: limit, p_window_seconds: 60 }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error("Rate limit service unavailable.");
+  const allowed = await response.json();
+  if (typeof allowed !== "boolean") throw new Error("Invalid rate limit response.");
+  return allowed;
 }
 
 function hash(text: string): number {
@@ -505,7 +505,6 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "POST required." }, 405, origin);
   if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ error: "Origin not allowed." }, 403, origin);
-  if (!withinRateLimit(req)) return json({ error: "Rate limit exceeded." }, 429, origin);
   try {
     const raw = await req.text();
     if (new TextEncoder().encode(raw).length > 8192) return json({ error: "Request too large." }, 413, origin);
@@ -515,6 +514,14 @@ Deno.serve(async (req: Request) => {
     const partOfSpeech = safeText(input?.partOfSpeech || "", 40);
     const example = safeExample(input?.example);
     if (!word) return json({ error: "A valid German vocabulary word is required." }, 400, origin);
+
+    // Never trust client-supplied IP forwarding headers. Members receive a
+    // per-user distributed bucket; guests share a bounded project-wide bucket.
+    const authenticatedUserId = await verifySignedInUser(req);
+    const rateLimitScope = authenticatedUserId ? "member:" + authenticatedUserId : "guest:global";
+    const rateLimit = await consumeDistributedRateLimit(rateLimitScope, authenticatedUserId ? 60 : 300);
+    if (!rateLimit) return json({ error: "Rate limit exceeded." }, 429, origin);
+
     const key = normalizeWord(word);
 
     // Approved source cache is always checked before any discovery or generation.
@@ -541,7 +548,6 @@ Deno.serve(async (req: Request) => {
     // Guest requests may receive an ephemeral illustration, but may not write
     // shared assets through the service-role client. Persist only after the
     // access token has been verified against Supabase Auth.
-    const authenticatedUserId = await verifySignedInUser(req);
     if (!authenticatedUserId) {
       return json(responseAsset({ svg_content: svg }, true), 200, origin);
     }
