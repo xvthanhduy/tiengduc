@@ -61,6 +61,30 @@ function safeExample(value: unknown): string {
   return text;
 }
 
+async function verifySignedInUser(req: Request): Promise<string | null> {
+  const authorization = req.headers.get("authorization") || "";
+  const bearer = authorization.match(/^Bearer\s+([A-Za-z0-9._~-]{40,8192})$/i);
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!bearer || !anonKey || !PROJECT_URL) return null;
+
+  try {
+    const response = await fetch(`${PROJECT_URL}/auth/v1/user`, {
+      method: "GET",
+      headers: {
+        apikey: anonKey,
+        Authorization: `Bearer ${bearer[1]}`,
+        Accept: "application/json",
+      },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    return user && typeof user.id === "string" && user.id ? user.id : null;
+  } catch {
+    return null;
+  }
+}
+
 function withinRateLimit(req: Request): boolean {
   const forwarded = req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || req.headers.get("x-forwarded-for") || "unknown";
   const key = forwarded.split(",")[0].trim().slice(0, 80) || "unknown";
@@ -513,6 +537,15 @@ Deno.serve(async (req: Request) => {
     }
 
     const svg = makeSvg(word, meaning, partOfSpeech, example);
+
+    // Guest requests may receive an ephemeral illustration, but may not write
+    // shared assets through the service-role client. Persist only after the
+    // access token has been verified against Supabase Auth.
+    const authenticatedUserId = await verifySignedInUser(req);
+    if (!authenticatedUserId) {
+      return json(responseAsset({ svg_content: svg }, true), 200, origin);
+    }
+
     const saved = await rest(`${TABLE}?on_conflict=vocabulary_key`, "POST", {
       vocabulary_key: key, word, meaning, part_of_speech: partOfSpeech,
       source_type: "sierra_svg", mime_type: "image/svg+xml", svg_content: svg,
