@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Deutsch Lesen B2</title>
+<title>Lesen AI | SIERRA</title>
 
 <style>
 * {
@@ -1261,6 +1261,57 @@ header p {
   .feedback { padding: 12px; }
 }
 
+
+/* SIERRA LESEN AI — exam and CEFR controls */
+#quiz-area[hidden] { display: none !important; }
+.reading-config {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+  align-items: end;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.reading-field { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
+.reading-field label {
+  color: var(--swiss-muted);
+  font: 650 12px/1.4 Inter, "Segoe UI", Arial, sans-serif;
+}
+.reading-field select {
+  width: 100%; height: 44px; padding: 0 12px;
+  border: 1px solid var(--swiss-line); border-radius: 8px;
+  outline: none; background: #fff; color: var(--swiss-ink);
+  font: 14px Inter, "Segoe UI", Arial, sans-serif;
+}
+.reading-field select:focus-visible {
+  border-color: #8eafe8; box-shadow: 0 0 0 3px rgba(36,95,200,.09);
+}
+.generate-button {
+  min-height: 44px; padding: 0 18px;
+  border: 1px solid var(--swiss-blue); border-radius: 7px;
+  background: var(--swiss-blue); color: #fff;
+  font: 650 14px Inter, "Segoe UI", Arial, sans-serif;
+  white-space: nowrap; cursor: pointer;
+}
+.generate-button:hover:not(:disabled) { background: #1d50a9; }
+.generate-button:disabled { opacity: .58; cursor: wait; }
+.generation-status {
+  grid-column: 1 / -1; margin: 0; color: var(--swiss-muted);
+  font: 12px/1.55 Inter, "Segoe UI", Arial, sans-serif;
+}
+.generation-status.error { color: var(--swiss-red); }
+.retry-generation-button {
+  grid-column: 1 / -1; justify-self: start; padding: 8px 12px;
+  border: 1px solid var(--swiss-line); border-radius: 7px;
+  background: #f1f4f8; color: var(--swiss-ink);
+  font: 650 12px Inter, "Segoe UI", Arial, sans-serif; cursor: pointer;
+}
+.retry-generation-button:hover { background: #e7edf5; }
+.retry-generation-button[hidden] { display: none !important; }
+@media (max-width: 600px) {
+  .reading-config { grid-template-columns: minmax(0,1fr); gap: 11px; padding: 17px 15px; }
+  .generate-button { width: 100%; }
+}
+
 </style>
 </head>
 
@@ -1269,11 +1320,33 @@ header p {
 <div class="container">
 
 <header>
-    <h1>Deutsch Lesen B2</h1>
-    <p>Luyện đọc hiểu tiếng Đức – Goethe B2</p>
+    <h1>Lesen AI</h1>
+    <p>Luyện đọc hiểu tiếng Đức cùng AI · Goethe / telc · A1–C1</p>
 </header>
 
-<div id="quiz-area">
+<section class="card reading-config" aria-label="Thiết lập bài đọc">
+  <div class="reading-field">
+    <label for="exam-system">Hệ thống kỳ thi</label>
+    <select id="exam-system" name="exam-system">
+      <option value="goethe">Goethe-Zertifikat</option>
+      <option value="telc">telc Deutsch</option>
+    </select>
+  </div>
+  <div class="reading-field">
+    <label for="reading-level">Cấp độ</label>
+    <select id="reading-level" name="reading-level">
+      <option value="A1">A1</option>
+      <option value="A2">A2</option>
+      <option value="B1">B1</option>
+      <option value="B2" selected>B2</option>
+      <option value="C1">C1</option>
+    </select>
+  </div>
+  <button class="generate-button" id="generate-reading-button" type="button" onclick="startQuiz()">Tạo bài đọc</button>
+  <p class="generation-status" id="generation-status" role="status" aria-live="polite">Chọn hệ thống kỳ thi và cấp độ, sau đó nhấn “Tạo bài đọc”.</p>
+  <button class="retry-generation-button" id="retry-generation-button" type="button" onclick="retryGeneration()" hidden>Thử tạo lại</button>
+</section>
+<div id="quiz-area" hidden>
 
     <div class="progress-area">
         <div class="progress-text">
@@ -1341,7 +1414,7 @@ header p {
 
 <div class="card result" id="result">
 
-    <h2>Hoàn thành bài Lesen B2!</h2>
+    <h2>Hoàn thành bài Lesen AI!</h2>
 
     <p>Kết quả của cậu:</p>
 
@@ -1350,7 +1423,7 @@ header p {
     <div class="result-detail" id="result-detail"></div>
 
     <button class="retry-button" onclick="startQuiz()">
-        🔄 Làm lại 50 bài đọc
+        Tạo bộ bài đọc mới
     </button>
 
 </div>
@@ -2334,10 +2407,16 @@ const vocabulary = {
 // 2. CÁC BIẾN VÀ HÀM TIỆN ÍCH
 // ==========================================
 
+const AI_READING_TOTAL = 50;
+const AI_READING_BATCH_SIZE = 5;
 let currentTasks = [];
 let currentIndex = 0;
 let score = 0;
 let answered = false;
+let generationPromise = null;
+let activeSessionExam = "goethe";
+let activeSessionLevel = "B2";
+let usingLegacyFallback = false;
 let wordCache = {};
 let activeLookupWord = "";
 let activeLookupResult = null;
@@ -2930,23 +3009,208 @@ document.addEventListener("click", event => {
   }
 });
 
-// ==========================================
-// 5. KHỞI ĐỘNG BÀI THI
-// ==========================================
 
-function startQuiz() {
-  currentTasks = shuffle(allTasks);
+function setGenerationStatus(message, isError = false) {
+  const status = getElement("generation-status");
+  const retryButton = getElement("retry-generation-button");
+  if (status) {
+    status.textContent = message;
+    status.classList.toggle("error", Boolean(isError));
+  }
+  if (retryButton) {
+    retryButton.hidden = !isError;
+    retryButton.textContent = currentTasks.length ? "Thử tạo các câu tiếp theo" : "Thử tạo lại";
+  }
+}
+
+function getExamLabel(exam = activeSessionExam) {
+  return exam === "telc" ? "telc Deutsch" : "Goethe-Zertifikat";
+}
+
+function getLevelGuidance(level = activeSessionLevel) {
+  const guidance = {
+    A1: "Khoảng 40–60 từ. Câu ngắn, cấu trúc cơ bản ở thì hiện tại, từ vựng quen thuộc về bản thân, gia đình, mua sắm, thời gian và sinh hoạt hằng ngày.",
+    A2: "Khoảng 65–90 từ. Ngôn ngữ đời sống quen thuộc, câu đơn và câu ghép cơ bản, có Perfekt và một số cấu trúc thường gặp ở A2.",
+    B1: "Khoảng 95–125 từ. Chủ đề đời sống, học tập, công việc và xã hội; dùng câu phức vừa phải, liên từ và từ vựng B1 tự nhiên.",
+    B2: "Khoảng 125–160 từ. Chủ đề xã hội, giáo dục, công việc, môi trường và công nghệ; lập luận rõ, có chi tiết và từ vựng B2.",
+    C1: "Khoảng 160–200 từ. Chủ đề trừu tượng hoặc chuyên sâu vừa phải; lập luận nhiều lớp, sắc thái ngôn ngữ tinh tế, cấu trúc câu đa dạng và từ vựng C1 chính xác."
+  };
+  return guidance[level] || guidance.B2;
+}
+
+function normalizeGeneratedTasks(rawTasks, firstTaskNumber) {
+  if (!Array.isArray(rawTasks) || rawTasks.length !== AI_READING_BATCH_SIZE) {
+    throw new Error("AI chưa tạo đủ 5 bài đọc trong đợt này.");
+  }
+  return rawTasks.map((item, index) => {
+    const task = item && typeof item === "object" ? item : {};
+    const fields = [
+      "title", "text", "question", "a", "b", "answer",
+      "evidence", "explanation", "explanation_vi",
+      "wrong_reason", "wrong_reason_vi"
+    ];
+    const normalized = {};
+    for (const field of fields) normalized[field] = String(task[field] || "").trim();
+    const missing = fields.filter(field => !normalized[field]);
+    if (missing.length) throw new Error("Bài đọc AI còn thiếu trường: " + missing.join(", "));
+    normalized.answer = normalized.answer.toUpperCase();
+    if (!["A", "B"].includes(normalized.answer)) throw new Error("AI trả về đáp án không hợp lệ.");
+    if (normalized.a === normalized.b) throw new Error("Hai lựa chọn của một câu hỏi đang bị trùng nhau.");
+
+    const compactText = normalized.text.replace(/\s+/g, " ").toLocaleLowerCase("de");
+    const compactEvidence = normalized.evidence.replace(/\s+/g, " ").toLocaleLowerCase("de");
+    if (!compactText.includes(compactEvidence)) {
+      throw new Error("Dẫn chứng AI tạo ra không khớp nguyên văn với bài đọc.");
+    }
+    const cleanTitle = normalized.title.replace(/^Aufgabe\s*\d+\s*[–—-]\s*/i, "");
+    normalized.title = "Aufgabe " + (firstTaskNumber + index + 1) + " – " + cleanTitle;
+    return normalized;
+  });
+}
+
+async function generateReadingBatch() {
+  if (generationPromise) return generationPromise;
+  if (usingLegacyFallback || currentTasks.length >= AI_READING_TOTAL) return true;
+
+  const batchSize = Math.min(AI_READING_BATCH_SIZE, AI_READING_TOTAL - currentTasks.length);
+  const firstTaskNumber = currentTasks.length;
+  const examLabel = getExamLabel();
+  const level = activeSessionLevel;
+  const readingProfile = getLevelGuidance(level);
+  const examStyle = activeSessionExam === "telc"
+    ? "Định hướng telc Deutsch: tình huống thực tế, thông tin cụ thể, thông báo, đời sống, học tập, công việc và các văn bản có mục đích giao tiếp rõ ràng."
+    : "Định hướng Goethe-Zertifikat: văn bản thông tin, quan điểm, chủ đề xã hội, học tập, công việc và khả năng nhận biết ý chính, chi tiết, hàm ý.";
+
+  const prompt = [
+    "Tạo đúng " + batchSize + " bài luyện đọc hiểu tiếng Đức nguyên bản cho SIERRA.",
+    "Hệ thống định hướng: " + examLabel + ".",
+    "Cấp độ CEFR: " + level + ".",
+    "Yêu cầu độ khó và độ dài: " + readingProfile,
+    "Định hướng nội dung: " + examStyle,
+    "",
+    "Mỗi bài là một văn bản độc lập, có một câu hỏi trắc nghiệm với đúng 2 lựa chọn A và B để phù hợp giao diện hiện tại.",
+    "Từng bài phải có đầy đủ: title, text, question, a, b, answer, evidence, explanation, explanation_vi, wrong_reason, wrong_reason_vi.",
+    "title: chủ đề ngắn bằng tiếng Đức, không thêm số Aufgabe.",
+    "text: bài đọc tiếng Đức tự nhiên, đúng trình độ, không sao chép đề thi hoặc tài liệu có bản quyền.",
+    "question: câu hỏi đọc hiểu bằng tiếng Đức; a và b: hai phương án bằng tiếng Đức, chỉ một phương án đúng; answer: chỉ A hoặc B.",
+    "evidence: một câu hoặc đoạn ngắn được trích NGUYÊN VĂN từ text, đủ chứng minh đáp án đúng.",
+    "explanation: giải thích bằng tiếng Đức; explanation_vi: giải thích bằng tiếng Việt.",
+    "wrong_reason: giải thích bằng tiếng Đức vì sao phương án sai không phù hợp; wrong_reason_vi: giải thích bằng tiếng Việt.",
+    "",
+    "Tiêu chí: đúng cấp độ " + level + "; các bài khác chủ đề; câu hỏi chỉ dựa trên văn bản; đáp án sai hợp lý nhưng bác bỏ được; dẫn chứng khớp nguyên văn; tiếng Đức chuẩn; không tuyên bố đây là đề thi chính thức.",
+    "Chỉ trả về DUY NHẤT JSON hợp lệ: " +
+      '{"tasks":[{"title":"...","text":"...","question":"...","a":"...","b":"...","answer":"A","evidence":"...","explanation":"...","explanation_vi":"...","wrong_reason":"...","wrong_reason_vi":"..."}]}',
+    "Không Markdown, không code fence, không văn bản bên ngoài JSON."
+  ].join("\n");
+
+  const generateButton = getElement("generate-reading-button");
+  if (generateButton) generateButton.disabled = true;
+  setGenerationStatus("Groq đang tạo " + batchSize + " bài đọc tiếp theo cho " + examLabel + " · " + level + "…");
+
+  const request = (async () => {
+    try {
+      const response = await fetch(SIERRA_DICTIONARY_WORKER, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "chat",
+          level,
+          messages: [
+            {
+              role: "system",
+              content: "Bạn là chuyên gia biên soạn bài đọc hiểu tiếng Đức theo CEFR và giáo viên luyện thi Goethe/telc. Ưu tiên độ chính xác ngôn ngữ, tính sư phạm và dẫn chứng nguyên văn. Chỉ trả JSON hợp lệ theo yêu cầu."
+            },
+            { role: "user", content: prompt }
+          ]
+        })
+      });
+
+      let data = null;
+      try { data = await response.json(); }
+      catch (_) { throw new Error("Worker không trả về JSON hợp lệ."); }
+      if (!response.ok || !data || !data.reply) {
+        throw new Error(String(data && (data.error || data.details) || "Groq chưa trả về nội dung."));
+      }
+
+      const cleaned = String(data.reply)
+        .replace(/\x60\x60\x60(?:json)?/gi, "")
+        .replace(/\x60\x60\x60/g, "")
+        .trim();
+      const first = cleaned.indexOf("{");
+      const last = cleaned.lastIndexOf("}");
+      if (first < 0 || last <= first) throw new Error("Groq chưa trả về cấu trúc JSON hợp lệ.");
+
+      const parsed = JSON.parse(cleaned.slice(first, last + 1));
+      const tasks = normalizeGeneratedTasks(parsed.tasks, firstTaskNumber);
+      currentTasks.push(...tasks);
+      setGenerationStatus(
+        "Đã chuẩn bị " + currentTasks.length + "/" + AI_READING_TOTAL +
+        " câu bằng Groq · " + examLabel + " · " + level + "."
+      );
+      updateProgress();
+      return true;
+    } catch (error) {
+      console.error("Lesen AI generation failed:", error);
+      if (currentTasks.length === 0 && activeSessionExam === "goethe" && activeSessionLevel === "B2") {
+        currentTasks = shuffle(allTasks);
+        usingLegacyFallback = true;
+        setGenerationStatus("Groq hiện chưa phản hồi. SIERRA đang dùng bộ bài đọc Goethe B2 có sẵn để không gián đoạn việc luyện tập.");
+        return true;
+      }
+      const detail = String(error && error.message || "Lỗi kết nối").slice(0, 180);
+      setGenerationStatus(
+        currentTasks.length
+          ? "Chưa tạo được đợt câu tiếp theo. Cậu có thể tiếp tục các câu đã tải hoặc nhấn thử tạo lại. (" + detail + ")"
+          : "Chưa tạo được bài đọc bằng Groq. Cậu kiểm tra kết nối rồi nhấn thử tạo lại nhé. (" + detail + ")",
+        true
+      );
+      return false;
+    }
+  })();
+
+  generationPromise = request;
+  try {
+    return await request;
+  } finally {
+    generationPromise = null;
+    if (generateButton) generateButton.disabled = false;
+  }
+}
+
+async function startQuiz() {
+  const generateButton = getElement("generate-reading-button");
+  if (generateButton && generateButton.disabled) return;
+  activeSessionExam = getElement("exam-system")?.value === "telc" ? "telc" : "goethe";
+  const selectedLevel = String(getElement("reading-level")?.value || "B2").toUpperCase();
+  activeSessionLevel = ["A1", "A2", "B1", "B2", "C1"].includes(selectedLevel) ? selectedLevel : "B2";
+
+  currentTasks = [];
   currentIndex = 0;
   score = 0;
   answered = false;
+  usingLegacyFallback = false;
 
   const quizArea = getElement("quiz-area");
   const resultCard = getElement("result");
-
-  if (quizArea) quizArea.style.display = "block";
+  if (quizArea) quizArea.hidden = true;
   if (resultCard) resultCard.style.display = "none";
+  const progressBar = getElement("progress-fill");
+  if (progressBar) progressBar.style.width = "0%";
+  setGenerationStatus("Đang chuẩn bị bộ bài đọc " + getExamLabel() + " · " + activeSessionLevel + "…");
 
-  showQuestion();
+  const ready = await generateReadingBatch();
+  if (ready && currentTasks.length) {
+    if (quizArea) quizArea.hidden = false;
+    showQuestion();
+  }
+}
+
+async function retryGeneration() {
+  const ready = await generateReadingBatch();
+  if (!ready || !currentTasks.length) return;
+  const quizArea = getElement("quiz-area");
+  if (quizArea) quizArea.hidden = false;
+  if (currentIndex >= currentTasks.length) showQuestion();
 }
 
 function showQuestion() {
@@ -2987,6 +3251,10 @@ function showQuestion() {
   }
 
   updateProgress();
+  if (!usingLegacyFallback && currentTasks.length < AI_READING_TOTAL &&
+      currentTasks.length - currentIndex <= 2) {
+    void generateReadingBatch();
+  }
 }
 
 // ==========================================
@@ -3061,15 +3329,33 @@ function selectAnswer(selected) {
 // 7. CÂU TIẾP THEO
 // ==========================================
 
-function nextQuestion() {
+async function nextQuestion() {
   if (!answered) return;
-
   currentIndex++;
   if (currentIndex < currentTasks.length) {
     showQuestion();
-  } else {
-    showResult();
+    return;
   }
+  if (currentTasks.length < AI_READING_TOTAL && !usingLegacyFallback) {
+    const nextButton = getElement("next-button");
+    if (nextButton) {
+      nextButton.disabled = true;
+      nextButton.textContent = "Đang tạo câu tiếp theo…";
+    }
+    setText(getElement("topic"), "SIERRA LESEN AI");
+    setText(getElement("question"), "Groq đang chuẩn bị bài đọc tiếp theo…");
+    const passage = getElement("passage", "passage-text", "reading-text");
+    if (passage) passage.textContent = "Nội dung mới đang được tạo theo đúng hệ thống kỳ thi và cấp độ đã chọn.";
+    await generateReadingBatch();
+    if (currentIndex < currentTasks.length) {
+      showQuestion();
+    } else if (nextButton) {
+      nextButton.disabled = true;
+      nextButton.textContent = "Đang chờ nội dung mới";
+    }
+    return;
+  }
+  showResult();
 }
 
 // ==========================================
@@ -3077,7 +3363,7 @@ function nextQuestion() {
 // ==========================================
 
 function updateProgress() {
-  const total = currentTasks.length || allTasks.length;
+  const total = AI_READING_TOTAL;
   const completed = answered ? currentIndex + 1 : currentIndex;
 
   const progressBar = getElement("progress-fill");
@@ -3099,7 +3385,7 @@ function updateProgress() {
 function showResult() {
   const quizArea = getElement("quiz-area");
   const resultCard = getElement("result");
-  if (quizArea) quizArea.style.display = "none";
+  if (quizArea) quizArea.hidden = true;
   if (resultCard) resultCard.style.display = "block";
 
   const total = currentTasks.length;
@@ -3109,7 +3395,7 @@ function showResult() {
 
   let message;
   if (percent >= 90) {
-    message = "Xuất sắc! Cậu đã làm rất tốt trình độ B2.";
+    message = "Xuất sắc! Cậu đã làm rất tốt ở cấp độ " + activeSessionLevel + ".";
   } else if (percent >= 75) {
     message = "Rất tốt! Cậu đã nắm được phần lớn nội dung.";
   } else if (percent >= 60) {
@@ -3120,13 +3406,13 @@ function showResult() {
     message = "Đừng nản nhé! Hãy đọc kỹ bài và thử làm lại.";
   }
 
-  setText(getElement("result-detail"), message);
+  setText(getElement("result-detail"), message + " Hệ thống: " + getExamLabel() + " · Cấp độ: " + activeSessionLevel + ".");
 }
 
 // Không gắn addEventListener cho các nút đáp án/chuyển câu:
 // HTML đã gọi selectAnswer() và nextQuestion() bằng onclick.
 
-startQuiz();
+setGenerationStatus("Chọn hệ thống kỳ thi và cấp độ, sau đó nhấn “Tạo bài đọc”.");
 </script>
 </body>
 </html>
