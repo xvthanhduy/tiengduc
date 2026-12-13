@@ -2405,11 +2405,49 @@ function findLocalArticle(word) {
   return directArticle ? directArticle[1].toLowerCase() : "";
 }
 
+function getDictionaryLemmaForVocabulary() {
+  const result = activeLookupResult && typeof activeLookupResult === "object"
+    ? activeLookupResult
+    : {};
+
+  const rawLemma = String(
+    result.lemma || activeLookupWord || ""
+  ).normalize("NFC").trim();
+
+  if (!rawLemma) return "";
+
+  const embeddedArticleMatch = rawLemma.match(/^(der|die|das)\s+/i);
+  const articleFromResult = String(result.article || "")
+    .normalize("NFC")
+    .trim()
+    .toLowerCase();
+
+  const article = ["der", "die", "das"].includes(articleFromResult)
+    ? articleFromResult
+    : (embeddedArticleMatch ? embeddedArticleMatch[1].toLowerCase() : "");
+
+  const bareLemma = rawLemma.replace(/^(der|die|das)\s+/i, "").trim();
+  if (!bareLemma) return "";
+
+  const type = String(result.type || "").toLocaleLowerCase("vi");
+  const isNoun = Boolean(article) ||
+    /danh từ|substantiv|nomen/.test(type);
+
+  // Save nouns as singular lemma with article; never append plural.
+  if (isNoun && article) {
+    return (article + " " + bareLemma).slice(0, 100);
+  }
+
+  // Verbs, adjectives and other word classes are saved as their lemma.
+  return bareLemma.slice(0, 100);
+}
+
 async function saveCurrentWordToMyVocabulary() {
   const button = getElement("popup-save-word-button");
   const status = getElement("popup-status");
-  const word = String(activeLookupWord || "").trim();
-  if (!button || !word || savingLookupWord) return;
+  const surfaceWord = String(activeLookupWord || "").trim();
+  const word = getDictionaryLemmaForVocabulary();
+  if (!button || !surfaceWord || !word || savingLookupWord) return;
 
   let bridge = null;
   try {
@@ -2443,7 +2481,11 @@ async function saveCurrentWordToMyVocabulary() {
   }
 
   try {
-    const saveResult = await bridge({ word });
+    // Send the normalized dictionary form, not the inflected surface form.
+    const saveResult = await bridge({
+      word,
+      sourceWord: surfaceWord
+    });
 
     if (saveResult && saveResult.status === "exists") {
       button.textContent = "✓ Đã có trong sổ từ vựng";
