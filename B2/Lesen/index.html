@@ -2021,7 +2021,18 @@ async function lookupWord(word, span, passageText = "") {
     if (status) status.hidden = true;
   } catch (_) {
     if (requestId !== lookupRequestId) return;
-    if (status) status.hidden = true;
+    // Do not allow saving an inflected surface form when lemma analysis failed.
+    const saveButton = getElement("popup-save-word-button");
+    if (saveButton) {
+      saveButton.disabled = true;
+      saveButton.title = "Chưa xác định được dạng từ điển.";
+    }
+    if (status) {
+      status.hidden = false;
+      status.classList.remove("success");
+      status.classList.add("error");
+      status.textContent = "Chưa xác định được dạng từ điển. Cậu hãy tra lại từ trước khi lưu.";
+    }
   }
 }
 
@@ -2384,7 +2395,13 @@ function showWordResult(word, result) {
   }
 
   if (saveButton) {
-    saveButton.disabled = !String(word || "").trim();
+    // Wait until the dictionary AI has supplied a canonical lemma.
+    saveButton.disabled =
+      !String(word || "").trim() ||
+      !String(result.lemma || "").trim();
+    saveButton.title = saveButton.disabled
+      ? "Đang xác định dạng từ điển…"
+      : "";
     saveButton.classList.remove("is-saved");
     saveButton.textContent = "Thêm vào từ vựng của tôi";
   }
@@ -2446,8 +2463,13 @@ async function saveCurrentWordToMyVocabulary() {
   const button = getElement("popup-save-word-button");
   const status = getElement("popup-status");
   const surfaceWord = String(activeLookupWord || "").trim();
+  const hasCanonicalLemma = Boolean(
+    activeLookupResult &&
+    typeof activeLookupResult.lemma === "string" &&
+    activeLookupResult.lemma.trim()
+  );
   const word = getDictionaryLemmaForVocabulary();
-  if (!button || !surfaceWord || !word || savingLookupWord) return;
+  if (!button || !surfaceWord || !hasCanonicalLemma || !word || savingLookupWord) return;
 
   let bridge = null;
   try {
