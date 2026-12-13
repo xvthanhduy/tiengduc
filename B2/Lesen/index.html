@@ -2361,12 +2361,15 @@ function showWordResult(word, result) {
   const detailsText = exampleLines.join("\n\n");
 
   if (detailsNode && detailsSection) {
-    detailsNode.textContent = detailsText;
+    detailsNode.textContent = detailsText || "Chưa có ví dụ cho từ này.";
     detailsNode.hidden = true;
-    detailsSection.hidden = !detailsText;
+    // Keep the example control visible even when an older cached
+    // dictionary entry does not contain example fields.
+    detailsSection.hidden = false;
   }
 
   if (detailsButton) {
+    detailsButton.hidden = false;
     detailsButton.setAttribute("aria-expanded", "false");
     detailsButton.textContent = "Bấm vào đây để xem ví dụ";
   }
