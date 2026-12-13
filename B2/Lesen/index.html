@@ -3209,8 +3209,9 @@ async function retryGeneration() {
   const ready = await generateReadingBatch();
   if (!ready || !currentTasks.length) return;
   const quizArea = getElement("quiz-area");
+  const wasHidden = Boolean(quizArea && quizArea.hidden);
   if (quizArea) quizArea.hidden = false;
-  if (currentIndex >= currentTasks.length) showQuestion();
+  if (wasHidden || currentIndex >= currentTasks.length) showQuestion();
 }
 
 function showQuestion() {
