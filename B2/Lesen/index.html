@@ -1557,7 +1557,9 @@ const vocabulary = {
 // ==========================================
 
 const AI_READING_TOTAL = 50;
-const AI_READING_BATCH_SIZE = 5;
+// Keep each Groq response compact. The shared Worker may return an empty
+// completion when asked to generate several long reading tasks at once.
+const AI_READING_BATCH_SIZE = 1;
 let currentTasks = [];
 let currentIndex = 0;
 let score = 0;
@@ -2178,7 +2180,7 @@ function getLevelGuidance(level = activeSessionLevel) {
 
 function normalizeGeneratedTasks(rawTasks, firstTaskNumber) {
   if (!Array.isArray(rawTasks) || rawTasks.length !== AI_READING_BATCH_SIZE) {
-    throw new Error("AI chưa tạo đủ 5 bài đọc trong đợt này.");
+    throw new Error("Groq chưa tạo đủ bài đọc theo yêu cầu của đợt này.");
   }
   return rawTasks.map((item, index) => {
     const task = item && typeof item === "object" ? item : {};
