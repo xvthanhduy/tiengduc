@@ -2456,11 +2456,12 @@ async function saveCurrentWordToMyVocabulary() {
     button.textContent = "✓ Đã thêm vào từ vựng của tôi";
     button.classList.add("is-saved");
     if (status) {
-      status.hidden = false;
-      status.textContent = saveResult && saveResult.accountChanged
+      const accountChanged = Boolean(saveResult && saveResult.accountChanged);
+      status.hidden = !accountChanged;
+      status.textContent = accountChanged
         ? "Từ đã được lưu vào tài khoản ban đầu. Tài khoản hiện tại đã thay đổi."
-        : `AI đã phân tích và thêm “${saveResult && saveResult.word || word}” vào sổ từ vựng. Cậu có thể mở Từ vựng của tôi để ôn tập.`;
-      status.classList.add("success");
+        : "";
+      status.classList.toggle("success", accountChanged);
     }
   } catch (error) {
     button.disabled = false;
