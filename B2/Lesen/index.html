@@ -6,1322 +6,759 @@
 <title>Lesen AI | SIERRA</title>
 
 <style>
+:root {
+  color-scheme: light;
+  --sierra-navy: #10264b;
+  --sierra-ink: #14264a;
+  --sierra-blue: #1763e9;
+  --sierra-blue-dark: #0e4fc8;
+  --sierra-blue-soft: #eaf2ff;
+  --sierra-blue-pale: #f3f7ff;
+  --sierra-muted: #61728e;
+  --sierra-line: #dce6f4;
+  --sierra-surface: #ffffff;
+  --sierra-bg: #f5f8fd;
+  --sierra-green: #16845b;
+  --sierra-red: #c43d49;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
 * {
-    box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--sierra-bg);
 }
 
 body {
-    margin: 0;
-    padding: 25px 18px;
-    min-height: 100vh;
-    background:
-        linear-gradient(
-            rgba(5,12,25,0.78),
-            rgba(5,12,25,0.88)
-        ),
-        url("./11.jpg");
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    background-repeat: no-repeat;
-    color: #e5e7eb;
-    font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  min-height: 100vh;
+  color: var(--sierra-ink);
+  background: var(--sierra-bg);
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Khung Lesen nằm bên trái */
-.container {
-    position: relative;
-    isolation: isolate;
-    width: 100%;
-    max-width: 850px;
-    margin-left: 0;
-    margin-right: auto;
+button,
+select,
+input {
+  font: inherit;
 }
 
-/* Ánh sáng trắng nhẹ phía sau khung */
-.container::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    inset: -22px;
-
-    background: radial-gradient(
-        ellipse at 42% 35%,
-        rgba(255,255,255,0.17) 0%,
-        rgba(255,255,255,0.09) 42%,
-        rgba(255,255,255,0.025) 72%,
-        transparent 100%
-    );
-
-    filter: blur(30px);
+button {
+  -webkit-tap-highlight-color: transparent;
 }
 
-header {
-    text-align: center;
-    margin-bottom: 28px;
+[hidden] {
+  display: none !important;
 }
 
-header h1 {
-    color: #60a5fa;
-    font-size: 30px;
-    margin-bottom: 8px;
+/* =========================================================
+   TOP NAVIGATION
+   ========================================================= */
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 88px;
+  padding: 0 34px;
+  background: rgba(255,255,255,.97);
+  border-bottom: 1px solid #e0e8f3;
+  box-shadow: 0 2px 12px rgba(19,48,91,.035);
 }
 
-header p {
-    color: #cbd5e1;
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 260px;
+}
+
+.brand-mark {
+  width: 54px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+.brand-mark svg {
+  display: block;
+  width: 52px;
+  height: 56px;
+}
+
+.brand-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--sierra-navy);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: .2px;
+  white-space: nowrap;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--sierra-blue);
+  font-size: 14px;
+  font-weight: 750;
+  letter-spacing: 0;
+}
+
+.top-navigation {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  align-self: stretch;
+  gap: 16px;
+}
+
+.nav-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  color: #263b60;
+  font-size: 16px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.nav-item svg {
+  width: 21px;
+  height: 21px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-item.is-active {
+  color: #123f9b;
+}
+
+.nav-item.is-active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  border-radius: 4px 4px 0 0;
+  background: var(--sierra-blue);
+}
+
+.nav-item.is-muted {
+  color: #526581;
+}
+
+.profile-chip {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid #b9d1ff;
+  border-radius: 50%;
+  color: #1453c3;
+  background: linear-gradient(145deg, #edf5ff, #dceaff);
+  font-size: 17px;
+  font-weight: 800;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+/* =========================================================
+   APP LAYOUT
+   ========================================================= */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 328px minmax(0, 1fr);
+  min-height: calc(100vh - 88px);
+}
+
+.sidebar {
+  position: relative;
+  padding: 34px 30px 30px;
+  background: #edf5ff;
+  border-right: 1px solid #dce8f8;
+}
+
+.sidebar h1 {
+  margin: 6px 0 42px;
+  color: var(--sierra-navy);
+  font-size: 25px;
+  font-weight: 780;
+  letter-spacing: -.45px;
+}
+
+.sidebar-section {
+  padding-bottom: 23px;
+  margin-bottom: 21px;
+  border-bottom: 1px solid #d5e3f6;
+}
+
+.sidebar-section:last-of-type {
+  border-bottom: 0;
+  margin-bottom: 16px;
+}
+
+.sidebar-label {
+  display: block;
+  margin: 0 0 13px;
+  color: #21395f;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.choice-list {
+  display: grid;
+  gap: 5px;
+}
+
+.sidebar-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  color: #213552;
+  font-size: 16px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease;
+}
+
+.sidebar-choice:hover {
+  background: rgba(255,255,255,.75);
+}
+
+.sidebar-choice.is-selected {
+  color: #123e96;
+  background: #d6e6ff;
+  font-weight: 750;
+}
+
+.sidebar-choice input {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  margin: 0;
+  border: 2px solid #a6b8ce;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.sidebar-choice input:checked {
+  border: 6px solid #3482f6;
+  background: #fff;
+}
+
+.sidebar-choice input:focus-visible {
+  outline: 3px solid rgba(23,99,233,.22);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0,0,0,0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.generate-button,
+.retry-generation-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 58px;
+  padding: 13px 17px;
+  border: 0;
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(135deg, #246af0, #0750d5);
+  box-shadow: 0 7px 16px rgba(20,90,220,.16);
+  font-size: 16px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+}
+
+.generate-button::before {
+  content: "✧";
+  margin-right: 10px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.generate-button:hover:not(:disabled),
+.retry-generation-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(20,90,220,.22);
+}
+
+.generate-button:disabled,
+.retry-generation-button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.generation-status {
+  margin: 13px 2px 0;
+  color: #63748f;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.generation-status.error {
+  color: #b42335;
+}
+
+.retry-generation-button {
+  min-height: 42px;
+  margin-top: 10px;
+  border: 1px solid #9cbcf2;
+  color: #174ea6;
+  background: #fff;
+  box-shadow: none;
+  font-size: 13px;
+}
+
+/* =========================================================
+   MAIN CONTENT / EMPTY STATE
+   ========================================================= */
+
+.main-content {
+  min-width: 0;
+  padding: 30px 32px 42px;
+  background: linear-gradient(180deg, #f8fbff 0%, #f3f7fd 100%);
+}
+
+.content-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1450px;
+  margin: 0 auto 22px;
+}
+
+.content-heading h2 {
+  margin: 0;
+  color: #18335f;
+  font-size: 22px;
+  font-weight: 780;
+  letter-spacing: -.3px;
+}
+
+.content-heading p {
+  margin: 5px 0 0;
+  color: #71829c;
+  font-size: 13px;
+}
+
+.content-tag {
+  padding: 7px 11px;
+  border: 1px solid #dce7f8;
+  border-radius: 999px;
+  color: #36557f;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 490px;
+  max-width: 1450px;
+  margin: 0 auto;
+  padding: 45px;
+  border: 1px solid #dce7f6;
+  border-radius: 20px;
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 8px 24px rgba(27,60,105,.055);
+  text-align: center;
+}
+
+.empty-state-inner {
+  max-width: 480px;
+}
+
+.empty-state-icon {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 22px;
+  border-radius: 22px;
+  color: var(--sierra-blue);
+  background: #eaf2ff;
+  font-size: 35px;
+}
+
+.empty-state h3 {
+  margin: 0 0 10px;
+  color: #18335f;
+  font-size: 23px;
+}
+
+.empty-state p {
+  margin: 0;
+  color: #657792;
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* =========================================================
+   READING SESSION
+   ========================================================= */
+
+#quiz-area {
+  width: 100%;
+  max-width: 1450px;
+  margin: 0 auto;
+}
+
+#quiz-area[hidden] {
+  display: none !important;
 }
 
 .progress-area {
-    margin-bottom: 20px;
+  margin: 0 0 19px;
+  padding: 15px 18px;
+  border: 1px solid #e0e9f6;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 4px 14px rgba(27,60,105,.035);
 }
 
 .progress-text {
-    display: flex;
-    justify-content: space-between;
-    color: #cbd5e1;
-    font-size: 14px;
-    margin-bottom: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 10px;
+  color: #4b607d;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .progress-bar {
-    height: 8px;
-    background: #263247;
-    border-radius: 20px;
-    overflow: hidden;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eef7;
 }
 
 .progress-fill {
-    height: 100%;
-    width: 0%;
-    background: #3b82f6;
-    transition: width .3s;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #4e91ff, #1559dc);
+  transition: width .28s ease;
 }
 
 .card {
-    background: rgba(23,32,51,.96);
-    border: 1px solid #40506a;
-    border-radius: 16px;
-    padding: 25px;
-    margin-bottom: 20px;
-    box-shadow: 0 8px 25px rgba(0,0,0,.25);
+  border: 1px solid #dfe8f5;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 7px 21px rgba(27,60,105,.055);
+}
+
+.passage-card {
+  padding: 29px 32px 25px;
+  margin-bottom: 19px;
 }
 
 .topic {
-    color: #60a5fa;
-    font-size: 14px;
-    font-weight: bold;
-    margin-bottom: 15px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
+  margin: 0 0 22px;
+  color: #142f5a;
+  font-size: 27px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -.45px;
 }
 
 .passage {
-    color: #f1f5f9;
-    font-size: 17px;
-    line-height: 1.9;
-    white-space: pre-wrap;
+  color: #1b2b45;
+  font-size: 18px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .passage-word {
-    cursor: pointer;
-    border-radius: 4px;
+  display: inline;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color .12s ease, background .12s ease;
 }
 
 .passage-word:hover {
-    background: #334b70;
-    color: #93c5fd;
+  color: #0d4fc4;
+  background: #e1edff;
 }
 
 .hint {
-    color: #94a3b8;
-    font-size: 13px;
-    margin-top: 17px;
-    font-style: italic;
+  margin-top: 23px;
+  padding-top: 15px;
+  border-top: 1px solid #edf1f7;
+  color: #8290a5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.question-card {
+  padding: 25px 31px 27px;
+  margin-bottom: 20px;
 }
 
 .question {
-    font-size: 19px;
-    font-weight: bold;
-    line-height: 1.5;
-    margin-bottom: 20px;
+  margin: 0 0 19px;
+  color: #172f57;
+  font-size: 20px;
+  font-weight: 780;
+  line-height: 1.55;
 }
 
 .choice {
-    display: block;
-    width: 100%;
-    padding: 16px;
-    margin: 12px 0;
-    border: 2px solid #344258;
-    border-radius: 10px;
-    background: #202d43;
-    color: #e5e7eb;
-    text-align: left;
-    font-size: 16px;
-    line-height: 1.5;
-    cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 58px;
+  margin: 10px 0;
+  padding: 12px 15px;
+  border: 1px solid #dbe5f3;
+  border-radius: 13px;
+  color: #203654;
+  background: #fff;
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.55;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+
+.choice::first-letter {
+  font-weight: 800;
 }
 
 .choice:hover:not(:disabled) {
-    border-color: #60a5fa;
-    background: #263b59;
+  border-color: #87b2f7;
+  background: #f6f9ff;
+  box-shadow: 0 3px 10px rgba(30,90,180,.06);
 }
 
 .choice:disabled {
-    cursor: default;
-    opacity: 1;
+  cursor: default;
+  opacity: 1;
 }
 
 .choice.correct {
-    border-color: #22c55e;
-    background: #123c30;
-    color: #bbf7d0;
+  border: 2px solid #35a779;
+  color: #145b41;
+  background: #eaf8f1;
 }
 
 .choice.wrong {
-    border-color: #ef4444;
-    background: #451f2a;
-    color: #fecaca;
+  border: 2px solid #d96a76;
+  color: #8d2732;
+  background: #fff0f1;
 }
 
 .feedback {
-    display: none;
-    padding: 16px;
-    margin-top: 18px;
-    border-radius: 12px;
-    background: #202d43;
-    border: 1px solid #3b4d68;
-    line-height: 1.45;
+  display: none;
+  margin-top: 18px;
+  padding: 18px;
+  border: 1px solid #dce7f5;
+  border-radius: 14px;
+  color: #203654;
+  background: #f8fbff;
+  line-height: 1.65;
 }
 
 .feedback h3 {
-    margin: 0 0 12px;
-}
-
-.feedback p {
-    margin: 7px 0;
+  margin: 0 0 12px;
+  color: #183a70;
+  font-size: 18px;
 }
 
 .feedback-section {
-    padding: 14px 16px;
-    margin-top: 12px;
-    border-radius: 10px;
-    line-height: 1.45;
-    white-space: normal;
+  padding: 14px 16px;
+  margin-top: 11px;
+  border-radius: 11px;
+  line-height: 1.6;
 }
 
 .feedback-section h4 {
-    margin: 0 0 9px;
-    font-size: 16px;
+  margin: 0 0 9px;
+  font-size: 13px;
+  letter-spacing: .15px;
 }
 
 .feedback-section p {
-    margin: 6px 0;
+  margin: 7px 0;
 }
 
 .feedback-section-a {
-    background: #15243a;
-    border: 1px solid #41658e;
-    border-left: 4px solid #60a5fa;
-    color: #dbeafe;
+  border: 1px solid #cdddf6;
+  border-left: 4px solid #4285ed;
+  color: #243d63;
+  background: #eff5ff;
 }
 
 .feedback-section-b {
-    background: #192d35;
-    border: 1px solid #38645b;
-    border-left: 4px solid #34d399;
-    color: #d1fae5;
-}
-
-.feedback-section-b p {
-    margin: 6px 0;
-    line-height: 1.5;
-}
-
-#other-answer {
-    margin-top: 14px;
-}
-
-.feedback-label {
-    font-weight: bold;
-    color: #bfdbfe;
+  border: 1px solid #cfe9de;
+  border-left: 4px solid #27966d;
+  color: #244b40;
+  background: #f0faf5;
 }
 
 .evidence {
-    padding: 10px 12px;
-    margin: 8px 0 0;
-    border-radius: 7px;
-    background: rgba(96,165,250,.10);
-    color: #bfdbfe;
-    line-height: 1.45;
-}
-
-.explanation-line {
-    margin: 6px 0;
-}
-
-.explanation-line strong {
-    color: #a7f3d0;
-}
-
-@media(max-width:600px) {
-    .feedback {
-        padding: 12px;
-    }
-    .feedback-section {
-        padding: 12px;
-    }
+  padding: 11px 13px;
+  margin-top: 9px;
+  border-radius: 8px;
+  color: #294d79;
+  background: rgba(52,117,210,.09);
+  line-height: 1.6;
 }
 
 .next-button,
 .retry-button {
-    display: block;
-    width: 100%;
-    padding: 15px;
-    margin-top: 22px;
-    border: none;
-    border-radius: 10px;
-    background: #2563eb;
-    color: white;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.next-button:hover,
-.retry-button:hover {
-    background: #1d4ed8;
-}
-
-.next-button:disabled {
-    background: #475569;
-    color: #94a3b8;
-    cursor: not-allowed;
-}
-
-.result {
-    display: none;
-    text-align: center;
-    padding: 35px 25px;
-}
-
-.result h2 {
-    color: #60a5fa;
-    font-size: 28px;
-}
-
-.score-number {
-    font-size: 55px;
-    font-weight: bold;
-    color: #4ade80;
-    margin: 20px 0;
-}
-
-.result-detail {
-    font-size: 18px;
-    line-height: 2;
-    color: #cbd5e1;
-}
-
-/* Cửa sổ tra từ */
-.word-popup {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    background: rgba(0,0,0,.75);
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-}
-
-.popup-content {
-    width: 100%;
-    max-width: 480px;
-    max-height: 88vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    background: #1e293b;
-    border: 1px solid #475569;
-    border-radius: 15px;
-    padding: 25px;
-    text-align: left;
-    box-shadow: 0 15px 40px rgba(0,0,0,.4);
-}
-
-.popup-content h2 {
-    color: #60a5fa;
-    margin-top: 0;
-    overflow-wrap: anywhere;
-}
-
-.word-lemma {
-    display: block;
-    margin: -5px 0 14px;
-    color: #93c5fd;
-    font-size: 14px;
-    font-weight: 650;
-    line-height: 1.5;
-    text-align: center;
-}
-.word-meaning {
-    font-size: 16px;
-    line-height: 1.7;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-    color: #f8fafc;
-    margin: 18px 0 14px;
-}
-.word-pos,
-.word-plural {
-    color: #cbd5e1;
-    font-size: 14px;
-    line-height: 1.55;
-    margin-top: 8px;
-}
-.word-disclosure {
-    margin-top: 13px;
-}
-
-.word-disclosure-button {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 11px;
-    border: 1px solid rgba(96,165,250,.42);
-    border-radius: 8px;
-    background: rgba(37,99,235,.13);
-    color: #93c5fd;
-    font-size: 13px;
-    font-weight: 650;
-    line-height: 1.4;
-    text-align: left;
-    cursor: pointer;
-    transition: background .16s ease, border-color .16s ease;
-}
-
-.word-disclosure-button:hover {
-    background: rgba(37,99,235,.23);
-    border-color: rgba(96,165,250,.75);
-}
-
-.word-example {
-    margin-top: 10px;
-    padding: 11px 12px;
-    border: 1px solid rgba(148,163,184,.22);
-    border-radius: 9px;
-    background: rgba(15,23,42,.55);
-    color: #dbeafe;
-    font-size: 13px;
-    line-height: 1.65;
-    white-space: pre-line;
-    overflow-wrap: anywhere;
-}
-
-.word-disclosure[hidden],
-.word-example[hidden] {
-    display: none !important;
-}
-.word-status {
-    text-align: center;
-}
-
-.word-status {
-    color: #94a3b8;
-    font-size: 13px;
-    margin-top: 12px;
-}
-.word-status.success { color: #4ade80; }
-.word-status.error { color: #fca5a5; }
-
-.save-vocabulary-button {
-    display: block;
-    width: 100%;
-    margin-top: 22px;
-    padding: 12px 16px;
-    border: 1px solid #2563eb;
-    border-radius: 9px;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background .18s ease, transform .18s ease, opacity .18s ease;
-}
-.save-vocabulary-button:hover:not(:disabled) {
-    background: linear-gradient(135deg, #3b82f6, #2563eb);
-    transform: translateY(-1px);
-}
-.save-vocabulary-button:disabled {
-    opacity: .62;
-    cursor: not-allowed;
-}
-.save-vocabulary-button.is-saved {
-    border-color: #15803d;
-    background: #166534;
-    color: #dcfce7;
-}
-
-.close-popup {
-    margin-top: 22px;
-    padding: 10px 25px;
-    border: none;
-    border-radius: 8px;
-    background: #334155;
-    color: white;
-    cursor: pointer;
-    font-size: 15px;
-}
-
-@media(max-width:600px) {
-    .popup-content {
-        max-height: 84vh;
-        padding: 20px 17px;
-    }
-
-    body {
-        padding: 15px 10px;
-    }
-
-    .container {
-        max-width: 100%;
-    }
-
-    .card {
-        padding: 18px;
-    }
-
-    header h1 {
-        font-size: 25px;
-    }
-
-    .passage {
-        font-size: 16px;
-    }
-
-    .question {
-        font-size: 17px;
-    }
-}
-
-
-/* =========================================================
-   WINDOWS 10 DARK MODE – giao diện בלבד, không thay đổi JS
-   ========================================================= */
-:root {
-    color-scheme: dark;
-    --win-bg: #080808;
-    --win-surface: #1f1f1f;
-    --win-surface-2: #252525;
-    --win-surface-3: #2d2d2d;
-    --win-border: #3b3b3b;
-    --win-text: #f3f3f3;
-    --win-muted: #bdbdbd;
-    --win-blue: #0078d4;
-    --win-blue-hover: #1683d8;
-}
-
-/* Giữ nền tối và ảnh nền 11.jpg đang có */
-body {
-    color: var(--win-text);
-    background-color: var(--win-bg);
-}
-
-/* Tiêu đề theo phong cách ứng dụng Windows */
-header {
-    text-align: left;
-    padding: 18px 20px;
-    margin-bottom: 20px;
-    background: rgba(31,31,31,.96);
-    border: 1px solid var(--win-border);
-    border-top: 3px solid var(--win-blue);
-    border-radius: 4px;
-    box-shadow: 0 8px 24px rgba(0,0,0,.35);
-}
-
-header h1 {
-    color: #ffffff;
-    font-size: 27px;
-    font-weight: 600;
-    margin: 0 0 6px;
-    letter-spacing: .2px;
-}
-
-header p {
-    color: var(--win-muted);
-    margin: 0;
-}
-
-/* Các khung nội dung chính */
-.card {
-    background: rgba(31,31,31,.97);
-    border: 1px solid var(--win-border);
-    border-radius: 5px;
-    padding: 23px;
-    box-shadow: 0 6px 20px rgba(0,0,0,.32);
-}
-
-.topic {
-    color: #60b6ff;
-    letter-spacing: .7px;
-}
-
-.passage {
-    color: #eeeeee;
-    line-height: 1.8;
-}
-
-.question {
-    color: #ffffff;
-}
-
-/* Thanh tiến độ */
-.progress-text {
-    color: #d6d6d6;
-}
-
-.progress-bar {
-    height: 7px;
-    background: #303030;
-    border: 1px solid #414141;
-    border-radius: 2px;
-}
-
-.progress-fill {
-    background: var(--win-blue);
-}
-
-/* Lựa chọn A/B */
-.choice {
-    background: #292929;
-    color: #f1f1f1;
-    border: 1px solid #505050;
-    border-radius: 3px;
-    transition: background .15s ease, border-color .15s ease;
-}
-
-.choice:hover:not(:disabled) {
-    background: #343434;
-    border-color: #60b6ff;
-}
-
-.choice.correct {
-    background: #173b2a;
-    border: 1px solid #2ea66a;
-    color: #c8f7d8;
-}
-
-.choice.wrong {
-    background: #482326;
-    border: 1px solid #d95757;
-    color: #ffd5d5;
-}
-
-/* Phản hồi và hai khung giải thích */
-.feedback {
-    background: #242424;
-    border: 1px solid #484848;
-    border-radius: 4px;
-    padding: 17px;
-    line-height: 1.5;
-}
-
-.feedback-section {
-    border-radius: 3px;
-    padding: 14px 16px;
-    margin-top: 12px;
-}
-
-.feedback-section-a {
-    background: #202a34;
-    border: 1px solid #3d5368;
-    border-left: 3px solid #0078d4;
-    color: #e5edf5;
-}
-
-.feedback-section-b {
-    background: #242b2b;
-    border: 1px solid #465b58;
-    border-left: 3px solid #299d78;
-    color: #e3f1ed;
-}
-
-.feedback-section h4 {
-    letter-spacing: .15px;
-}
-
-.evidence {
-    background: #182735;
-    border-left: 3px solid #60b6ff;
-    border-radius: 2px;
-    color: #d5eaff;
-}
-
-/* Nút hành động kiểu Windows */
-.next-button,
-.retry-button {
-    background: var(--win-blue);
-    border: 1px solid #1683d8;
-    border-radius: 3px;
-    color: #ffffff;
-    transition: background .15s ease;
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 13px 18px;
+  margin-top: 20px;
+  border: 0;
+  border-radius: 11px;
+  color: #fff;
+  background: var(--sierra-blue);
+  font-size: 15px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .16s ease, transform .16s ease;
 }
 
 .next-button:hover:not(:disabled),
 .retry-button:hover {
-    background: var(--win-blue-hover);
+  background: var(--sierra-blue-dark);
+  transform: translateY(-1px);
 }
 
 .next-button:disabled {
-    background: #3a3a3a;
-    border-color: #505050;
-    color: #999999;
+  color: #7d8da5;
+  background: #e5ebf4;
+  cursor: not-allowed;
+  transform: none;
 }
 
-/* Cửa sổ tra từ */
-.word-popup {
-    background: rgba(0,0,0,.78);
+.result {
+  display: none;
+  max-width: 1450px;
+  padding: 38px 30px;
+  margin: 0 auto;
+  text-align: center;
 }
 
-.popup-content {
-    background: #202020;
-    border: 1px solid #555555;
-    border-top: 3px solid var(--win-blue);
-    border-radius: 4px;
-}
-
-.popup-content h2 {
-    color: #60b6ff;
-}
-
-.close-popup {
-    background: #353535;
-    border: 1px solid #555555;
-    border-radius: 3px;
-}
-
-.close-popup:hover {
-    background: #454545;
-}
-
-/* Khu vực kết quả */
 .result h2 {
-    color: #60b6ff;
+  margin: 0 0 12px;
+  color: #174d9d;
+  font-size: 26px;
+}
+
+.result p {
+  color: #647792;
 }
 
 .score-number {
-    color: #4ade80;
+  margin: 20px 0;
+  color: #16845b;
+  font-size: clamp(30px, 5vw, 48px);
+  font-weight: 850;
 }
 
-/* Thanh cuộn tối, đồng bộ với giao diện */
-* {
-    scrollbar-color: #555555 #1c1c1c;
-    scrollbar-width: thin;
-}
-
-@media(max-width:600px) {
-    header {
-        padding: 15px;
-    }
-    header h1 {
-        font-size: 23px;
-    }
-    .card {
-        padding: 17px;
-    }
-}
-
-
-/* =========================================================
-   SIERRA LESEN — CLASSIC PROGRESS WINDOW
-   Visual-only redesign inspired by the supplied reference.
-   Quiz content, vocabulary lookup and learning logic unchanged.
-========================================================= */
-:root {
-    color-scheme: dark;
-    --lesen-navy: #082b68;
-    --lesen-navy-deep: #06245a;
-    --lesen-line: rgba(255,255,255,.94);
-    --lesen-text: #f7f9ff;
-    --lesen-muted: #d9e5ff;
-    --lesen-panel: rgba(4, 31, 83, .48);
-}
-html {
-    min-height: 100%;
-    background: var(--lesen-navy-deep);
-}
-body {
-    position: relative;
-    min-height: 100vh;
-    padding: 92px 24px 34px;
-    color: var(--lesen-text);
-    font-family: "Courier New", "Lucida Console", monospace;
-    background:
-        linear-gradient(rgba(5, 28, 72, .70), rgba(5, 28, 72, .78)),
-        url("../../11.png") center center / cover no-repeat fixed,
-        linear-gradient(135deg, #0b347b 0%, #082b68 52%, #061f52 100%);
-}
-body::before {
-    content: "□  SIERRA – LESEN";
-    position: fixed;
-    z-index: 200;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 62px;
-    display: flex;
-    align-items: center;
-    padding: 0 26px;
-    border: 3px solid #f5f7ff;
-    background: linear-gradient(90deg, #09285f, #123c83);
-    color: #fff;
-    font: 700 22px "Courier New", monospace;
-    letter-spacing: .4px;
-    box-shadow: 0 3px 0 rgba(0,0,0,.22);
-}
-.container {
-    width: 100%;
-    max-width: 1120px;
-    margin: 0 auto 0 0;
-    padding: 24px 26px 30px;
-    border: 3px solid var(--lesen-line);
-    background: rgba(5, 35, 91, .42);
-    box-shadow: 0 0 0 5px rgba(255,255,255,.08), 0 18px 45px rgba(0,0,0,.25);
-}
-.container::before {
-    content: none;
-    display: none;
-}
-header {
-    text-align: left;
-    margin: 0 0 24px;
-    padding: 0 0 18px;
-    border: 0;
-    border-bottom: 2px solid var(--lesen-line);
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-}
-header h1 {
-    margin: 0 0 7px;
-    color: #fff;
-    font: 700 clamp(23px, 3vw, 34px) "Courier New", monospace;
-    letter-spacing: -.7px;
-    text-shadow: 0 2px 8px rgba(0,0,0,.28);
-}
-header p {
-    margin: 0;
-    color: var(--lesen-muted);
-    font: 16px "Courier New", monospace;
-}
-.progress-area {
-    margin: 0 0 22px;
-    padding: 15px 17px;
-    border: 1px solid rgba(255,255,255,.72);
-    background: var(--lesen-panel);
-}
-.progress-text {
-    color: #fff;
-    font: 700 15px "Courier New", monospace;
-}
-.progress-bar {
-    height: 16px;
-    border: 2px solid #fff;
-    border-radius: 0;
-    background: rgba(0,0,0,.24);
-}
-.progress-fill {
-    background: linear-gradient(90deg, #dcecff, #fff);
-    transition: width .3s ease;
-}
-.card {
-    margin-bottom: 18px;
-    padding: 22px;
-    border: 1px solid rgba(255,255,255,.76);
-    border-radius: 0;
-    background: rgba(4, 29, 76, .52);
-    box-shadow: none;
-}
-.topic {
-    color: #c7e5ff;
-    font: 700 14px "Courier New", monospace;
-}
-.passage, .question {
-    color: #fff;
-}
-.passage {
-    font-family: "Georgia", "Times New Roman", serif;
-    line-height: 1.85;
-}
-.passage-word:hover {
-    color: #fff;
-    background: rgba(155,205,255,.25);
-}
-.hint, .progress-text, .result-detail {
-    color: var(--lesen-muted);
-}
-.choice {
-    margin: 10px 0;
-    padding: 14px 16px;
-    border: 1px solid rgba(255,255,255,.78);
-    border-radius: 0;
-    background: rgba(2, 25, 68, .62);
-    color: #fff;
-    font: 16px/1.55 "Courier New", monospace;
-}
-.choice:hover:not(:disabled) {
-    border-color: #fff;
-    background: rgba(57,111,190,.55);
-}
-.choice.correct {
-    border: 2px solid #8df0bd;
-    background: rgba(17,105,73,.55);
-    color: #e3fff0;
-}
-.choice.wrong {
-    border: 2px solid #ffaaaa;
-    background: rgba(128,34,48,.55);
-    color: #fff0f0;
-}
-.feedback {
-    border: 1px solid rgba(255,255,255,.78);
-    border-radius: 0;
-    background: rgba(2,25,68,.72);
-    color: #fff;
-}
-.feedback-section {
-    border-radius: 0;
-}
-.feedback-section-a {
-    border: 1px solid rgba(183,220,255,.7);
-    border-left: 4px solid #a8d8ff;
-    background: rgba(20,65,125,.55);
-    color: #eff8ff;
-}
-.feedback-section-b {
-    border: 1px solid rgba(173,240,213,.65);
-    border-left: 4px solid #8df0bd;
-    background: rgba(15,75,73,.48);
-    color: #effff8;
-}
-.evidence {
-    border-radius: 0;
-    background: rgba(117,177,235,.16);
-    color: #e3f2ff;
-}
-.next-button, .retry-button {
-    border: 2px solid #fff;
-    border-radius: 0;
-    background: #164b9b;
-    color: #fff;
-    font: 700 16px "Courier New", monospace;
-}
-.next-button:hover:not(:disabled), .retry-button:hover {
-    background: #2864b8;
-}
-.next-button:disabled {
-    border-color: rgba(255,255,255,.45);
-    background: #536887;
-    color: #d4deed;
-}
-.result {
-    border: 2px solid #fff;
-    background: rgba(4,29,76,.72);
-}
-.result h2, .score-number {
-    color: #fff;
-}
-.popup-content {
-    border: 2px solid #fff;
-    border-radius: 0;
-    background: #082b68;
-}
-.popup-content h2 {
-    color: #fff;
-}
-.close-popup {
-    border: 1px solid #fff;
-    border-radius: 0;
-    background: #164b9b;
-    color: #fff;
-}
-@media (max-width: 600px) {
-    body {
-        padding: 78px 10px 18px;
-        background-attachment: scroll;
-    }
-    body::before {
-        height: 56px;
-        padding: 0 14px;
-        font-size: 17px;
-    }
-    .container {
-        padding: 16px 12px 20px;
-        border-width: 2px;
-    }
-    header {
-        padding-bottom: 14px;
-        margin-bottom: 17px;
-    }
-    header h1 {
-        font-size: 22px;
-        line-height: 1.3;
-        overflow-wrap: anywhere;
-    }
-    header p {
-        font-size: 13px;
-        line-height: 1.5;
-    }
-    .progress-area {
-        padding: 12px;
-    }
-    .progress-text {
-        gap: 10px;
-        font-size: 12px;
-    }
-    .card {
-        padding: 15px 13px;
-    }
-    .passage {
-        font-size: 16px;
-    }
-    .choice {
-        padding: 13px 11px;
-        font-size: 14px;
-    }
-}
-
-
-/* =========================================================
-   SIERRA LESEN — SWISS MINIMALISM / BALANCED DENSITY
-   Visual layer only. Existing reading content and JS preserved.
-========================================================= */
-:root {
-  color-scheme: light;
-  --swiss-bg: #f4f6f9;
-  --swiss-paper: #ffffff;
-  --swiss-ink: #17263d;
-  --swiss-muted: #64748b;
-  --swiss-line: #dce3ec;
-  --swiss-blue: #245fc8;
-  --swiss-blue-soft: #edf3ff;
-  --swiss-green: #147a55;
-  --swiss-red: #b93838;
-}
-html { min-height: 100%; background: var(--swiss-bg); }
-body {
-  min-height: 100vh;
-  padding: 38px 28px 56px;
-  color: var(--swiss-ink);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  background:
-    linear-gradient(rgba(246,248,251,.94), rgba(246,248,251,.97)),
-    url("../../11.png") center center / cover no-repeat fixed,
-    var(--swiss-bg);
-}
-body::before {
-  content: "SIERRA  /  DEUTSCH LERNEN";
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 5px;
-  display: block;
-  padding: 0;
-  border: 0;
-  background: var(--swiss-blue);
-  color: transparent;
-  box-shadow: none;
-}
-.container {
-  width: min(100%, 1160px);
-  max-width: 1160px;
-  margin: 0 auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-header {
-  text-align: left;
-  margin: 0 0 28px;
-  padding: 0 0 22px;
-  border: 0;
-  border-bottom: 1px solid var(--swiss-line);
-  background: transparent;
-  box-shadow: none;
-}
-header h1 {
-  margin: 0 0 7px;
-  color: var(--swiss-ink);
-  font: 700 clamp(27px, 3vw, 36px)/1.15 Inter, "Segoe UI", Arial, sans-serif;
-  letter-spacing: -1.1px;
-  text-shadow: none;
-}
-header p {
-  margin: 0;
-  color: var(--swiss-muted);
+.result-detail {
+  color: #526781;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.7;
 }
-#quiz-area {
-  display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(340px, .88fr);
-  gap: 18px;
-  align-items: start;
-}
-.progress-area {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 17px 20px;
-  border: 1px solid var(--swiss-line);
-  border-radius: 12px;
-  background: var(--swiss-paper);
-}
-.progress-text {
-  display: flex;
-  gap: 16px;
-  color: var(--swiss-muted);
-  font: 600 13px/1.4 Inter, "Segoe UI", Arial, sans-serif;
-}
-.progress-text span:last-child { color: var(--swiss-blue); }
-.progress-bar {
-  height: 7px;
-  margin-top: 11px;
-  border: 0;
-  border-radius: 99px;
-  background: #e8edf4;
-}
-.progress-fill {
-  border-radius: inherit;
-  background: var(--swiss-blue);
-}
-.card {
-  min-width: 0;
-  margin: 0;
-  padding: 24px;
-  border: 1px solid var(--swiss-line);
-  border-radius: 12px;
-  background: var(--swiss-paper);
-  box-shadow: 0 3px 12px rgba(23,38,61,.035);
-}
-.topic {
-  margin-bottom: 14px;
-  color: var(--swiss-blue);
-  font: 700 11px/1.4 Inter, "Segoe UI", Arial, sans-serif;
-  letter-spacing: 1.15px;
-}
-.passage {
-  color: #27364b;
-  font: 16px/1.85 Georgia, "Times New Roman", serif;
-}
-.passage-word { border-radius: 3px; }
-.passage-word:hover {
-  color: #164da9;
-  background: #eaf1ff;
-}
-.hint {
-  margin-top: 20px;
-  padding-top: 13px;
-  border-top: 1px solid #edf0f4;
-  color: var(--swiss-muted);
-  font: 12px/1.55 Inter, "Segoe UI", Arial, sans-serif;
-}
-.question {
-  margin-bottom: 18px;
-  color: var(--swiss-ink);
-  font: 650 18px/1.5 Inter, "Segoe UI", Arial, sans-serif;
-  letter-spacing: -.2px;
-}
-.choice {
-  margin: 10px 0;
-  padding: 14px 15px;
-  border: 1px solid var(--swiss-line);
-  border-radius: 8px;
-  background: #fff;
-  color: #29384d;
-  font: 14px/1.6 Inter, "Segoe UI", Arial, sans-serif;
-  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
-}
-.choice:hover:not(:disabled) {
-  border-color: #8eafe8;
-  background: #f8faff;
-  box-shadow: 0 0 0 3px rgba(36,95,200,.07);
-}
-.choice.correct {
-  border: 1px solid #8ac9ad;
-  background: #effaf4;
-  color: #126343;
-}
-.choice.wrong {
-  border: 1px solid #e4a0a0;
-  background: #fff3f3;
-  color: #9d3030;
-}
-.feedback {
-  margin-top: 16px;
-  padding: 17px;
-  border: 1px solid var(--swiss-line);
-  border-radius: 9px;
-  background: #f8fafc;
-  color: #34445a;
-  font: 13px/1.6 Inter, "Segoe UI", Arial, sans-serif;
-}
-.feedback h3 { color: var(--swiss-ink); font-size: 16px; }
-.feedback-section {
-  padding: 14px;
-  border-radius: 7px;
-  font-size: 13px;
-}
-.feedback-section-a {
-  border: 1px solid #d9e5f7;
-  border-left: 3px solid var(--swiss-blue);
-  background: #f2f6fd;
-  color: #263d5e;
-}
-.feedback-section-b {
-  border: 1px solid #d8e9e1;
-  border-left: 3px solid var(--swiss-green);
-  background: #f2f8f5;
-  color: #29483c;
-}
-.feedback-section h4 {
-  font: 700 11px/1.45 Inter, "Segoe UI", Arial, sans-serif;
-  letter-spacing: .45px;
-}
-.evidence {
-  border-radius: 5px;
-  background: #e8f0fc;
-  color: #29466f;
-  font-size: 12px;
-}
-.next-button, .retry-button {
-  margin-top: 18px;
-  padding: 13px 16px;
-  border: 1px solid var(--swiss-blue);
-  border-radius: 7px;
-  background: var(--swiss-blue);
-  color: #fff;
-  font: 650 14px/1.4 Inter, "Segoe UI", Arial, sans-serif;
-}
-.next-button:hover:not(:disabled), .retry-button:hover {
-  background: #1d50a9;
-}
-.next-button:disabled {
-  border-color: #d5dce6;
-  background: #e8edf3;
-  color: #8a96a7;
-}
-.result {
-  margin-top: 18px;
-  padding: 32px 24px;
-  border: 1px solid var(--swiss-line);
-  border-radius: 12px;
-  background: var(--swiss-paper);
-  color: var(--swiss-ink);
-}
-.result h2 { color: var(--swiss-ink); }
-.score-number { color: var(--swiss-blue); }
-.result-detail { color: var(--swiss-muted); }
-.word-popup { background: rgba(17,30,49,.48); }
-.popup-content {
-  max-width: 440px;
-  border: 1px solid var(--swiss-line);
-  border-radius: 12px;
-  background: #fff;
-  color: var(--swiss-ink);
-  box-shadow: 0 18px 55px rgba(15,30,50,.18);
-}
-.popup-content h2 { color: var(--swiss-blue); }
-.word-meaning { color: var(--swiss-ink); }
-.word-pos, .word-plural, .word-status { color: var(--swiss-muted); }
-.close-popup {
-  border: 1px solid var(--swiss-line);
-  border-radius: 7px;
-  background: #f1f4f8;
-  color: var(--swiss-ink);
-}
-.close-popup:hover { background: #e7edf5; }
-* { scrollbar-color: #c3ccd8 #f1f4f8; scrollbar-width: thin; }
-@media (max-width: 820px) {
-  body { padding: 30px 20px 42px; background-attachment: scroll; }
-  #quiz-area { grid-template-columns: minmax(0,1fr); }
-  .progress-area { grid-column: auto; }
-  .card { padding: 21px; }
-}
-@media (max-width: 520px) {
-  body { padding: 25px 13px 30px; }
-  header { margin-bottom: 20px; padding-bottom: 17px; }
-  header h1 { font-size: 27px; }
-  header p { font-size: 13px; }
-  #quiz-area { gap: 12px; }
-  .progress-area { padding: 14px; }
-  .card { padding: 17px 15px; border-radius: 9px; }
-  .passage { font-size: 15px; line-height: 1.8; }
-  .question { font-size: 16px; }
-  .choice { padding: 12px; font-size: 13px; }
-  .feedback { padding: 12px; }
-}
-
-
-/* SIERRA LESEN AI — exam and CEFR controls */
-#quiz-area[hidden] { display: none !important; }
-.reading-config {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
-  align-items: end;
-  gap: 14px;
-  margin-bottom: 18px;
-}
-.reading-field { display: flex; min-width: 0; flex-direction: column; gap: 7px; }
-.reading-field label {
-  color: var(--swiss-muted);
-  font: 650 12px/1.4 Inter, "Segoe UI", Arial, sans-serif;
-}
-.reading-field select {
-  width: 100%; height: 44px; padding: 0 12px;
-  border: 1px solid var(--swiss-line); border-radius: 8px;
-  outline: none; background: #fff; color: var(--swiss-ink);
-  font: 14px Inter, "Segoe UI", Arial, sans-serif;
-}
-.reading-field select:focus-visible {
-  border-color: #8eafe8; box-shadow: 0 0 0 3px rgba(36,95,200,.09);
-}
-.generate-button {
-  min-height: 44px; padding: 0 18px;
-  border: 1px solid var(--swiss-blue); border-radius: 7px;
-  background: var(--swiss-blue); color: #fff;
-  font: 650 14px Inter, "Segoe UI", Arial, sans-serif;
-  white-space: nowrap; cursor: pointer;
-}
-.generate-button:hover:not(:disabled) { background: #1d50a9; }
-.generate-button:disabled { opacity: .58; cursor: wait; }
-.generation-status {
-  grid-column: 1 / -1; margin: 0; color: var(--swiss-muted);
-  font: 12px/1.55 Inter, "Segoe UI", Arial, sans-serif;
-}
-.generation-status.error { color: var(--swiss-red); }
-.retry-generation-button {
-  grid-column: 1 / -1; justify-self: start; padding: 8px 12px;
-  border: 1px solid var(--swiss-line); border-radius: 7px;
-  background: #f1f4f8; color: var(--swiss-ink);
-  font: 650 12px Inter, "Segoe UI", Arial, sans-serif; cursor: pointer;
-}
-.retry-generation-button:hover { background: #e7edf5; }
-.retry-generation-button[hidden] { display: none !important; }
-@media (max-width: 600px) {
-  .reading-config { grid-template-columns: minmax(0,1fr); gap: 11px; padding: 17px 15px; }
-  .generate-button { width: 100%; }
-}
-
 
 /* =========================================================
-   SIERRA LESEN — Dictionary popup refinement
+   VOCABULARY POPUP
    ========================================================= */
+
+.word-popup {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 22px;
+  background: rgba(13,29,55,.48);
+  backdrop-filter: blur(3px);
+}
+
+.popup-content {
+  width: min(620px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 29px 31px 25px;
+  border: 1px solid #cbd8e9;
+  border-radius: 19px;
+  color: #17263d;
+  background: #fff;
+  box-shadow: 0 22px 65px rgba(12,32,65,.23);
+  text-align: left;
+}
+
+.popup-content h2 {
+  margin: 0 0 19px;
+  color: #1760d7;
+  font-size: 30px;
+  font-weight: 820;
+  letter-spacing: -.4px;
+  overflow-wrap: anywhere;
+}
+
 .word-lemma-row {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 10px;
-  margin: 2px 0 16px;
+  gap: 12px;
+  padding-bottom: 17px;
+  margin: 0 0 17px;
+  border-bottom: 1px solid #dce5f1;
   text-align: left;
 }
 
@@ -1329,10 +766,10 @@ header p {
   flex: 1 1 auto;
   min-width: 0;
   margin: 0;
-  color: var(--win-text, #f3f3f3);
-  font-size: 14px;
+  color: #17263d;
+  font-size: 15px;
   font-weight: 500;
-  line-height: 1.55;
+  line-height: 1.6;
   text-align: left;
   overflow-wrap: anywhere;
 }
@@ -1340,29 +777,29 @@ header p {
 .word-lemma strong,
 .meaning-label,
 .word-pos strong {
-  font-weight: 750;
-  color: inherit;
+  color: #142b4e;
+  font-weight: 800;
 }
 
 .word-lemma-speak {
-  flex: 0 0 auto;
-  width: 36px;
-  height: 34px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(96,165,250,.45);
-  border-radius: 8px;
-  background: rgba(37,99,235,.13);
-  color: #93c5fd;
-  font-size: 17px;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #a9c8f5;
+  border-radius: 11px;
+  color: #1456c0;
+  background: #edf4ff;
+  font-size: 19px;
   cursor: pointer;
   transition: background .16s ease, border-color .16s ease;
 }
 
 .word-lemma-speak:hover:not(:disabled) {
-  background: rgba(37,99,235,.25);
-  border-color: rgba(96,165,250,.8);
+  background: #dceaff;
+  border-color: #75a8ef;
 }
 
 .word-lemma-speak:disabled {
@@ -1371,54 +808,356 @@ header p {
 }
 
 .word-meaning {
-  margin: 14px 0;
-  color: var(--win-text, #f3f3f3);
+  margin: 0 0 16px;
+  color: #17263d;
   font-size: 15px;
   line-height: 1.7;
   white-space: normal;
 }
 
 .meaning-section {
-  margin: 0 0 13px;
+  padding: 0 0 15px;
+  margin: 0 0 15px;
+  border-bottom: 1px solid #e1e9f4;
 }
 
 .meaning-section:last-child {
+  padding-bottom: 0;
   margin-bottom: 0;
+  border-bottom: 0;
 }
 
 .meaning-label {
   display: block;
-  margin-bottom: 4px;
-  font-size: 15px;
+  margin: 0 0 5px;
+  font-size: 16px;
 }
 
 #popup-context-meaning,
 #popup-other-meanings {
+  color: #263954;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
 .word-pos {
-  margin-top: 9px;
-  color: var(--win-muted, #bdbdbd);
+  margin-top: 11px;
+  color: #344966;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.65;
+}
+
+.word-disclosure {
+  margin-top: 18px;
+}
+
+.word-disclosure-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid #b7d0f5;
+  border-radius: 10px;
+  color: #1555b5;
+  background: #edf4ff;
+  font-size: 14px;
+  font-weight: 750;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.word-disclosure-button:hover {
+  color: #0e469d;
+  background: #dceaff;
+  border-color: #8eb5ef;
 }
 
 .word-example {
+  padding: 16px 17px;
+  margin-top: 12px;
+  border: 1px solid #617796;
+  border-left: 4px solid #2871e8;
+  border-radius: 12px;
+  color: #fff;
+  background: #536781;
+  font-size: 14px;
+  line-height: 1.7;
   white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.word-status {
+  margin-top: 12px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.word-status.success {
+  color: #166534;
+}
+
+.word-status.error {
+  color: #b91c1c;
+}
+
+.save-vocabulary-button {
+  display: block;
+  width: 100%;
+  min-height: 49px;
+  padding: 12px 16px;
+  margin-top: 20px;
+  border: 1px solid #1556d4;
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(135deg, #286df0, #0753d7);
+  font-size: 14px;
+  font-weight: 780;
+  cursor: pointer;
+  transition: background .16s ease, transform .16s ease, opacity .16s ease;
+}
+
+.save-vocabulary-button:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3c7df5, #145fe4);
+  transform: translateY(-1px);
+}
+
+.save-vocabulary-button:disabled {
+  opacity: .62;
+  cursor: not-allowed;
+}
+
+.save-vocabulary-button.is-saved {
+  border-color: #15803d;
+  background: #166534;
+  color: #dcfce7;
 }
 
 .close-popup {
   display: block;
-  margin: 16px 0 0 auto;
-  min-width: 88px;
+  min-width: 94px;
+  min-height: 42px;
+  padding: 9px 21px;
+  margin: 15px 0 0 auto;
+  border: 1px solid #cfdae8;
+  border-radius: 10px;
+  color: #17263d;
+  background: #f1f5fa;
+  font-size: 14px;
+  font-weight: 650;
   text-align: center;
+  cursor: pointer;
+  transition: background .16s ease;
 }
 
-@media (max-width: 600px) {
-  .word-lemma-row {
+.close-popup:hover {
+  background: #e5edf7;
+}
+
+* {
+  scrollbar-color: #c4d1e2 #f2f6fb;
+  scrollbar-width: thin;
+}
+
+/* =========================================================
+   RESPONSIVE LAYOUT
+   ========================================================= */
+
+@media (max-width: 1100px) {
+  .app-topbar {
+    padding: 0 22px;
+  }
+
+  .brand {
+    min-width: 220px;
+  }
+
+  .brand-name {
+    font-size: 22px;
+  }
+
+  .top-navigation {
+    gap: 3px;
+  }
+
+  .nav-item {
+    padding: 0 10px;
+    font-size: 14px;
+  }
+
+  .app-shell {
+    grid-template-columns: 285px minmax(0,1fr);
+  }
+
+  .sidebar {
+    padding: 28px 22px;
+  }
+
+  .main-content {
+    padding: 26px 22px 36px;
+  }
+}
+
+@media (max-width: 760px) {
+  .app-topbar {
+    position: relative;
+    min-height: 72px;
+    padding: 8px 14px;
+    gap: 12px;
+  }
+
+  .brand {
+    min-width: 0;
     gap: 8px;
+  }
+
+  .brand-mark {
+    width: 39px;
+    height: 43px;
+  }
+
+  .brand-mark svg {
+    width: 38px;
+    height: 42px;
+  }
+
+  .brand-name {
+    gap: 6px;
+    font-size: 19px;
+  }
+
+  .brand-badge {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .top-navigation {
+    display: none;
+  }
+
+  .profile-chip {
+    width: 39px;
+    height: 39px;
+    flex: 0 0 39px;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sidebar {
+    padding: 19px 17px 17px;
+    border-right: 0;
+    border-bottom: 1px solid #dce8f8;
+  }
+
+  .sidebar h1 {
+    margin: 0 0 17px;
+    font-size: 20px;
+  }
+
+  .sidebar-section {
+    padding-bottom: 13px;
+    margin-bottom: 12px;
+  }
+
+  .sidebar-label {
+    margin-bottom: 8px;
+    font-size: 14px;
+  }
+
+  .choice-list {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 4px;
+  }
+
+  .level-list {
+    grid-template-columns: repeat(5, minmax(0,1fr));
+  }
+
+  .sidebar-choice {
+    min-height: 36px;
+    gap: 7px;
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+
+  .sidebar-choice input {
+    width: 16px;
+    height: 16px;
+    flex-basis: 16px;
+  }
+
+  .sidebar-choice input:checked {
+    border-width: 5px;
+  }
+
+  .generate-button {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .main-content {
+    padding: 20px 14px 32px;
+  }
+
+  .content-heading {
+    margin-bottom: 15px;
+  }
+
+  .content-heading h2 {
+    font-size: 19px;
+  }
+
+  .content-tag {
+    font-size: 10px;
+  }
+
+  .empty-state {
+    min-height: 310px;
+    padding: 28px 20px;
+  }
+
+  .passage-card {
+    padding: 21px 19px;
+  }
+
+  .topic {
+    margin-bottom: 16px;
+    font-size: 22px;
+  }
+
+  .passage {
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  .question-card {
+    padding: 21px 18px;
+  }
+
+  .question {
+    font-size: 17px;
+  }
+
+  .choice {
+    min-height: 52px;
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .popup-content {
+    max-height: 88vh;
+    padding: 23px 21px 19px;
+    border-radius: 16px;
+  }
+
+  .popup-content h2 {
+    font-size: 26px;
   }
 
   .word-lemma {
@@ -1426,278 +1165,308 @@ header p {
   }
 
   .word-lemma-speak {
-    width: 34px;
-    height: 32px;
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .word-meaning {
+    font-size: 14px;
   }
 }
 
+@media (max-width: 420px) {
+  .brand-name {
+    font-size: 16px;
+  }
 
-/* =========================================================
-   SIERRA LESEN — High-contrast dictionary text
-   Fix: light popup surface must use dark foreground colors.
-   ========================================================= */
-.popup-content {
-  background: #ffffff !important;
-  color: #17263d !important;
+  .brand-badge {
+    font-size: 10px;
+  }
+
+  .profile-chip {
+    width: 35px;
+    height: 35px;
+    flex-basis: 35px;
+  }
+
+  .sidebar {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .main-content {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .popup-content {
+    padding: 20px 16px 16px;
+  }
+
+  .word-example {
+    padding: 13px;
+  }
 }
-
-.popup-content h2 {
-  color: #245fc8 !important;
-}
-
-.word-lemma,
-.word-meaning,
-#popup-context-meaning,
-#popup-other-meanings {
-  color: #17263d !important;
-}
-
-.word-lemma strong,
-.meaning-label,
-.word-pos strong {
-  color: #17263d !important;
-  font-weight: 750 !important;
-}
-
-.word-pos {
-  color: #475569 !important;
-}
-
-.word-disclosure-button {
-  color: #1d4ed8 !important;
-  background: #eff6ff !important;
-  border: 1px solid #93c5fd !important;
-  font-weight: 700 !important;
-}
-
-.word-disclosure-button:hover {
-  color: #1e40af !important;
-  background: #dbeafe !important;
-  border-color: #60a5fa !important;
-}
-
-.word-example {
-  color: #f8fafc !important;
-  background: #334155 !important;
-  border-color: #64748b !important;
-}
-
-.word-lemma-speak {
-  color: #1e40af !important;
-  background: #eff6ff !important;
-  border-color: #93c5fd !important;
-}
-
-.word-lemma-speak:hover:not(:disabled) {
-  color: #1e3a8a !important;
-  background: #dbeafe !important;
-}
-
-.word-status {
-  color: #475569 !important;
-}
-
-.word-status.success {
-  color: #166534 !important;
-}
-
-.word-status.error {
-  color: #b91c1c !important;
-}
-
-.close-popup {
-  color: #17263d !important;
-  background: #f1f4f8 !important;
-  border: 1px solid #cbd5e1 !important;
-}
-
-.close-popup:hover {
-  color: #0f172a !important;
-  background: #e2e8f0 !important;
-}
-
 </style>
 </head>
 
 <body>
+<header class="app-topbar">
+  <div class="brand" aria-label="SIERRA Lesen AI">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 68" role="img">
+        <defs>
+          <linearGradient id="sierraCrystalA" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8dc7ff"/>
+            <stop offset="1" stop-color="#1763df"/>
+          </linearGradient>
+          <linearGradient id="sierraCrystalB" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#d7edff"/>
+            <stop offset="1" stop-color="#4a94f5"/>
+          </linearGradient>
+        </defs>
+        <path d="M32 3 55 24 47 59 32 66 17 59 9 24Z" fill="url(#sierraCrystalA)"/>
+        <path d="M32 3 32 36 9 24Z" fill="url(#sierraCrystalB)"/>
+        <path d="M32 3 55 24 32 36Z" fill="#4d9af5"/>
+        <path d="M9 24 32 36 17 59Z" fill="#2b73df"/>
+        <path d="M55 24 32 36 47 59Z" fill="#1455c4"/>
+        <path d="M32 36 32 66 17 59Z" fill="#73b6fa"/>
+        <path d="M32 36 47 59 32 66Z" fill="#286bd2"/>
+        <path d="M32 3 32 36 55 24" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.2"/>
+      </svg>
+    </div>
+    <div class="brand-name">
+      <span>SIERRA</span>
+      <span class="brand-badge">Lesen AI</span>
+    </div>
+  </div>
 
-<div class="container">
+  <nav class="top-navigation" aria-label="Điều hướng Lesen">
+    <span class="nav-item is-active" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5c3.2-1.5 6.2-1 9 1.1v13c-2.8-2.1-5.8-2.6-9-1.1z"/><path d="M21 5.5c-3.2-1.5-6.2-1-9 1.1v13c2.8-2.1 5.8-2.6 9-1.1z"/></svg>
+      Luyện đọc
+    </span>
+    <span class="nav-item is-muted" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V10"/><path d="M10 19V5"/><path d="M16 19V8"/><path d="M22 19V3"/></svg>
+      Thống kê
+    </span>
+    <span class="nav-item is-muted" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4-7 4V4.5a1 1 0 0 1 1-1z"/></svg>
+      Từ vựng
+    </span>
+    <span class="nav-item is-muted" aria-disabled="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 3.1-.2-.1a1.7 1.7 0 0 0-1.8.1l-.2.1h-3.6l-.1-.2a1.7 1.7 0 0 0-1.6-.9 1.7 1.7 0 0 0-.8.2l-.2.1-3.1-1.8.1-.2a1.7 1.7 0 0 0-.1-1.8l-.1-.2V9.9l.2-.1a1.7 1.7 0 0 0 .7-2.4l-.1-.2 1.8-3.1.2.1a1.7 1.7 0 0 0 1.8-.1l.2-.1h3.6l.1.2a1.7 1.7 0 0 0 2.4.7l.2-.1 3.1 1.8-.1.2a1.7 1.7 0 0 0 .1 1.8l.1.2v3.6z"/></svg>
+      Cài đặt
+    </span>
+  </nav>
 
-<header>
-    <h1>Lesen AI</h1>
-    <p>Luyện đọc hiểu tiếng Đức cùng AI · Goethe / telc · A1–C1</p>
+  <div class="profile-chip" title="SIERRA" aria-label="SIERRA">S</div>
 </header>
 
-<section class="card reading-config" aria-label="Thiết lập bài đọc">
-  <div class="reading-field">
-    <label for="exam-system">Hệ thống kỳ thi</label>
-    <select id="exam-system" name="exam-system">
-      <option value="goethe">Goethe-Zertifikat</option>
-      <option value="telc">telc Deutsch</option>
-    </select>
-  </div>
-  <div class="reading-field">
-    <label for="reading-level">Cấp độ</label>
-    <select id="reading-level" name="reading-level">
-      <option value="A1">A1</option>
-      <option value="A2">A2</option>
-      <option value="B1">B1</option>
-      <option value="B2" selected>B2</option>
-      <option value="C1">C1</option>
-    </select>
-  </div>
-  <button class="generate-button" id="generate-reading-button" type="button" onclick="startQuiz()">Tạo bài đọc</button>
-  <p class="generation-status" id="generation-status" role="status" aria-live="polite">Chọn hệ thống kỳ thi và cấp độ, sau đó nhấn “Tạo bài đọc”.</p>
-  <button class="retry-generation-button" id="retry-generation-button" type="button" onclick="retryGeneration()" hidden>Thử tạo lại</button>
-</section>
-<div id="quiz-area" hidden>
+<div class="app-shell">
+  <aside class="sidebar">
+    <h1>Luyện đọc hiểu</h1>
 
-    <div class="progress-area">
-        <div class="progress-text">
-            <span id="progress-text"></span>
-            <span id="score-text">Đúng: 0</span>
-        </div>
+    <section class="sidebar-section">
+      <span class="sidebar-label">Hệ thống</span>
+      <div class="choice-list">
+        <label class="sidebar-choice is-selected" id="exam-goethe-label">
+          <input type="radio" name="exam-selection" value="goethe" checked
+            onchange="setExamSelection(this.value)">
+          <span>Goethe</span>
+        </label>
+        <label class="sidebar-choice" id="exam-telc-label">
+          <input type="radio" name="exam-selection" value="telc"
+            onchange="setExamSelection(this.value)">
+          <span>telc</span>
+        </label>
+      </div>
+      <select id="exam-system" class="visually-hidden" aria-hidden="true" tabindex="-1">
+        <option value="goethe">Goethe-Zertifikat</option>
+        <option value="telc">telc Deutsch</option>
+      </select>
+    </section>
 
-        <div class="progress-bar">
-            <div class="progress-fill" id="progress-fill"></div>
-        </div>
+    <section class="sidebar-section">
+      <span class="sidebar-label">Trình độ (CEFR)</span>
+      <div class="choice-list level-list">
+        <label class="sidebar-choice" id="level-A1-label">
+          <input type="radio" name="level-selection" value="A1"
+            onchange="setLevelSelection(this.value)">
+          <span>A1</span>
+        </label>
+        <label class="sidebar-choice" id="level-A2-label">
+          <input type="radio" name="level-selection" value="A2"
+            onchange="setLevelSelection(this.value)">
+          <span>A2</span>
+        </label>
+        <label class="sidebar-choice" id="level-B1-label">
+          <input type="radio" name="level-selection" value="B1"
+            onchange="setLevelSelection(this.value)">
+          <span>B1</span>
+        </label>
+        <label class="sidebar-choice is-selected" id="level-B2-label">
+          <input type="radio" name="level-selection" value="B2" checked
+            onchange="setLevelSelection(this.value)">
+          <span>B2</span>
+        </label>
+        <label class="sidebar-choice" id="level-C1-label">
+          <input type="radio" name="level-selection" value="C1"
+            onchange="setLevelSelection(this.value)">
+          <span>C1</span>
+        </label>
+      </div>
+      <select id="reading-level" class="visually-hidden" aria-hidden="true" tabindex="-1">
+        <option value="A1">A1</option>
+        <option value="A2">A2</option>
+        <option value="B1">B1</option>
+        <option value="B2" selected>B2</option>
+        <option value="C1">C1</option>
+      </select>
+    </section>
+
+    <button class="generate-button" id="generate-reading-button"
+      type="button" onclick="startQuiz()">Tạo bài đọc mới</button>
+
+    <p class="generation-status" id="generation-status" role="status" aria-live="polite">
+      Chọn hệ thống kỳ thi và cấp độ, sau đó nhấn “Tạo bài đọc mới”.
+    </p>
+
+    <button class="retry-generation-button" id="retry-generation-button"
+      type="button" onclick="retryGeneration()" hidden>Thử tạo lại</button>
+  </aside>
+
+  <main class="main-content">
+    <div class="content-heading">
+      <div>
+        <h2>Lesen · Leseverstehen</h2>
+        <p>Luyện đọc hiểu tiếng Đức cùng SIERRA</p>
+      </div>
+      <span class="content-tag">Goethe / telc · A1–C1</span>
     </div>
 
-    <div class="card">
+    <section class="empty-state" id="empty-state">
+      <div class="empty-state-inner">
+        <div class="empty-state-icon" aria-hidden="true">文</div>
+        <h3>Sẵn sàng cho bài đọc tiếp theo?</h3>
+        <p>Chọn hệ thống kỳ thi và trình độ ở bảng bên trái, sau đó tạo bài đọc để bắt đầu luyện tập.</p>
+      </div>
+    </section>
+
+    <div id="quiz-area" hidden>
+      <div class="progress-area">
+        <div class="progress-text">
+          <span id="progress-text"></span>
+          <span id="score-text">Đúng: 0</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <section class="card passage-card">
         <div class="topic" id="topic"></div>
         <div class="passage" id="passage"></div>
-
         <div class="hint">
-            💡 Bấm vào từ tiếng Đức để xem nghĩa trong bài đọc, dạng từ điển và từ loại.
+          💡 Bấm vào từ tiếng Đức để xem nghĩa trong bài đọc, dạng từ điển và từ loại.
         </div>
-    </div>
+      </section>
 
-    <div class="card">
-
+      <section class="card question-card">
         <div class="question" id="question"></div>
 
         <button class="choice" id="choice-A"
-            onclick="selectAnswer('A')"></button>
+          onclick="selectAnswer('A')"></button>
 
         <button class="choice" id="choice-B"
-            onclick="selectAnswer('B')"></button>
+          onclick="selectAnswer('B')"></button>
 
         <div class="feedback" id="feedback">
+          <h3 id="feedback-title"></h3>
 
-            <h3 id="feedback-title"></h3>
+          <section class="feedback-section feedback-section-a">
+            <h4>📌 ĐÁP ÁN VÀ DẪN CHỨNG</h4>
+            <p id="correct-answer"></p>
+            <div class="evidence">
+              <strong>📖 Dẫn chứng trong bài:</strong>
+              <div id="evidence-text"></div>
+            </div>
+          </section>
 
-            <section class="feedback-section feedback-section-a">
-                <h4>📌 PHẦN A – ĐÁP ÁN VÀ DẪN CHỨNG</h4>
-                <p id="correct-answer"></p>
-                <div class="evidence">
-                    <strong>📖 Dẫn chứng trong bài:</strong>
-                    <div id="evidence-text"></div>
-                </div>
-            </section>
-
-            <section class="feedback-section feedback-section-b">
-                <h4>💡 PHẦN B – GIẢI THÍCH ĐÚNG / SAI</h4>
-                <p id="explanation"><strong>Giải thích:</strong> </p>
-                <p id="explanation-vi"><strong>Nghĩa tiếng Việt:</strong> </p>
-                <p id="other-answer"></p>
-                <p id="other-answer-vi"></p>
-            </section>
-
+          <section class="feedback-section feedback-section-b">
+            <h4>💡 GIẢI THÍCH ĐÚNG / SAI</h4>
+            <p id="explanation"><strong>Giải thích:</strong></p>
+            <p id="explanation-vi"><strong>Nghĩa tiếng Việt:</strong></p>
+            <p id="other-answer"></p>
+            <p id="other-answer-vi"></p>
+          </section>
         </div>
 
-        <button class="next-button"
-            id="next-button"
-            onclick="nextQuestion()"
-            disabled>
-            Chọn đáp án trước nhé
-        </button>
-
+        <button class="next-button" id="next-button"
+          onclick="nextQuestion()" disabled>Chọn đáp án trước nhé</button>
+      </section>
     </div>
 
+    <section class="card result" id="result">
+      <h2>Hoàn thành bài Lesen AI!</h2>
+      <p>Kết quả của cậu:</p>
+      <div class="score-number" id="final-score"></div>
+      <div class="result-detail" id="result-detail"></div>
+      <button class="retry-button" onclick="startQuiz()">Tạo bộ bài đọc mới</button>
+    </section>
+  </main>
 </div>
 
-<div class="card result" id="result">
+<div class="word-popup" id="word-popup" onclick="closePopupOutside(event)">
+  <div class="popup-content">
+    <h2 id="popup-word"></h2>
 
-    <h2>Hoàn thành bài Lesen AI!</h2>
+    <div class="word-lemma-row">
+      <div class="word-lemma">
+        <strong>Dạng từ điển:</strong>
+        <span id="popup-lemma"></span>
+      </div>
+      <button class="word-lemma-speak" id="popup-lemma-speak"
+        type="button" onclick="speakDictionaryForm()"
+        aria-label="Đọc dạng từ điển bằng tiếng Đức"
+        title="Nghe phát âm dạng từ điển" disabled>🔊</button>
+    </div>
 
-    <p>Kết quả của cậu:</p>
+    <div class="word-meaning" id="popup-meaning">
+      <div class="meaning-section" id="popup-context-section">
+        <strong class="meaning-label">Nghĩa trong bài đọc:</strong>
+        <div id="popup-context-meaning">Đang tra nghĩa…</div>
+      </div>
+      <div class="meaning-section" id="popup-other-section" hidden>
+        <strong class="meaning-label">Các nghĩa khác:</strong>
+        <div id="popup-other-meanings"></div>
+      </div>
+    </div>
 
-    <div class="score-number" id="final-score"></div>
+    <div class="word-pos">
+      <strong>Từ loại:</strong>
+      <span id="popup-pos"></span>
+    </div>
 
-    <div class="result-detail" id="result-detail"></div>
+    <div class="word-disclosure" id="popup-example-section" hidden>
+      <button class="word-disclosure-button" id="popup-example-toggle"
+        type="button" aria-expanded="false"
+        onclick="toggleDictionarySection('example')">
+        Bấm vào đây để xem ví dụ
+      </button>
+      <div class="word-example" id="popup-example" hidden></div>
+    </div>
 
-    <button class="retry-button" onclick="startQuiz()">
-        Tạo bộ bài đọc mới
+    <div class="word-status" id="popup-status" aria-live="polite" hidden></div>
+
+    <button class="save-vocabulary-button" id="popup-save-word-button"
+      type="button" onclick="saveCurrentWordToMyVocabulary()" disabled>
+      ✦ Thêm vào từ vựng của tôi
     </button>
 
-</div>
-
-</div>
-
-<div class="word-popup" id="word-popup"
-    onclick="closePopupOutside(event)">
-
-    <div class="popup-content">
-
-        <h2 id="popup-word"></h2>
-
-        <div class="word-lemma-row">
-            <div class="word-lemma">
-                <strong>Dạng từ điển:</strong>
-                <span id="popup-lemma"></span>
-            </div>
-            <button
-                class="word-lemma-speak"
-                id="popup-lemma-speak"
-                type="button"
-                onclick="speakDictionaryForm()"
-                aria-label="Đọc dạng từ điển bằng tiếng Đức"
-                title="Nghe phát âm dạng từ điển"
-                disabled>🔊</button>
-        </div>
-
-        <div class="word-meaning" id="popup-meaning">
-            <div class="meaning-section" id="popup-context-section">
-                <strong class="meaning-label">Nghĩa trong bài đọc:</strong>
-                <div id="popup-context-meaning">Đang tra nghĩa…</div>
-            </div>
-            <div class="meaning-section" id="popup-other-section" hidden>
-                <strong class="meaning-label">Các nghĩa khác:</strong>
-                <div id="popup-other-meanings"></div>
-            </div>
-        </div>
-
-        <div class="word-pos">
-            <strong>Từ loại:</strong>
-            <span id="popup-pos"></span>
-        </div>
-
-        <div class="word-disclosure" id="popup-example-section" hidden>
-            <button class="word-disclosure-button" id="popup-example-toggle"
-                type="button" aria-expanded="false"
-                onclick="toggleDictionarySection('example')">
-                Bấm vào đây để xem ví dụ
-            </button>
-            <div class="word-example" id="popup-example" hidden></div>
-        </div>
-
-        <div class="word-status" id="popup-status" aria-live="polite" hidden></div>
-
-        <button
-            class="save-vocabulary-button"
-            id="popup-save-word-button"
-            type="button"
-            onclick="saveCurrentWordToMyVocabulary()"
-            disabled>
-            ✦ Thêm vào từ vựng của tôi
-        </button>
-
-        <button class="close-popup" onclick="closePopup()">
-            Đóng
-        </button>
-
-    </div>
-
+    <button class="close-popup" onclick="closePopup()">Đóng</button>
+  </div>
 </div>
 
 <script>
@@ -1820,6 +1589,33 @@ function getElement(...ids) {
 function setText(element, value) {
   if (element) element.textContent = value;
 }
+function setExamSelection(value) {
+  const select = getElement("exam-system");
+  if (select) select.value = value === "telc" ? "telc" : "goethe";
+
+  document.querySelectorAll('input[name="exam-selection"]').forEach(input => {
+    const selected = input.value === (select ? select.value : value);
+    const label = input.closest(".sidebar-choice");
+    if (label) label.classList.toggle("is-selected", selected);
+  });
+}
+
+function setLevelSelection(value) {
+  const allowed = ["A1", "A2", "B1", "B2", "C1"];
+  const level = allowed.includes(String(value).toUpperCase())
+    ? String(value).toUpperCase()
+    : "B2";
+
+  const select = getElement("reading-level");
+  if (select) select.value = level;
+
+  document.querySelectorAll('input[name="level-selection"]').forEach(input => {
+    const selected = input.value === level;
+    const label = input.closest(".sidebar-choice");
+    if (label) label.classList.toggle("is-selected", selected);
+  });
+}
+
 
 
 // ==========================================
@@ -2674,6 +2470,8 @@ async function startQuiz() {
   const resultCard = getElement("result");
   if (quizArea) quizArea.hidden = true;
   if (resultCard) resultCard.style.display = "none";
+  const emptyState = getElement("empty-state");
+  if (emptyState) emptyState.hidden = false;
   const progressBar = getElement("progress-fill");
   if (progressBar) progressBar.style.width = "0%";
   setGenerationStatus("Đang chuẩn bị bộ bài đọc " + getExamLabel() + " · " + activeSessionLevel + "…");
@@ -2681,6 +2479,7 @@ async function startQuiz() {
   const ready = await generateReadingBatch();
   if (ready && currentTasks.length) {
     if (quizArea) quizArea.hidden = false;
+    if (emptyState) emptyState.hidden = true;
     showQuestion();
   }
 }
@@ -2691,6 +2490,8 @@ async function retryGeneration() {
   const quizArea = getElement("quiz-area");
   const wasHidden = Boolean(quizArea && quizArea.hidden);
   if (quizArea) quizArea.hidden = false;
+  const emptyState = getElement("empty-state");
+  if (emptyState) emptyState.hidden = true;
   if (wasHidden || currentIndex >= currentTasks.length) showQuestion();
 }
 
@@ -2868,6 +2669,8 @@ function showResult() {
   const resultCard = getElement("result");
   if (quizArea) quizArea.hidden = true;
   if (resultCard) resultCard.style.display = "block";
+  const emptyState = getElement("empty-state");
+  if (emptyState) emptyState.hidden = true;
 
   const total = currentTasks.length;
   const percent = total ? Math.round((score / total) * 100) : 0;
