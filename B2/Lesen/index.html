@@ -1312,6 +1312,125 @@ header p {
   .generate-button { width: 100%; }
 }
 
+
+/* =========================================================
+   SIERRA LESEN — Dictionary popup refinement
+   ========================================================= */
+.word-lemma-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 2px 0 16px;
+  text-align: left;
+}
+
+.word-lemma {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: var(--win-text, #f3f3f3);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.word-lemma strong,
+.meaning-label,
+.word-pos strong {
+  font-weight: 750;
+  color: inherit;
+}
+
+.word-lemma-speak {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(96,165,250,.45);
+  border-radius: 8px;
+  background: rgba(37,99,235,.13);
+  color: #93c5fd;
+  font-size: 17px;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease;
+}
+
+.word-lemma-speak:hover:not(:disabled) {
+  background: rgba(37,99,235,.25);
+  border-color: rgba(96,165,250,.8);
+}
+
+.word-lemma-speak:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.word-meaning {
+  margin: 14px 0;
+  color: var(--win-text, #f3f3f3);
+  font-size: 15px;
+  line-height: 1.7;
+  white-space: normal;
+}
+
+.meaning-section {
+  margin: 0 0 13px;
+}
+
+.meaning-section:last-child {
+  margin-bottom: 0;
+}
+
+.meaning-label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+#popup-context-meaning,
+#popup-other-meanings {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.word-pos {
+  margin-top: 9px;
+  color: var(--win-muted, #bdbdbd);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.word-example {
+  white-space: pre-line;
+}
+
+.close-popup {
+  display: block;
+  margin: 16px 0 0 auto;
+  min-width: 88px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .word-lemma-row {
+    gap: 8px;
+  }
+
+  .word-lemma {
+    font-size: 14px;
+  }
+
+  .word-lemma-speak {
+    width: 34px;
+    height: 32px;
+  }
+}
+
 </style>
 </head>
 
@@ -1437,13 +1556,36 @@ header p {
 
         <h2 id="popup-word"></h2>
 
-        <div class="word-lemma" id="popup-lemma"></div>
+        <div class="word-lemma-row">
+            <div class="word-lemma">
+                <strong>Dạng từ điển:</strong>
+                <span id="popup-lemma"></span>
+            </div>
+            <button
+                class="word-lemma-speak"
+                id="popup-lemma-speak"
+                type="button"
+                onclick="speakDictionaryForm()"
+                aria-label="Đọc dạng từ điển bằng tiếng Đức"
+                title="Nghe phát âm dạng từ điển"
+                disabled>🔊</button>
+        </div>
 
-        <div class="word-meaning" id="popup-meaning"></div>
+        <div class="word-meaning" id="popup-meaning">
+            <div class="meaning-section" id="popup-context-section">
+                <strong class="meaning-label">Nghĩa trong bài đọc:</strong>
+                <div id="popup-context-meaning">Đang tra nghĩa…</div>
+            </div>
+            <div class="meaning-section" id="popup-other-section" hidden>
+                <strong class="meaning-label">Các nghĩa khác:</strong>
+                <div id="popup-other-meanings"></div>
+            </div>
+        </div>
 
-        <div class="word-pos" id="popup-pos"></div>
-
-        <div class="word-plural" id="popup-plural"></div>
+        <div class="word-pos">
+            <strong>Từ loại:</strong>
+            <span id="popup-pos"></span>
+        </div>
 
         <div class="word-disclosure" id="popup-example-section" hidden>
             <button class="word-disclosure-button" id="popup-example-toggle"
@@ -1571,6 +1713,7 @@ let wordCache = {};
 let activeLookupWord = "";
 let activeLookupResult = null;
 let activeLookupContext = "";
+let activeLookupDictionaryForm = "";
 let savingLookupWord = false;
 let lookupRequestId = 0;
 const SIERRA_DICTIONARY_WORKER = "https://german-lesen-ai.xv-thanhduy.workers.dev";
@@ -1700,9 +1843,16 @@ async function lookupWord(word, span, passageText = "") {
   }
   setText(getElement("popup-word"), word);
   setText(getElement("popup-lemma"), "");
-  setText(getElement("popup-meaning"), "Đang tra nghĩa…");
+  setText(getElement("popup-context-meaning"), "Đang tra nghĩa…");
+  setText(getElement("popup-other-meanings"), "");
   setText(getElement("popup-pos"), "");
-  setText(getElement("popup-plural"), "");
+  activeLookupDictionaryForm = "";
+  const lemmaSpeakButton = getElement("popup-lemma-speak");
+  if (lemmaSpeakButton) lemmaSpeakButton.disabled = true;
+  const contextSection = getElement("popup-context-section");
+  const otherSection = getElement("popup-other-section");
+  if (contextSection) contextSection.hidden = false;
+  if (otherSection) otherSection.hidden = true;
   setText(getElement("popup-example"), "");
   ["popup-example-section", "popup-example", "popup-status"].forEach(id => {
     const node = getElement(id);
@@ -1888,25 +2038,23 @@ Dữ liệu từ điển đã tra được (có thể thiếu hoặc sai định
 
 Trả về DUY NHẤT JSON hợp lệ, không Markdown, theo cấu trúc:
 {
-  "lemma": "dạng từ điển/nguyên mẫu chuẩn của từ; giữ nguyên nếu không chắc",
+  "lemma": "dạng từ điển/nguyên mẫu chuẩn, không kèm mạo từ nếu article đã được cung cấp riêng",
   "type": "loại từ bằng tiếng Việt, kèm thuật ngữ Đức trong ngoặc; ví dụ Danh từ (Substantiv)",
   "article": "der, die, das; chỉ điền nếu là danh từ, nếu chưa chắc ghi Chưa xác định",
-  "plural": "dạng số nhiều chính xác của danh từ; với từ không phải danh từ ghi Không áp dụng; nếu danh từ nhưng không đủ căn cứ ghi Chưa xác định chắc chắn",
+  "plural": "dạng số nhiều chính xác, không kèm mạo từ; với từ không phải danh từ ghi Không áp dụng; nếu không chắc ghi Chưa xác định chắc chắn",
   "meanings": ["nghĩa tiếng Việt thứ nhất", "nghĩa thứ hai nếu thực sự có", "nghĩa khác nếu thông dụng và hữu ích"],
   "contextMeaning": "nghĩa phù hợp nhất trong đúng ngữ cảnh của bài đọc",
-  "inflectionNote": "giải thích dạng đang xuất hiện trong bài nếu khác lemma; nếu không khác để trống",
-  "example": "một câu ví dụ tiếng Đức tự nhiên ở mức B1-B2",
-  "exampleMeaning": "nghĩa tiếng Việt của câu ví dụ",
-  "grammarNote": "ghi chú ngữ pháp hoặc cách dùng quan trọng; nếu không cần để trống"
+  "example": "một câu ví dụ tiếng Đức tự nhiên, đúng loại từ và cách dùng",
+  "exampleMeaning": "nghĩa tiếng Việt của câu ví dụ"
 }
 Yêu cầu:
 - Ưu tiên dữ liệu từ điển đã cho, kiến thức tiếng Đức chuẩn và ngữ cảnh; không tự bịa số nhiều.
 - Danh từ đếm được: xác định mạo từ và plural; danh từ không đếm được thì ghi rõ. Nếu không chắc, ghi Chưa xác định chắc chắn.
-- Động từ đã chia: đưa lemma về Infinitiv và giải thích dạng chia ở inflectionNote.
-- Tính từ/trạng từ biến đổi đuôi: đưa về dạng gốc nếu chắc chắn; không gán số nhiều cho tính từ.
+- Động từ đã chia: đưa lemma về Infinitiv; tính từ/trạng từ biến đổi đuôi: đưa về dạng gốc nếu chắc chắn.
+- Danh từ: trả article và plural riêng, không lặp article bên trong lemma và không thêm mạo từ vào plural; giao diện sẽ ghép thành "die Katze, die Katzen".
 - meanings gồm các nghĩa Việt quan trọng, không lặp; contextMeaning phải chọn đúng nghĩa của câu.
 - Không nhầm danh từ với tính từ/động từ; không đoán mạo từ hoặc plural nếu thiếu căn cứ.
-- Nếu cùng chính tả có nhiều loại từ, nêu loại phù hợp ngữ cảnh và ghi chú loại khác khi chắc chắn.`;
+- Ví dụ chỉ cần một câu tiếng Đức và bản dịch tiếng Việt; không viết phân tích, ghi chú ngữ pháp hay ghi chú biến đổi từ.`;
 
   const response = await fetch(SIERRA_DICTIONARY_WORKER, {
     method: "POST",
@@ -1946,6 +2094,72 @@ Yêu cầu:
 }
 
 
+function buildDictionaryForm(result, fallbackWord) {
+  const lemma = String(result.lemma || fallbackWord || "").trim();
+  const articleFromResult = String(result.article || "").trim().toLowerCase();
+  const articleMatch = lemma.match(/^(der|die|das)\s+/i);
+  const article = ["der", "die", "das"].includes(articleFromResult)
+    ? articleFromResult
+    : (articleMatch ? articleMatch[1].toLowerCase() : "");
+  const bareLemma = lemma.replace(/^(der|die|das)\s+/i, "").trim();
+  const singular = article
+    ? article + " " + bareLemma
+    : (lemma || fallbackWord || "");
+
+  const type = String(result.type || "").toLowerCase();
+  const isNoun = Boolean(article) ||
+    /danh từ|substantiv|nomen/.test(type);
+
+  const pluralRaw = String(result.plural || "").trim();
+  const pluralIsKnown = pluralRaw &&
+    !/^(?:[-—–]|chưa xác định|chưa xác định chắc chắn|không áp dụng|nicht anwendbar)$/i.test(pluralRaw);
+
+  if (!isNoun || !pluralIsKnown) {
+    return singular;
+  }
+
+  const pluralHasArticle = /^(der|die|das)\s+/i.test(pluralRaw);
+  const plural = pluralHasArticle
+    ? pluralRaw
+    : "die " + pluralRaw;
+
+  return singular + ", " + plural;
+}
+
+function speakDictionaryForm() {
+  const text = String(activeLookupDictionaryForm || "").trim();
+  if (!text) return;
+
+  if (!("speechSynthesis" in window) ||
+      typeof SpeechSynthesisUtterance === "undefined") {
+    const status = getElement("popup-status");
+    if (status) {
+      status.hidden = false;
+      status.classList.add("error");
+      status.textContent = "Trình duyệt này chưa hỗ trợ đọc phát âm.";
+    }
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "de-DE";
+  utterance.rate = 0.88;
+  utterance.pitch = 1;
+
+  const voices = window.speechSynthesis.getVoices();
+  const germanVoice = voices.find(voice =>
+    String(voice.lang || "").toLowerCase().startsWith("de")
+  );
+
+  if (germanVoice) {
+    utterance.voice = germanVoice;
+  }
+
+  window.speechSynthesis.speak(utterance);
+}
+
 function toggleDictionarySection(section) {
   if (section !== "example") return;
   const content = getElement("popup-example");
@@ -1956,65 +2170,107 @@ function toggleDictionarySection(section) {
   content.hidden = !expanded;
   button.setAttribute("aria-expanded", String(expanded));
   button.textContent = expanded
-    ? "Ẩn ví dụ và ghi chú"
+    ? "Ẩn ví dụ"
     : "Bấm vào đây để xem ví dụ";
 }
 
 function showWordResult(word, result) {
   activeLookupWord = word;
   activeLookupResult = result || {};
+  result = result || {};
+
   setText(getElement("popup-word"), word);
-  const lemma = String(result.lemma || word).trim() || word;
+
+  const dictionaryForm = buildDictionaryForm(result, word);
+  activeLookupDictionaryForm = dictionaryForm;
+
   const lemmaNode = getElement("popup-lemma");
   if (lemmaNode) {
-    lemmaNode.textContent = "Dạng từ điển: " + lemma;
+    lemmaNode.textContent = dictionaryForm;
     lemmaNode.hidden = false;
+  }
+
+  const lemmaSpeakButton = getElement("popup-lemma-speak");
+  if (lemmaSpeakButton) {
+    lemmaSpeakButton.disabled = !dictionaryForm;
   }
 
   let meanings = Array.isArray(result.meanings)
     ? result.meanings.map(item => String(item || "").trim()).filter(Boolean)
     : [];
+
   if (!meanings.length && result.meaning) {
-    meanings = String(result.meaning).split(/\n+/).map(item => item.trim()).filter(Boolean);
+    meanings = String(result.meaning)
+      .split(/\n+/)
+      .map(item => item.trim())
+      .filter(Boolean);
   }
-  const otherMeanings = result.contextMeaning
-    ? meanings.filter(item => item.toLocaleLowerCase("vi") !== String(result.contextMeaning).toLocaleLowerCase("vi"))
+
+  const contextMeaning = String(
+    result.contextMeaning || ""
+  ).trim();
+
+  const otherMeanings = contextMeaning
+    ? meanings.filter(item =>
+        item.toLocaleLowerCase("vi") !== contextMeaning.toLocaleLowerCase("vi")
+      )
     : meanings;
-  let meaningText = otherMeanings.length
-    ? otherMeanings.map((item, index) => (otherMeanings.length > 1 ? (index + 1) + ". " : "") + item).join("\n")
-    : (result.contextMeaning ? "" : "Chưa tìm thấy nghĩa phù hợp.");
-  if (result.contextMeaning) {
-    meaningText = "Trong bài đọc: " + result.contextMeaning +
-      (otherMeanings.length ? "\n\nCác nghĩa khác:\n" + meaningText : "");
+
+  const contextNode = getElement("popup-context-meaning");
+  const contextSection = getElement("popup-context-section");
+  const otherNode = getElement("popup-other-meanings");
+  const otherSection = getElement("popup-other-section");
+
+  if (contextNode) {
+    contextNode.textContent =
+      contextMeaning || "Chưa tìm thấy nghĩa phù hợp trong ngữ cảnh.";
   }
-  setText(getElement("popup-meaning"), meaningText);
 
-  const articleText = result.article && result.article !== "Chưa xác định"
-    ? " · Mạo từ: " + result.article : "";
-  setText(getElement("popup-pos"), "Từ loại: " + (result.type || "Chưa xác định") + articleText);
+  if (contextSection) {
+    contextSection.hidden = false;
+  }
 
-  const pluralText = result.plural || "Chưa xác định";
-  setText(getElement("popup-plural"),
-    /Không áp dụng|nicht anwendbar/i.test(pluralText)
-      ? "Số nhiều: Không áp dụng" : "Số nhiều: " + pluralText);
+  if (otherNode) {
+    otherNode.textContent = otherMeanings.length
+      ? otherMeanings.map((item, index) =>
+          (otherMeanings.length > 1 ? (index + 1) + ". " : "") + item
+        ).join("\n")
+      : "";
+  }
 
-  // All supplementary analysis except the main Lemma field belongs inside this expandable area.
-  const details = [];
-  if (result.example) details.push("Ví dụ: " + String(result.example).trim());
-  if (result.exampleMeaning) details.push("Nghĩa ví dụ: " + String(result.exampleMeaning).trim());
-  if (result.inflectionNote) details.push("Dạng trong bài: " + String(result.inflectionNote).trim());
-  if (result.grammarNote) details.push("Ghi chú ngữ pháp: " + String(result.grammarNote).trim());
-  if (result.germanDefinition) details.push("Giải nghĩa bằng tiếng Đức: " + String(result.germanDefinition).trim());
+  if (otherSection) {
+    otherSection.hidden = otherMeanings.length === 0;
+  }
+
+  setText(
+    getElement("popup-pos"),
+    String(result.type || "Chưa xác định").trim()
+  );
+
+  // Keep the expandable area focused on only one example and its Vietnamese meaning.
+  const example = String(result.example || "").trim();
+  const exampleMeaning = String(result.exampleMeaning || "").trim();
+  const exampleLines = [];
+
+  if (example) {
+    exampleLines.push("Ví dụ: " + example);
+  }
+
+  if (exampleMeaning) {
+    exampleLines.push("Nghĩa: " + exampleMeaning);
+  }
 
   const detailsNode = getElement("popup-example");
   const detailsSection = getElement("popup-example-section");
   const detailsButton = getElement("popup-example-toggle");
-  const detailsText = details.join("\n\n");
+  const detailsText = exampleLines.join("\n\n");
+
   if (detailsNode && detailsSection) {
     detailsNode.textContent = detailsText;
     detailsNode.hidden = true;
     detailsSection.hidden = !detailsText;
   }
+
   if (detailsButton) {
     detailsButton.setAttribute("aria-expanded", "false");
     detailsButton.textContent = "Bấm vào đây để xem ví dụ";
@@ -2022,16 +2278,19 @@ function showWordResult(word, result) {
 
   const saveButton = getElement("popup-save-word-button");
   const saveStatus = getElement("popup-status");
+
   if (saveStatus) {
     saveStatus.textContent = "";
     saveStatus.hidden = true;
     saveStatus.classList.remove("success", "error");
   }
+
   if (saveButton) {
     saveButton.disabled = !String(word || "").trim();
     saveButton.classList.remove("is-saved");
     saveButton.textContent = "Thêm vào từ vựng của tôi";
   }
+
   const popup = getElement("word-popup");
   if (popup) popup.style.display = "flex";
 }
@@ -2123,6 +2382,9 @@ async function saveCurrentWordToMyVocabulary() {
 
 function closeWordPopup() {
   lookupRequestId++;
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
   const popup = getElement("word-popup");
   if (popup) popup.style.display = "none";
 }
