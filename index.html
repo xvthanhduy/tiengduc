@@ -5964,7 +5964,9 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     });
 
     window.addEventListener("popstate", function () {
-        const target = readPageFromAddress() || readPageFromStorage();
+        // Back/Forward must follow the address bar exactly.
+        // localStorage is only an initial-load fallback, not a history override.
+        const target = readPageFromAddress();
         const fallback = new URL("home.html?v=2", baseUrl).href;
         const desired = target || fallback;
 
