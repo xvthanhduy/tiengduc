@@ -2275,6 +2275,7 @@ async function sendToAI() {
     pendingTranscript = "";
     recordedBlob = null;
     audioChunks = [];
+    persistFreeConversationState();
 
     setStatus(
       "AI đã trả lời. Bạn có thể tiếp tục hội thoại.",
