@@ -943,6 +943,647 @@ select:focus {
   .interaction-heading { padding: 12px 13px; }
 }
 
+
+
+
+/* =========================================================
+   SIERRA FREE CHAT — TWO-PANEL VOICE INTERFACE
+   Clean Minimal chat + cobalt JARVIS-inspired voice orb.
+   Goethe exam room keeps its original single-column layout.
+   ========================================================= */
+
+.interaction-heading-copy {
+  flex-direction: row;
+  align-items: center;
+  gap: 13px;
+}
+
+.sierra-header-avatar {
+  display: block;
+  width: 54px;
+  height: 54px;
+  flex: 0 0 54px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 43% 43%;
+  border: 2px solid rgba(255,255,255,.95);
+  box-shadow: 0 3px 12px rgba(20,58,116,.15);
+}
+
+.sierra-heading-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sierra-heading-identity strong {
+  color: #123e86;
+  font-size: 16px;
+  letter-spacing: -.2px;
+}
+
+.sierra-heading-identity span {
+  color: #63748d;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.message.assistant .message-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #174b96;
+  min-height: 27px;
+}
+
+.message.assistant .message-name::before {
+  content: "";
+  display: inline-block;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 25px;
+  border-radius: 50%;
+  background: #e7efff url("../../assets/sierra-avatar.jpg") center 42% / cover no-repeat;
+  border: 1px solid rgba(35,91,185,.18);
+  box-shadow: 0 2px 7px rgba(30,65,120,.12);
+}
+
+.exam-room-modal.is-open.is-free-room {
+  padding: clamp(10px, 2.2vh, 22px);
+}
+
+.exam-room-modal.is-open.is-free-room .speaking-interaction-area {
+  width: min(100%, 1220px);
+  height: min(90dvh, 860px);
+  max-height: 90dvh;
+  min-height: 0;
+  border: 1px solid rgba(255,255,255,.94);
+  border-radius: 22px;
+  background: #f8faff;
+  box-shadow: 0 30px 100px rgba(6,28,75,.34);
+  overflow: hidden;
+}
+
+.exam-room-modal.is-open.is-free-room .interaction-heading {
+  flex: 0 0 auto;
+  min-height: 76px;
+  padding: 11px 18px;
+  background: linear-gradient(110deg, #f7faff 0%, #edf4ff 52%, #e7efff 100%);
+  border-bottom: 1px solid #dce7fa;
+}
+
+.exam-room-modal.is-open.is-free-room .session-info {
+  flex: 0 0 auto;
+  min-height: 39px;
+  padding: 7px 18px;
+  background: rgba(249,251,255,.96);
+}
+
+.free-room-layout {
+  display: contents;
+}
+
+.exam-room-modal.is-open.is-free-room .free-room-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(300px, .88fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.free-chat-column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: rgba(255,255,255,.96);
+  border-right: 1px solid #e0e9f7;
+}
+
+.exam-room-modal.is-open.is-free-room .conversation {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 17px 19px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(226,237,255,.33), transparent 44%),
+    #ffffff;
+}
+
+.exam-room-modal.is-open.is-free-room .message {
+  max-width: 91%;
+  margin-bottom: 15px;
+}
+
+.exam-room-modal.is-open.is-free-room .message-content {
+  padding: 12px 15px;
+  border-radius: 15px;
+  font-size: 13px;
+  line-height: 1.72;
+}
+
+.exam-room-modal.is-open.is-free-room .assistant .message-content {
+  background: #f0f4fb;
+  border: 1px solid #e9eff8;
+  border-bottom-left-radius: 5px;
+}
+
+.exam-room-modal.is-open.is-free-room .user .message-content {
+  background: linear-gradient(135deg, #3978e8, #2766d7);
+  border-bottom-right-radius: 5px;
+  box-shadow: 0 5px 14px rgba(43,102,210,.13);
+}
+
+.exam-room-modal.is-open.is-free-room .message-actions {
+  margin-top: 5px;
+}
+
+.exam-room-modal.is-open.is-free-room .small-action {
+  padding: 3px 2px;
+  color: #647796;
+  font-size: 10px;
+}
+
+.exam-room-modal.is-open.is-free-room .transcript-panel {
+  display: none !important;
+}
+
+.exam-room-modal.is-open.is-free-room .controls {
+  flex: 0 0 auto;
+  padding: 12px 17px 13px;
+  background: #f7f9fd;
+  border-top: 1px solid #e4ebf5;
+}
+
+.exam-room-modal.is-open.is-free-room .recording-area {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  text-align: left;
+}
+
+.exam-room-modal.is-open.is-free-room .mic-button {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  font-size: 21px;
+  background: linear-gradient(145deg, #4489f6, #1e5fd4);
+  box-shadow: 0 6px 17px rgba(38,100,217,.23);
+}
+
+.exam-room-modal.is-open.is-free-room .mic-caption {
+  margin: 0;
+  color: #63738a;
+  font-size: 11px;
+  text-align: left;
+}
+
+.exam-room-modal.is-open.is-free-room .recording-time {
+  min-height: auto;
+  margin: 0 0 0 auto;
+  font-size: 11px;
+}
+
+.exam-room-modal.is-open.is-free-room .action-row {
+  justify-content: flex-start;
+  margin-top: 9px;
+  gap: 8px;
+}
+
+.exam-room-modal.is-open.is-free-room .btn {
+  padding: 9px 13px;
+  font-size: 11px;
+}
+
+.exam-room-modal.is-open.is-free-room .status-message {
+  min-height: 14px;
+  margin-top: 6px;
+  text-align: left;
+  font-size: 10px;
+}
+
+.sierra-presence-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 25px 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(48,113,238,.12), transparent 48%),
+    linear-gradient(155deg, #f1f6ff 0%, #eaf1fd 48%, #f7faff 100%);
+}
+
+.sierra-presence-panel::before,
+.sierra-presence-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(45,105,217,.08);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sierra-presence-panel::before {
+  width: 440px;
+  height: 440px;
+}
+
+.sierra-presence-panel::after {
+  width: 560px;
+  height: 560px;
+  border-color: rgba(45,105,217,.055);
+}
+
+.sierra-presence-kicker {
+  margin-bottom: clamp(18px, 4vh, 36px);
+  color: #6f83a4;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 2.4px;
+  text-align: center;
+}
+
+.sierra-orb-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  margin: 0 auto 25px;
+}
+
+.sierra-orb {
+  --orb-blue: #1768ed;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 48% 42%, #6eb7ff 0%, #3187fb 16%, #1762e3 42%, #0d43b8 69%, #092c82 100%);
+  border: 1px solid rgba(255,255,255,.88);
+  box-shadow:
+    inset 0 5px 20px rgba(255,255,255,.42),
+    inset 0 -18px 32px rgba(3,26,95,.3),
+    0 0 0 9px rgba(46,112,232,.055),
+    0 0 0 19px rgba(46,112,232,.035),
+    0 16px 48px rgba(13,75,190,.24);
+  animation: sierra-orb-breathe 4.8s ease-in-out infinite;
+  transition: filter .3s ease, transform .3s ease;
+}
+
+.sierra-orb-ring {
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  border: 1px solid rgba(39,112,235,.26);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sierra-orb-ring-one {
+  animation: sierra-orb-ring 3.8s ease-out infinite;
+}
+
+.sierra-orb-ring-two {
+  inset: -23%;
+  opacity: .72;
+  border-color: rgba(31,111,244,.18);
+  animation: sierra-orb-ring 3.8s ease-out 1.2s infinite;
+}
+
+.sierra-orb-ring-three {
+  inset: -34%;
+  opacity: .5;
+  border-color: rgba(31,111,244,.13);
+  animation: sierra-orb-ring 3.8s ease-out 2.4s infinite;
+}
+
+.sierra-orb-sheen {
+  position: absolute;
+  inset: 7%;
+  z-index: 0;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg,
+      transparent 0deg,
+      rgba(157,215,255,.08) 52deg,
+      rgba(255,255,255,.52) 76deg,
+      transparent 105deg,
+      transparent 180deg,
+      rgba(56,149,255,.2) 245deg,
+      transparent 290deg);
+  filter: blur(5px);
+  animation: sierra-orb-rotate 11s linear infinite;
+}
+
+.sierra-orb-core {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 57%;
+  aspect-ratio: 1;
+  border: 1px solid rgba(205,235,255,.56);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 36%, rgba(143,204,255,.96), rgba(39,123,245,.83) 42%, rgba(9,60,174,.96) 100%);
+  box-shadow:
+    inset 0 1px 14px rgba(255,255,255,.58),
+    0 0 28px rgba(110,183,255,.62);
+}
+
+.sierra-orb-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 60%;
+  height: 42%;
+}
+
+.sierra-orb-wave i {
+  display: block;
+  width: 5px;
+  height: 22%;
+  border-radius: 8px;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 0 8px rgba(205,237,255,.8);
+  transform-origin: center;
+  opacity: .84;
+}
+
+.sierra-orb-wave i:nth-child(2),
+.sierra-orb-wave i:nth-child(8) { height: 42%; }
+.sierra-orb-wave i:nth-child(3),
+.sierra-orb-wave i:nth-child(7) { height: 68%; }
+.sierra-orb-wave i:nth-child(4),
+.sierra-orb-wave i:nth-child(6) { height: 88%; }
+.sierra-orb-wave i:nth-child(5) { height: 100%; }
+
+.sierra-orb[data-state="speaking"] .sierra-orb-wave i {
+  animation: sierra-wave-speaking .68s ease-in-out infinite alternate;
+}
+
+.sierra-orb[data-state="speaking"] .sierra-orb-wave i:nth-child(2n) {
+  animation-delay: .16s;
+}
+
+.sierra-orb[data-state="speaking"] .sierra-orb-wave i:nth-child(3n) {
+  animation-delay: .31s;
+}
+
+.sierra-orb[data-state="listening"] {
+  filter: brightness(1.08) saturate(1.12);
+  animation-duration: 2.2s;
+}
+
+.sierra-orb[data-state="listening"] .sierra-orb-ring-one {
+  animation-duration: 1.8s;
+}
+
+.sierra-orb[data-state="thinking"] .sierra-orb-sheen {
+  animation-duration: 3.2s;
+}
+
+.sierra-orb[data-state="error"] {
+  filter: saturate(.65);
+}
+
+.sierra-orb-caption {
+  min-height: 24px;
+  color: #194a9d;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -.1px;
+}
+
+.sierra-presence-name {
+  margin-bottom: 5px;
+  color: #153f87;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 3px;
+}
+
+.sierra-presence-detail {
+  margin-top: 7px;
+  color: #8392aa;
+  font-size: 10px;
+  text-align: center;
+}
+
+.sierra-presence-avatar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: clamp(22px, 4vh, 38px);
+  padding: 7px 13px 7px 7px;
+  border: 1px solid rgba(183,204,235,.72);
+  border-radius: 40px;
+  background: rgba(255,255,255,.68);
+  box-shadow: 0 5px 16px rgba(39,79,142,.06);
+}
+
+.sierra-presence-avatar img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 43% 43%;
+}
+
+.sierra-presence-avatar span {
+  color: #647795;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+@keyframes sierra-orb-breathe {
+  0%, 100% { transform: scale(.985); }
+  50% { transform: scale(1.025); }
+}
+
+@keyframes sierra-orb-ring {
+  0% { transform: scale(.82); opacity: .72; }
+  80%, 100% { transform: scale(1.13); opacity: 0; }
+}
+
+@keyframes sierra-orb-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sierra-wave-speaking {
+  from { transform: scaleY(.28); opacity: .62; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@media (max-width: 900px) {
+  .exam-room-modal.is-open.is-free-room .free-room-layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(235px, .9fr);
+  }
+
+  .sierra-orb-wrap { width: min(100%, 260px); }
+  .sierra-presence-panel { padding: 20px 12px; }
+}
+
+@media (max-width: 650px) {
+  .exam-room-modal.is-open.is-free-room {
+    padding: 7px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .speaking-interaction-area {
+    width: 100%;
+    height: calc(100dvh - 14px);
+    max-height: calc(100dvh - 14px);
+    border-radius: 16px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .interaction-heading {
+    min-height: 65px;
+    padding: 9px 11px;
+  }
+
+  .sierra-header-avatar {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+  }
+
+  .sierra-heading-identity strong { font-size: 13px; }
+  .sierra-heading-identity span { font-size: 9px; }
+
+  .exam-room-modal.is-open.is-free-room .session-info {
+    padding: 7px 11px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .free-room-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(112px, 34%);
+  }
+
+  .exam-room-modal.is-open.is-free-room .conversation {
+    padding: 11px 9px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .message {
+    max-width: 98%;
+    margin-bottom: 11px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .message-content {
+    padding: 9px 10px;
+    font-size: 11px;
+    line-height: 1.55;
+  }
+
+  .sierra-presence-panel {
+    padding: 13px 5px;
+  }
+
+  .sierra-presence-kicker {
+    margin-bottom: 16px;
+    font-size: 7px;
+    letter-spacing: 1px;
+  }
+
+  .sierra-orb-wrap {
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  .sierra-orb { width: 72%; }
+  .sierra-orb-wave { gap: 3px; }
+  .sierra-orb-wave i { width: 3px; }
+
+  .sierra-presence-name {
+    font-size: 10px;
+    letter-spacing: 2px;
+  }
+
+  .sierra-orb-caption {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .sierra-presence-detail {
+    padding: 0 3px;
+    font-size: 8px;
+    line-height: 1.35;
+  }
+
+  .sierra-presence-avatar {
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 15px;
+    padding: 7px 5px;
+    border-radius: 14px;
+  }
+
+  .sierra-presence-avatar img {
+    width: 27px;
+    height: 27px;
+  }
+
+  .sierra-presence-avatar span {
+    font-size: 7px;
+    text-align: center;
+  }
+
+  .exam-room-modal.is-open.is-free-room .controls {
+    padding: 8px 9px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .mic-button {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+    font-size: 18px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .mic-caption {
+    font-size: 9px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .btn {
+    padding: 8px 9px;
+    font-size: 9px;
+  }
+
+  .exam-room-modal.is-open.is-free-room .action-row { gap: 5px; }
+}
+
+@media (max-width: 390px) {
+  .exam-room-modal.is-open.is-free-room .free-room-layout {
+    grid-template-columns: minmax(0, 1fr) 106px;
+  }
+
+  .sierra-orb-caption { font-size: 9px; }
+  .sierra-presence-kicker { letter-spacing: .5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sierra-orb,
+  .sierra-orb-ring,
+  .sierra-orb-sheen,
+  .sierra-orb-wave i {
+    animation: none !important;
+  }
+}
+
 </style>
 </head>
 
@@ -1146,82 +1787,104 @@ select:focus {
 
 <div class="exam-room-modal" id="examRoomModal" aria-label="Phòng trò chuyện với AI">
   <div class="speaking-interaction-area" id="speakingInteractionArea">
-  <div class="interaction-heading">
-    <div class="interaction-heading-copy">
-      <strong id="interactionTitle">Không gian hội thoại với AI</strong>
-      <span id="interactionDescription">Hội thoại và luyện thi chỉ sử dụng tiếng Đức. Sierra chấp nhận giọng vùng miền khi lời nói dễ hiểu.</span>
-    </div>
-    <button class="room-close-button" id="closeFreeRoomButton" type="button"
-      aria-label="Đóng phòng trò chuyện" title="Quay lại chọn trình độ và chủ đề" hidden>×</button>
-  </div>
-
-  <div class="session-info">
-    <div class="session-label">
-      <span class="status-dot" id="statusDot"></span>
-      <span id="sessionStatus">Sẵn sàng luyện nói</span>
-    </div>
-
-    <div class="session-time">Luyện nói tiếng Đức · AI</div>
-  </div>
-
-  <div class="conversation" id="conversation">
-
-    <div class="welcome" id="welcome">
-      <div class="welcome-icon">💬</div>
-      <h2>Chào mừng đến với Sprechen AI!</h2>
-      <p>
-        Phòng trò chuyện đã sẵn sàng.
-        Nhấn micro để bắt đầu nói.
-        Sprechen AI sử dụng tiếng Đức. Hãy nói tự nhiên theo giọng của cậu.
-        Không cần ép phát âm theo một giọng Hochdeutsch duy nhất.
-        Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
-      </p>
-    </div>
-
-  </div>
-
-  <div class="transcript-panel" id="transcriptPanel">
-    <div class="transcript-title">NỘI DUNG ĐÃ NHẬN DIỆN</div>
-    <div class="transcript-text" id="transcriptText"></div>
-  </div>
-
-  <div class="controls">
-
-    <div class="recording-area">
-
-      <button
-        class="mic-button"
-        id="micButton"
-        type="button"
-        title="Bắt đầu thu âm"
-      >🎙</button>
-
-      <div class="mic-caption" id="micCaption">
-        Nhấn micro để bắt đầu thu âm
+    <div class="interaction-heading">
+      <div class="interaction-heading-copy">
+        <img
+          class="sierra-header-avatar"
+          src="../../assets/sierra-avatar.jpg"
+          alt="SIERRA AI"
+          width="58"
+          height="58"
+        >
+        <div class="sierra-heading-identity">
+          <strong id="interactionTitle">Phòng trò chuyện với SIERRA AI</strong>
+          <span id="interactionDescription">Hội thoại và luyện thi chỉ sử dụng tiếng Đức. Sierra chấp nhận giọng vùng miền khi lời nói dễ hiểu.</span>
+        </div>
       </div>
-
-      <div class="recording-time" id="recordingTime"></div>
-
+      <button class="room-close-button" id="closeFreeRoomButton" type="button"
+        aria-label="Đóng phòng trò chuyện" title="Quay lại chọn trình độ và chủ đề" hidden>×</button>
     </div>
 
-    <div class="action-row">
-
-      <button class="btn primary" id="sendButton" disabled>
-        Gửi cho AI
-      </button>
-
-      <button class="btn danger" id="endButton">
-        Kết thúc hội thoại
-      </button>
-
+    <div class="session-info">
+      <div class="session-label">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="sessionStatus">Sẵn sàng luyện nói</span>
+      </div>
+      <div class="session-time">Luyện nói tiếng Đức · AI</div>
     </div>
 
-    <div class="status-message" id="statusMessage">
-      Nhấn micro để bắt đầu cuộc trò chuyện.
-    </div>
+    <div class="free-room-layout" id="freeRoomLayout">
+      <section class="free-chat-column" aria-label="Hội thoại với SIERRA">
+        <div class="conversation" id="conversation">
+          <div class="welcome" id="welcome">
+            <div class="welcome-icon">💬</div>
+            <h2>Chào mừng đến với Sprechen AI!</h2>
+            <p>
+              Phòng trò chuyện đã sẵn sàng.
+              Nhấn micro để bắt đầu nói.
+              Sprechen AI sử dụng tiếng Đức. Hãy nói tự nhiên theo giọng của cậu.
+              Không cần ép phát âm theo một giọng Hochdeutsch duy nhất.
+              Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
+            </p>
+          </div>
+        </div>
 
+        <div class="transcript-panel" id="transcriptPanel">
+          <div class="transcript-title">NỘI DUNG ĐÃ NHẬN DIỆN</div>
+          <div class="transcript-text" id="transcriptText"></div>
+        </div>
+
+        <div class="controls">
+          <div class="recording-area">
+            <button
+              class="mic-button"
+              id="micButton"
+              type="button"
+              title="Bắt đầu thu âm"
+            >🎙</button>
+            <div class="mic-caption" id="micCaption">Nhấn micro để bắt đầu thu âm</div>
+            <div class="recording-time" id="recordingTime"></div>
+          </div>
+
+          <div class="action-row">
+            <button class="btn primary" id="sendButton" disabled>Gửi cho AI</button>
+            <button class="btn danger" id="endButton">Kết thúc hội thoại</button>
+          </div>
+
+          <div class="status-message" id="statusMessage">
+            Nhấn micro để bắt đầu cuộc trò chuyện.
+          </div>
+        </div>
+      </section>
+
+      <aside class="sierra-presence-panel" aria-label="Trạng thái giọng nói SIERRA">
+        <div class="sierra-presence-kicker">SIERRA VOICE INTERFACE</div>
+
+        <div class="sierra-orb-wrap">
+          <div class="sierra-orb" id="sierraVoiceOrb" data-state="idle" role="img" aria-label="SIERRA đang sẵn sàng">
+            <span class="sierra-orb-ring sierra-orb-ring-one"></span>
+            <span class="sierra-orb-ring sierra-orb-ring-two"></span>
+            <span class="sierra-orb-ring sierra-orb-ring-three"></span>
+            <span class="sierra-orb-sheen"></span>
+            <span class="sierra-orb-core">
+              <span class="sierra-orb-wave" aria-hidden="true">
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+              </span>
+            </span>
+          </div>
+        </div>
+
+        <div class="sierra-presence-name">SIERRA</div>
+        <div class="sierra-orb-caption" id="sierraOrbCaption" aria-live="polite">Sẵn sàng trò chuyện</div>
+        <div class="sierra-presence-detail">Deutsch · Persönlicher KI-Begleiter</div>
+
+        <div class="sierra-presence-avatar">
+          <img src="../../assets/sierra-avatar.jpg" alt="" width="42" height="42">
+          <span>Giọng nói chính thức</span>
+        </div>
+      </aside>
+    </div>
   </div>
-</div>
 </div>
 
 <div class="footer-note">
@@ -1282,6 +1945,8 @@ const startFreeConversationButton = document.getElementById("startFreeConversati
 const closeFreeRoomButton = document.getElementById("closeFreeRoomButton");
 const interactionTitle = document.getElementById("interactionTitle");
 const interactionDescription = document.getElementById("interactionDescription");
+const sierraVoiceOrb = document.getElementById("sierraVoiceOrb");
+const sierraOrbCaption = document.getElementById("sierraOrbCaption");
 let examSessionStarted = false;
 let activeExamTopic = "";
 let examEntryLocked = false;
@@ -1362,6 +2027,39 @@ function setStatus(message, type = "") {
 function setSessionStatus(message, active = false) {
   sessionStatus.textContent = message;
   statusDot.classList.toggle("active", active);
+
+  if (!sierraVoiceOrb || !sierraOrbCaption) return;
+
+  const normalized = String(message || "").toLowerCase();
+  let state = "idle";
+  let caption = "Sẵn sàng trò chuyện";
+
+  if (/đang nghe|đang thu âm|listening/.test(normalized)) {
+    state = "listening";
+    caption = "SIERRA đang lắng nghe";
+  } else if (/đang nói|đang phát|speaking/.test(normalized)) {
+    state = "speaking";
+    caption = "SIERRA đang nói";
+  } else if (/đang chuẩn bị|đang xử lý|đang trả lời|whisper|suy nghĩ|processing/.test(normalized)) {
+    state = "thinking";
+    caption = "SIERRA đang xử lý";
+  } else if (/lỗi|không thể kết nối|không thể phát/.test(normalized)) {
+    state = "error";
+    caption = "Kết nối giọng nói gặp lỗi";
+  }
+
+  sierraVoiceOrb.dataset.state = state;
+  sierraVoiceOrb.setAttribute(
+    "aria-label",
+    state === "speaking"
+      ? "SIERRA đang nói"
+      : state === "listening"
+        ? "SIERRA đang lắng nghe"
+        : state === "thinking"
+          ? "SIERRA đang xử lý"
+          : "SIERRA đang sẵn sàng"
+  );
+  sierraOrbCaption.textContent = caption;
 }
 
 function updateButtons() {
@@ -1450,7 +2148,7 @@ function updateExamVisibility() {
   if (!active && examGuidanceDialog.open) examGuidanceDialog.close();
 
   speakingInteractionArea.hidden = active;
-  examRoomModal.classList.remove("is-open");
+  examRoomModal.classList.remove("is-open", "is-free-room");
 
   if (active) {
     interactionTitle.textContent = "Phòng thi nói với AI";
@@ -1691,7 +2389,7 @@ function openFreeConversationRoom() {
   if (closeFreeRoomButton) closeFreeRoomButton.hidden = false;
 
   speakingInteractionArea.hidden = false;
-  examRoomModal.classList.add("is-open");
+  examRoomModal.classList.add("is-free-room", "is-open");
   setStatus("Phòng trò chuyện đã sẵn sàng. Cậu hãy nói tiếng Đức một cách tự nhiên; không cần ép giọng theo Hochdeutsch.");
   setSessionStatus("Sẵn sàng trò chuyện", false);
   updateButtons();
@@ -1706,7 +2404,7 @@ function closeFreeConversationRoom() {
     return;
   }
 
-  examRoomModal.classList.remove("is-open");
+  examRoomModal.classList.remove("is-open", "is-free-room");
   setStatus("Phòng trò chuyện đã được đóng. Cậu có thể mở lại mà không mất nội dung hội thoại.");
   persistFreeConversationState();
 }
@@ -1765,7 +2463,7 @@ function addMessage(role, content, languageHint = "") {
   const name = document.createElement("div");
   name.className = "message-name";
   name.textContent =
-    role === "user" ? "BẠN" : "AI CỦA BẠN";
+    role === "user" ? "BẠN" : "SIERRA";
 
   const messageContent = document.createElement("div");
   messageContent.className = "message-content";
@@ -2888,10 +3586,10 @@ function restoreFreeConversationState() {
     speakingInteractionArea.hidden = false;
 
     if (snapshot.roomOpen) {
-      examRoomModal.classList.add("is-open");
+      examRoomModal.classList.add("is-free-room", "is-open");
       if (closeFreeRoomButton) closeFreeRoomButton.hidden = false;
     } else {
-      examRoomModal.classList.remove("is-open");
+      examRoomModal.classList.remove("is-open", "is-free-room");
       if (closeFreeRoomButton) closeFreeRoomButton.hidden = false;
     }
 
