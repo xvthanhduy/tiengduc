@@ -5802,23 +5802,51 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
 
 
 <script>
-/* SIERRA: keep the active iframe page in the outer URL so refresh restores it. */
+/* SIERRA: preserve the active learning page across refresh and browser navigation. */
 (function () {
     const frame = document.getElementById("website");
     if (!frame) return;
 
     const PAGE_PARAM = "page";
+    const PAGE_STORAGE_KEY = "sierra_active_iframe_page_v1";
     const baseUrl = new URL(".", window.location.href);
     let firstFrameLoad = true;
     let ignoreNextFrameLoad = false;
 
-    function readPageFromAddress() {
-        const value = new URLSearchParams(window.location.search).get(PAGE_PARAM);
+    function normalizePage(value) {
         if (!value) return null;
         try {
             const target = new URL(value, baseUrl);
-            if (target.origin !== baseUrl.origin || !target.pathname.startsWith(baseUrl.pathname)) return null;
-            return target.href;
+            if (
+                target.origin !== baseUrl.origin ||
+                !target.pathname.startsWith(baseUrl.pathname)
+            ) return null;
+
+            return target.pathname.slice(baseUrl.pathname.length) +
+                target.search + target.hash;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function isHomePage(page) {
+        return page === "home.html?v=2" || page === "home.html";
+    }
+
+    function readPageFromAddress() {
+        const value = new URLSearchParams(window.location.search).get(PAGE_PARAM);
+        const page = normalizePage(value);
+        return page ? new URL(page, baseUrl).href : null;
+    }
+
+    function readPageFromStorage() {
+        try {
+            const page = normalizePage(
+                window.localStorage.getItem(PAGE_STORAGE_KEY)
+            );
+            return page && !isHomePage(page)
+                ? new URL(page, baseUrl).href
+                : null;
         } catch (_) {
             return null;
         }
@@ -5827,30 +5855,79 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
     function currentFramePage() {
         try {
             const current = new URL(frame.contentWindow.location.href);
-            if (current.origin !== baseUrl.origin || !current.pathname.startsWith(baseUrl.pathname)) return null;
-            return current.pathname.slice(baseUrl.pathname.length) + current.search + current.hash;
+            if (
+                current.origin !== baseUrl.origin ||
+                !current.pathname.startsWith(baseUrl.pathname)
+            ) return null;
+
+            return current.pathname.slice(baseUrl.pathname.length) +
+                current.search + current.hash;
         } catch (_) {
             return null;
         }
     }
 
     function writePageToAddress(page, replace) {
+        const normalized = normalizePage(page);
+        if (!normalized) return;
+
         const address = new URL(window.location.href);
-        if (page === "home.html?v=2" || page === "home.html") {
+
+        if (isHomePage(normalized)) {
             address.searchParams.delete(PAGE_PARAM);
+            try {
+                window.localStorage.removeItem(PAGE_STORAGE_KEY);
+            } catch (_) {}
         } else {
-            address.searchParams.set(PAGE_PARAM, page);
+            address.searchParams.set(PAGE_PARAM, normalized);
+            try {
+                window.localStorage.setItem(PAGE_STORAGE_KEY, normalized);
+            } catch (_) {}
         }
+
         const method = replace ? "replaceState" : "pushState";
-        window.history[method]({ sierraFramePage: page }, "", address.pathname + address.search + address.hash);
+        window.history[method](
+            { sierraFramePage: normalized },
+            "",
+            address.pathname + address.search + address.hash
+        );
     }
 
-    const savedPage = readPageFromAddress();
+    function captureFrameNavigation() {
+        try {
+            const doc = frame.contentDocument;
+            if (!doc || doc.documentElement.dataset.sierraRouteCapture === "1") return;
+            doc.documentElement.dataset.sierraRouteCapture = "1";
+
+            doc.addEventListener("click", function (event) {
+                const link = event.target && event.target.closest
+                    ? event.target.closest("a[href]")
+                    : null;
+                if (!link || event.defaultPrevented) return;
+
+                const targetName = String(link.getAttribute("target") || "_self").toLowerCase();
+                if (targetName !== "_self") return;
+
+                const destination = normalizePage(link.href);
+                if (!destination) return;
+
+                // Save the destination immediately; the iframe load event will
+                // verify it after navigation completes.
+                writePageToAddress(destination, false);
+            }, true);
+        } catch (_) {
+            // Navigation is still recorded by the iframe load listener.
+        }
+    }
+
+    const savedPage = readPageFromAddress() || readPageFromStorage();
     if (savedPage) {
         frame.src = savedPage;
     }
 
     frame.addEventListener("load", function () {
+        captureFrameNavigation();
+
         const page = currentFramePage();
         if (!page) return;
 
@@ -5860,24 +5937,41 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
             return;
         }
 
-        const currentParam = new URLSearchParams(window.location.search).get(PAGE_PARAM);
-        const isHome = page === "home.html?v=2" || page === "home.html";
+        const currentParam = normalizePage(
+            new URLSearchParams(window.location.search).get(PAGE_PARAM)
+        );
+        const isHome = isHomePage(page);
+
         if (firstFrameLoad) {
             firstFrameLoad = false;
-            if (!isHome && currentParam !== page) writePageToAddress(page, true);
+            if (!isHome && currentParam !== page) {
+                writePageToAddress(page, true);
+            } else if (isHome) {
+                try {
+                    window.localStorage.removeItem(PAGE_STORAGE_KEY);
+                } catch (_) {}
+            }
             return;
         }
 
-        if (currentParam !== page) writePageToAddress(page, false);
+        if (currentParam !== page) {
+            writePageToAddress(page, false);
+        } else if (!isHome) {
+            try {
+                window.localStorage.setItem(PAGE_STORAGE_KEY, page);
+            } catch (_) {}
+        }
     });
 
     window.addEventListener("popstate", function () {
-        const target = readPageFromAddress();
+        const target = readPageFromAddress() || readPageFromStorage();
         const fallback = new URL("home.html?v=2", baseUrl).href;
         const desired = target || fallback;
+
         try {
             if (new URL(frame.contentWindow.location.href).href === desired) return;
         } catch (_) {}
+
         ignoreNextFrameLoad = true;
         frame.src = desired;
     });
