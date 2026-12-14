@@ -2725,7 +2725,8 @@ const WORKER_URL =
 
 const TRANSCRIBE_URL = WORKER_URL + "/api/transcribe";
 const CHAT_URL = WORKER_URL + "/api/chat";
-const SPEAK_URL = WORKER_URL + "/api/speak";
+// Text-to-speech runs locally in the browser through Web Speech API.
+// No external TTS endpoint or paid voice API is used.
 
 
 // ========================================
@@ -2812,15 +2813,9 @@ let detectedSpeechLanguage = "";
 let detectedReplyLanguage = "";
 let pendingSpeechAssessment = null;
 
-// Sierra voice playback state.
-// Audio blobs are cached only in memory to avoid repeated TTS charges
-// when the learner clicks the replay button in the same page session.
-let activeSierraAudio = null;
-let activeSierraAudioUrl = "";
+// Free German speech playback through the browser's built-in speech engine.
+let activeSierraUtterance = null;
 let sierraSpeechRequestId = 0;
-let sierraSpeechAbortController = null;
-const SIERRA_TTS_CACHE = new Map();
-const SIERRA_TTS_CACHE_LIMIT = 8;
 let stopRecordingPromise = null;
 let resolveRecordingStop = null;
 
@@ -3386,7 +3381,7 @@ function addMessage(role, content, languageHint = "") {
     const speakButton = document.createElement("button");
     speakButton.className = "small-action";
     speakButton.type = "button";
-    speakButton.textContent = "🔊 Nghe bằng giọng Sierra";
+    speakButton.textContent = "🔊 Nghe bằng giọng Đức";
 
     speakButton.addEventListener("click", () => {
       speakResponse(
@@ -3864,238 +3859,258 @@ async function getAIResponse(transcript, speechAssessment = null) {
 
 
 // ========================================
-// 11. MULTILINGUAL TEXT TO SPEECH
+// 11. FREE GERMAN TEXT TO SPEECH
 // ========================================
+
+const SIERRA_GERMAN_SPEECH_LOCALE = "de-DE";
+const SIERRA_GERMAN_SPEECH_RATE = 0.96;
+const SIERRA_GERMAN_SPEECH_PITCH = 0.98;
+const SIERRA_SPEECH_CHUNK_LIMIT = 220;
+
+function getGermanSpeechVoices() {
+  if (!("speechSynthesis" in window)) return [];
+
+  return window.speechSynthesis.getVoices().filter(voice =>
+    /^de(?:-|$)/i.test(String(voice.lang || ""))
+  );
+}
+
+function scoreGermanSpeechVoice(voice) {
+  const language = String(voice.lang || "").toLowerCase();
+  const name = String(voice.name || "").toLowerCase();
+  let score = language === "de-de" ? 100 : 80;
+
+  // Prefer familiar feminine German system voices when available.
+  if (/katja|hedda|anna|anja|petra|vicki|marlene|helena|julia|lea|female|weiblich/.test(name)) {
+    score += 25;
+  }
+  if (/natural|online/.test(name)) score += 5;
+
+  return score;
+}
+
+function chooseGermanSpeechVoice() {
+  const voices = getGermanSpeechVoices();
+  if (!voices.length) return null;
+
+  return voices
+    .slice()
+    .sort((a, b) => scoreGermanSpeechVoice(b) - scoreGermanSpeechVoice(a))[0];
+}
+
+function waitForGermanSpeechVoice(timeoutMs = 1800) {
+  const availableVoice = chooseGermanSpeechVoice();
+  if (availableVoice) return Promise.resolve(availableVoice);
+
+  if (!("speechSynthesis" in window)) {
+    return Promise.resolve(null);
+  }
+
+  return new Promise(resolve => {
+    let settled = false;
+
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.speechSynthesis.removeEventListener("voiceschanged", onVoicesChanged);
+      clearTimeout(timeoutId);
+      resolve(chooseGermanSpeechVoice());
+    };
+
+    const onVoicesChanged = () => {
+      if (chooseGermanSpeechVoice()) finish();
+    };
+
+    const timeoutId = setTimeout(finish, timeoutMs);
+    window.speechSynthesis.addEventListener("voiceschanged", onVoicesChanged);
+
+    // Some browsers populate their voice list shortly after the first query.
+    if (chooseGermanSpeechVoice()) finish();
+  });
+}
+
+function splitGermanSpeechText(text, maxLength = SIERRA_SPEECH_CHUNK_LIMIT) {
+  const normalized = String(text || "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  if (!normalized) return [];
+
+  const sentences = normalized.match(/[^.!?]+(?:[.!?]+|$)/g) || [normalized];
+  const chunks = [];
+  let current = "";
+
+  const pushLongText = segment => {
+    let remaining = segment.trim();
+
+    while (remaining.length > maxLength) {
+      let cutAt = remaining.lastIndexOf(" ", maxLength);
+      if (cutAt < Math.floor(maxLength * 0.55)) cutAt = maxLength;
+
+      chunks.push(remaining.slice(0, cutAt).trim());
+      remaining = remaining.slice(cutAt).trim();
+    }
+
+    if (remaining) {
+      if (current && (current + " " + remaining).length <= maxLength) {
+        current += " " + remaining;
+      } else {
+        if (current) chunks.push(current);
+        current = remaining;
+      }
+    }
+  };
+
+  for (const sentence of sentences) {
+    const part = sentence.trim();
+    if (!part) continue;
+
+    if (part.length > maxLength) {
+      if (current) {
+        chunks.push(current);
+        current = "";
+      }
+      pushLongText(part);
+      continue;
+    }
+
+    if (!current) {
+      current = part;
+    } else if ((current + " " + part).length <= maxLength) {
+      current += " " + part;
+    } else {
+      chunks.push(current);
+      current = part;
+    }
+  }
+
+  if (current) chunks.push(current);
+  return chunks;
+}
 
 function stopSierraSpeech() {
   sierraSpeechRequestId++;
 
-  if (sierraSpeechAbortController) {
-    sierraSpeechAbortController.abort();
-    sierraSpeechAbortController = null;
+  if ("speechSynthesis" in window) {
+    // Cancels the current utterance and clears queued chunks.
+    window.speechSynthesis.cancel();
   }
 
-  if (activeSierraAudio) {
-    activeSierraAudio.onended = null;
-    activeSierraAudio.onerror = null;
-    activeSierraAudio.pause();
-    activeSierraAudio.removeAttribute("src");
-    activeSierraAudio.load();
-    activeSierraAudio = null;
-  }
-
-  if (activeSierraAudioUrl) {
-    URL.revokeObjectURL(activeSierraAudioUrl);
-    activeSierraAudioUrl = "";
-  }
-}
-
-function cacheSierraAudio(text, blob) {
-  if (SIERRA_TTS_CACHE.has(text)) {
-    SIERRA_TTS_CACHE.delete(text);
-  }
-
-  SIERRA_TTS_CACHE.set(text, blob);
-
-  while (SIERRA_TTS_CACHE.size > SIERRA_TTS_CACHE_LIMIT) {
-    const oldestKey = SIERRA_TTS_CACHE.keys().next().value;
-    SIERRA_TTS_CACHE.delete(oldestKey);
-  }
-}
-
-function getCachedSierraAudio(text) {
-  if (!SIERRA_TTS_CACHE.has(text)) return null;
-
-  const blob = SIERRA_TTS_CACHE.get(text);
-  SIERRA_TTS_CACHE.delete(text);
-  SIERRA_TTS_CACHE.set(text, blob);
-  return blob;
-}
-
-function cleanupSierraAudio(audio, objectUrl) {
-  audio.onended = null;
-  audio.onerror = null;
-  audio.pause();
-  audio.removeAttribute("src");
-  audio.load();
-
-  if (objectUrl) {
-    URL.revokeObjectURL(objectUrl);
-  }
-
-  if (activeSierraAudio === audio) {
-    activeSierraAudio = null;
-  }
-
-  if (activeSierraAudioUrl === objectUrl) {
-    activeSierraAudioUrl = "";
-  }
+  activeSierraUtterance = null;
 }
 
 async function speakResponse(text, languageHint = "de") {
-  const cleanText = String(text || "").trim();
-
-  // All Sprechen AI responses are German. Keep this parameter only
-  // for compatibility with earlier call sites.
+  // Sprechen AI is German-only. Keep languageHint for existing call sites.
   void languageHint;
 
+  const cleanText = stripChatFormatting(String(text || "")).trim();
   if (!cleanText) return;
 
   stopSierraSpeech();
   const requestId = sierraSpeechRequestId;
 
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
+    setStatus(
+      "Trình duyệt này không hỗ trợ đọc văn bản. Hãy mở Sprechen bằng phiên bản Chrome hoặc Edge mới.",
+      "error"
+    );
+    setSessionStatus("Không hỗ trợ giọng đọc");
+    return;
+  }
+
   try {
-    let audioBlob = getCachedSierraAudio(cleanText);
+    setSessionStatus("SIERRA đang chuẩn bị giọng Đức ...", true);
 
-    if (!audioBlob) {
-      if (Array.from(cleanText).length > 1200) {
-        throw new Error(
-          "Câu trả lời quá dài để tạo giọng Sierra trong một lượt. Hãy rút gọn nội dung rồi thử lại."
-        );
-      }
-
-      const controller = new AbortController();
-      sierraSpeechAbortController = controller;
-      setSessionStatus("SIERRA đang chuẩn bị giọng nói ...", true);
-
-      const response = await fetch(SPEAK_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          text: cleanText
-        }),
-        signal: controller.signal
-      });
-
-      if (requestId !== sierraSpeechRequestId) return;
-
-      if (!response.ok) {
-        const responseText = await response.text().catch(() => "");
-        let errorData = {};
-
-        try {
-          errorData = responseText ? JSON.parse(responseText) : {};
-        } catch (_) {
-          errorData = { rawResponse: responseText };
-        }
-
-        const upstreamStatus = errorData.upstreamStatus || response.status;
-        const rawDetail = errorData.detail;
-        const providerDetail = typeof rawDetail === "string"
-          ? rawDetail
-          : rawDetail && typeof rawDetail === "object"
-            ? (rawDetail.message || rawDetail.code || JSON.stringify(rawDetail))
-            : (errorData.rawResponse || "");
-
-        const providerCode =
-          errorData.code ||
-          (rawDetail && typeof rawDetail === "object" ? rawDetail.code : "") ||
-          "";
-
-        const messageParts = [
-          "ElevenLabs HTTP " + upstreamStatus,
-          providerCode ? "[" + providerCode + "]" : "",
-          providerDetail || errorData.error || "Không có thông tin lỗi chi tiết từ Worker."
-        ].filter(Boolean);
-
-        const diagnosticMessage = messageParts.join(": ").slice(0, 700);
-
-        console.error("Sierra TTS provider diagnostic:", {
-          workerStatus: response.status,
-          upstreamStatus,
-          providerCode,
-          providerDetail: String(providerDetail || "").slice(0, 500),
-          requestId: rawDetail && typeof rawDetail === "object" ? rawDetail.request_id : null
-        });
-
-        throw new Error(diagnosticMessage);
-      }
-
-      const contentType = String(response.headers.get("Content-Type") || "")
-        .toLowerCase();
-
-      if (!contentType.includes("audio/")) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.error ||
-          "Worker không trả về dữ liệu âm thanh hợp lệ."
-        );
-      }
-
-      audioBlob = await response.blob();
-
-      if (!audioBlob || audioBlob.size === 0) {
-        throw new Error("Sierra nhận được file âm thanh trống.");
-      }
-
-      if (requestId !== sierraSpeechRequestId) return;
-
-      cacheSierraAudio(cleanText, audioBlob);
-    }
+    const voice = await waitForGermanSpeechVoice();
 
     if (requestId !== sierraSpeechRequestId) return;
 
-    const objectUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio(objectUrl);
-
-    activeSierraAudio = audio;
-    activeSierraAudioUrl = objectUrl;
-    audio.preload = "auto";
-    audio.volume = 1;
-
-    audio.onended = () => {
-      cleanupSierraAudio(audio, objectUrl);
-      setSessionStatus(
-        isGoetheMode()
-          ? "Phần thi Goethe đang diễn ra"
-          : "Hội thoại đang diễn ra",
-        true
+    if (!voice) {
+      throw new Error(
+        "Không tìm thấy giọng đọc tiếng Đức trên thiết bị. Hãy cài gói German Speech trong Windows, sau đó tải lại trang Sprechen."
       );
-    };
+    }
 
-    audio.onerror = () => {
-      cleanupSierraAudio(audio, objectUrl);
-      setStatus("Không thể phát file âm thanh Sierra.", "error");
-      setSessionStatus("Lỗi phát giọng nói");
-    };
+    const chunks = splitGermanSpeechText(cleanText);
+    if (!chunks.length) return;
 
-    try {
-      await audio.play();
-      if (requestId === sierraSpeechRequestId) {
-        setSessionStatus("SIERRA đang nói ...", true);
-      }
-    } catch (playError) {
-      cleanupSierraAudio(audio, objectUrl);
+    let chunkIndex = 0;
 
-      if (playError?.name === "NotAllowedError") {
-        setStatus(
-          "Trình duyệt đã chặn tự động phát. Nhấn “Nghe bằng giọng Sierra” để nghe câu trả lời.",
-          "error"
+    const speakNextChunk = () => {
+      if (requestId !== sierraSpeechRequestId) return;
+
+      if (chunkIndex >= chunks.length) {
+        activeSierraUtterance = null;
+        setSessionStatus(
+          isGoetheMode()
+            ? "Phần thi Goethe đang diễn ra"
+            : "Hội thoại đang diễn ra",
+          true
         );
         return;
       }
 
-      throw playError;
-    }
-  } catch (error) {
-    if (error?.name === "AbortError") return;
+      const utterance = new SpeechSynthesisUtterance(chunks[chunkIndex++]);
+      utterance.voice = voice;
+      utterance.lang = voice.lang || SIERRA_GERMAN_SPEECH_LOCALE;
+      utterance.rate = SIERRA_GERMAN_SPEECH_RATE;
+      utterance.pitch = SIERRA_GERMAN_SPEECH_PITCH;
+      utterance.volume = 1;
 
-    if (requestId === sierraSpeechRequestId) {
-      console.error("Sierra TTS error:", error);
-      setStatus("Không thể phát giọng Sierra: " + error.message, "error");
-      setSessionStatus("Không thể kết nối giọng Sierra");
-    }
-  } finally {
-    if (requestId === sierraSpeechRequestId) {
-      sierraSpeechAbortController = null;
-    }
+      utterance.onstart = () => {
+        if (requestId === sierraSpeechRequestId) {
+          setSessionStatus("SIERRA đang nói ...", true);
+        }
+      };
+
+      utterance.onend = () => {
+        if (requestId !== sierraSpeechRequestId) return;
+
+        activeSierraUtterance = null;
+        if (chunkIndex < chunks.length) {
+          // Yield briefly between segments for reliable browser playback.
+          setTimeout(speakNextChunk, 35);
+        } else {
+          setSessionStatus(
+            isGoetheMode()
+              ? "Phần thi Goethe đang diễn ra"
+              : "Hội thoại đang diễn ra",
+            true
+          );
+        }
+      };
+
+      utterance.onerror = event => {
+        if (requestId !== sierraSpeechRequestId) return;
+
+        activeSierraUtterance = null;
+        if (event.error === "canceled" || event.error === "interrupted") return;
+
+        const detail = event.error === "not-allowed"
+          ? "Trình duyệt đã chặn phát tự động. Nhấn “Nghe bằng giọng Đức” bên dưới câu trả lời."
+          : "Không thể phát giọng Đức (" + (event.error || "unknown") + ").";
+
+        setStatus(detail, "error");
+        setSessionStatus("Lỗi phát giọng Đức");
+      };
+
+      activeSierraUtterance = utterance;
+      window.speechSynthesis.speak(utterance);
+    };
+
+    speakNextChunk();
+  } catch (error) {
+    if (requestId !== sierraSpeechRequestId) return;
+
+    console.error("Sierra free German speech error:", error);
+    setStatus(error.message || "Không thể phát giọng đọc tiếng Đức.", "error");
+    setSessionStatus("Không thể phát giọng Đức");
   }
 }
 
 
-// ========================================
 // 12. SEND TO AI
 // ========================================
 
