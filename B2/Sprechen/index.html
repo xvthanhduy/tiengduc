@@ -830,6 +830,119 @@ select:focus {
   .guidance-card { padding:14px; }
 }
 
+
+/* =========================================================
+   FREE CONVERSATION — separate setup and AI room
+   ========================================================= */
+.exam-room-modal { display: none; }
+.exam-room-modal.is-open { display: grid; }
+
+.free-conversation-launch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 18px;
+  padding: 19px 21px;
+  border: 1px solid #d9e6f8;
+  border-radius: 15px;
+  background: linear-gradient(135deg, rgba(255,255,255,.97), rgba(239,246,255,.96));
+  box-shadow: 0 8px 22px rgba(28,64,112,.07);
+}
+.free-conversation-launch[hidden] { display: none !important; }
+.free-conversation-launch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.free-conversation-launch-copy strong {
+  color: #1c355b;
+  font-size: 14px;
+  font-weight: 800;
+}
+.free-conversation-launch-copy span {
+  color: #647792;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.free-conversation-start-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 47px;
+  flex: 0 0 auto;
+  padding: 11px 19px;
+  border: 1px solid #195bd0;
+  border-radius: 10px;
+  color: #fff;
+  background: linear-gradient(135deg, #3978e8, #1555d5);
+  box-shadow: 0 7px 17px rgba(35,100,220,.18);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.free-conversation-start-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 21px rgba(35,100,220,.24);
+  background: linear-gradient(135deg, #4a87f2, #1d61e4);
+}
+.free-conversation-start-button .launch-arrow { font-size: 18px; line-height: 1; }
+
+.interaction-heading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.interaction-heading-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.room-close-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid #d7e2f1;
+  border-radius: 9px;
+  color: #52647e;
+  background: #f2f6fc;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+.room-close-button:hover {
+  color: #174fae;
+  background: #e5efff;
+  border-color: #b7cff4;
+}
+.room-close-button[hidden] { display: none !important; }
+
+@media(max-width:650px) {
+  .free-conversation-launch {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 13px;
+    padding: 15px;
+  }
+  .free-conversation-start-button { width: 100%; min-height: 49px; }
+  .exam-room-modal.is-open { padding: 9px; }
+  .exam-room-modal.is-open .speaking-interaction-area {
+    width: 100%;
+    height: calc(100dvh - 18px);
+    max-height: calc(100dvh - 18px);
+    border-radius: 15px;
+  }
+  .interaction-heading { padding: 12px 13px; }
+}
+
 </style>
 </head>
 
@@ -1017,13 +1130,29 @@ select:focus {
 
   </div>
 
+  <div class="free-conversation-launch" id="freeConversationStartArea">
+    <div class="free-conversation-launch-copy">
+      <strong>Sẵn sàng bắt đầu?</strong>
+      <span>Chọn trình độ và chủ đề, sau đó mở phòng trò chuyện riêng với SIERRA AI.</span>
+    </div>
+    <button class="free-conversation-start-button" id="startFreeConversationButton" type="button">
+      <span aria-hidden="true">🎙</span>
+      Bắt đầu trò chuyện
+      <span class="launch-arrow" aria-hidden="true">→</span>
+    </button>
+  </div>
+
 </section>
 
-<div class="exam-room-modal" id="examRoomModal" aria-label="Phòng thi nói với AI">
+<div class="exam-room-modal" id="examRoomModal" aria-label="Phòng trò chuyện với AI">
   <div class="speaking-interaction-area" id="speakingInteractionArea">
   <div class="interaction-heading">
-    <strong id="interactionTitle">Không gian hội thoại với AI</strong>
-    <span id="interactionDescription">Nói tiếng Đức qua micro, sau đó gửi câu trả lời để AI phản hồi.</span>
+    <div class="interaction-heading-copy">
+      <strong id="interactionTitle">Không gian hội thoại với AI</strong>
+      <span id="interactionDescription">Nói tiếng Đức qua micro, sau đó gửi câu trả lời để AI phản hồi.</span>
+    </div>
+    <button class="room-close-button" id="closeFreeRoomButton" type="button"
+      aria-label="Đóng phòng trò chuyện" title="Quay lại chọn trình độ và chủ đề" hidden>×</button>
   </div>
 
   <div class="session-info">
@@ -1041,9 +1170,9 @@ select:focus {
       <div class="welcome-icon">💬</div>
       <h2>Chào mừng đến với Sprechen AI!</h2>
       <p>
-        Hãy chọn trình độ và chủ đề hội thoại.
-        Nhấn nút micro để bắt đầu nói tiếng Đức.
-        Khi nói xong, nhấn Gửi cho AI để nhận phản hồi.
+        Phòng trò chuyện đã sẵn sàng.
+        Nhấn micro để bắt đầu nói tiếng Đức.
+        Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
       </p>
     </div>
 
@@ -1145,6 +1274,9 @@ const freeLevelSelect = document.getElementById("freeLevel");
 
 const speakingInteractionArea = document.getElementById("speakingInteractionArea");
 const examRoomModal = document.getElementById("examRoomModal");
+const freeConversationStartArea = document.getElementById("freeConversationStartArea");
+const startFreeConversationButton = document.getElementById("startFreeConversationButton");
+const closeFreeRoomButton = document.getElementById("closeFreeRoomButton");
 const interactionTitle = document.getElementById("interactionTitle");
 const interactionDescription = document.getElementById("interactionDescription");
 let examSessionStarted = false;
@@ -1284,19 +1416,26 @@ function buildTopicContext() {
 
 function updateExamVisibility() {
   const active = isGoetheMode();
-  if (active) {
-    examRoomModal.appendChild(speakingInteractionArea);
-  } else {
-    sprechenWorkspace.appendChild(speakingInteractionArea);
-  }
+
+  // Both modes share one conversation room; free mode opens it on demand.
+  examRoomModal.appendChild(speakingInteractionArea);
+
   examTaskSelect.closest(".goethe-panel").style.display = active ? "grid" : "none";
   document.querySelector(".settings").style.display = active ? "none" : "grid";
   document.getElementById("freeTopicField").style.display = active ? "none" : "";
-  workspaceModeLabel.textContent = active ? "Goethe-Prüfung B2/C1 · Prüfungstraining" : "Hội thoại tự do · Freies Gespräch";
+  if (freeConversationStartArea) freeConversationStartArea.hidden = active;
+  if (closeFreeRoomButton) closeFreeRoomButton.hidden = active;
+
+  workspaceModeLabel.textContent = active
+    ? "Goethe-Prüfung B2/C1 · Prüfungstraining"
+    : "Hội thoại tự do · Freies Gespräch";
+
   examBriefing.hidden = !active;
   if (!active && examGuidanceDialog.open) examGuidanceDialog.close();
+
   speakingInteractionArea.hidden = active;
   examRoomModal.classList.remove("is-open");
+
   if (active) {
     interactionTitle.textContent = "Phòng thi nói với AI";
     interactionDescription.textContent = "Giám khảo AI sẽ đưa ra yêu cầu bằng tiếng Đức. Hãy trả lời bằng micro, gửi câu trả lời và tiếp tục phần thi.";
@@ -1306,6 +1445,7 @@ function updateExamVisibility() {
     interactionDescription.textContent = "Nói tiếng Đức qua micro, sau đó gửi câu trả lời để AI phản hồi.";
     speakingInteractionArea.hidden = false;
   }
+
   if (!active) {
     clearInterval(prepTimerInterval);
     prepTimerInterval = null;
@@ -1483,7 +1623,7 @@ function openSprechenMode(mode) {
   updateButtons();
 
   if (mode === "free") {
-    setStatus("Hội thoại tự do đã sẵn sàng. Chọn chủ đề và nhấn micro để bắt đầu.");
+    setStatus("Chọn trình độ và chủ đề, sau đó nhấn “Bắt đầu trò chuyện” để mở phòng AI.");
   } else {
     setStatus("Chế độ luyện thi Goethe đã sẵn sàng. Chọn phần thi và chủ đề.");
   }
@@ -1496,10 +1636,66 @@ function returnToSprechenMenu() {
   }
   clearInterval(prepTimerInterval);
   prepTimerInterval = null;
+  examRoomModal.classList.remove("is-open");
   examBriefing.hidden = true;
   sprechenWorkspace.hidden = true;
   sprechenMenu.hidden = false;
 }
+
+function openFreeConversationRoom() {
+  if (activeSprechenMode !== "free") return;
+
+  if (isRecording || isProcessing) {
+    setStatus("Hãy hoàn tất lượt trò chuyện hiện tại trước khi mở lại phòng.", "error");
+    return;
+  }
+
+  levelSelect.value = freeLevelSelect.value;
+
+  if (!sessionActive) {
+    startNewConversation();
+  }
+
+  const levelLabel =
+    freeLevelSelect.options[freeLevelSelect.selectedIndex]?.text ||
+    freeLevelSelect.value;
+  const topicLabel =
+    topicSelect.options[topicSelect.selectedIndex]?.text ||
+    topicSelect.value;
+
+  interactionTitle.textContent = "Phòng trò chuyện với SIERRA AI";
+  interactionDescription.textContent =
+    levelLabel + " · " + topicLabel + " · Freies Gespräch";
+
+  if (closeFreeRoomButton) closeFreeRoomButton.hidden = false;
+
+  speakingInteractionArea.hidden = false;
+  examRoomModal.classList.add("is-open");
+  setStatus("Phòng trò chuyện đã sẵn sàng. Nhấn micro để bắt đầu nói tiếng Đức.");
+  setSessionStatus("Sẵn sàng trò chuyện", false);
+  updateButtons();
+}
+
+function closeFreeConversationRoom() {
+  if (activeSprechenMode !== "free") return;
+
+  if (isRecording || isProcessing) {
+    setStatus("Hãy kết thúc lượt ghi âm hoặc chờ AI trả lời trước khi đóng phòng.", "error");
+    return;
+  }
+
+  examRoomModal.classList.remove("is-open");
+  setStatus("Phòng trò chuyện đã được đóng. Cậu có thể mở lại mà không mất nội dung hội thoại.");
+}
+
+startFreeConversationButton.addEventListener("click", openFreeConversationRoom);
+closeFreeRoomButton.addEventListener("click", closeFreeConversationRoom);
+
+examRoomModal.addEventListener("click", event => {
+  if (event.target === examRoomModal && activeSprechenMode === "free") {
+    closeFreeConversationRoom();
+  }
+});
 
 freeModeButton.addEventListener("click", () => openSprechenMode("free"));
 examModeButton.addEventListener("click", () => openSprechenMode("goethe"));
@@ -2174,9 +2370,9 @@ function startNewConversation() {
       <div class="welcome-icon">💬</div>
       <h2>Chào mừng đến với Sprechen AI!</h2>
       <p>
-        Hãy chọn trình độ và chủ đề hội thoại.
-        Nhấn nút micro để bắt đầu nói tiếng Đức.
-        Khi nói xong, nhấn Gửi cho AI để nhận phản hồi.
+        Phòng trò chuyện đã sẵn sàng.
+        Nhấn micro để bắt đầu nói tiếng Đức.
+        Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
       </p>
     </div>
   `;
