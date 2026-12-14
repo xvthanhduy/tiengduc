@@ -1149,7 +1149,7 @@ select:focus {
   <div class="interaction-heading">
     <div class="interaction-heading-copy">
       <strong id="interactionTitle">Không gian hội thoại với AI</strong>
-      <span id="interactionDescription">Nói tiếng Đức qua micro, sau đó gửi câu trả lời để AI phản hồi.</span>
+      <span id="interactionDescription">Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh; phần thi Goethe vẫn tập trung vào tiếng Đức.</span>
     </div>
     <button class="room-close-button" id="closeFreeRoomButton" type="button"
       aria-label="Đóng phòng trò chuyện" title="Quay lại chọn trình độ và chủ đề" hidden>×</button>
@@ -1171,7 +1171,8 @@ select:focus {
       <h2>Chào mừng đến với Sprechen AI!</h2>
       <p>
         Phòng trò chuyện đã sẵn sàng.
-        Nhấn micro để bắt đầu nói tiếng Đức.
+        Nhấn micro để bắt đầu nói.
+        Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh.
         Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
       </p>
     </div>
@@ -2010,7 +2011,11 @@ async function startRecording() {
     micCaption.textContent = "Đang thu âm ...";
 
     setSessionStatus("Đang nghe bạn nói", true);
-    setStatus("Hãy nói tiếng Đức một cách tự nhiên.");
+    setStatus(
+      isGoetheMode()
+        ? "Phần thi Goethe sử dụng tiếng Đức. Hãy trả lời bằng tiếng Đức."
+        : "Cậu có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh."
+    );
 
     recordingInterval = setInterval(() => {
       const seconds = Math.floor(
@@ -2437,7 +2442,8 @@ function startNewConversation() {
       <h2>Chào mừng đến với Sprechen AI!</h2>
       <p>
         Phòng trò chuyện đã sẵn sàng.
-        Nhấn micro để bắt đầu nói tiếng Đức.
+        Nhấn micro để bắt đầu nói.
+        Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh.
         Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
       </p>
     </div>
@@ -2636,7 +2642,8 @@ function restoreFreeConversationState() {
           <h2>Chào mừng đến với Sprechen AI!</h2>
           <p>
             Phòng trò chuyện đã sẵn sàng.
-            Nhấn micro để bắt đầu nói tiếng Đức.
+            Nhấn micro để bắt đầu nói.
+            Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh.
             Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
           </p>
         </div>
