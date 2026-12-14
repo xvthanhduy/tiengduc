@@ -5802,13 +5802,12 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
 
 
 <script>
-/* SIERRA: preserve the active learning page across refresh and browser navigation. */
+/* SIERRA: route explicitly selected learning pages; clean root URL always opens Home. */
 (function () {
     const frame = document.getElementById("website");
     if (!frame) return;
 
     const PAGE_PARAM = "page";
-    const PAGE_STORAGE_KEY = "sierra_active_iframe_page_v1";
     const baseUrl = new URL(".", window.location.href);
     let firstFrameLoad = true;
     let ignoreNextFrameLoad = false;
@@ -5839,19 +5838,6 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
         return page ? new URL(page, baseUrl).href : null;
     }
 
-    function readPageFromStorage() {
-        try {
-            const page = normalizePage(
-                window.localStorage.getItem(PAGE_STORAGE_KEY)
-            );
-            return page && !isHomePage(page)
-                ? new URL(page, baseUrl).href
-                : null;
-        } catch (_) {
-            return null;
-        }
-    }
-
     function currentFramePage() {
         try {
             const current = new URL(frame.contentWindow.location.href);
@@ -5875,14 +5861,8 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
 
         if (isHomePage(normalized)) {
             address.searchParams.delete(PAGE_PARAM);
-            try {
-                window.localStorage.removeItem(PAGE_STORAGE_KEY);
-            } catch (_) {}
         } else {
             address.searchParams.set(PAGE_PARAM, normalized);
-            try {
-                window.localStorage.setItem(PAGE_STORAGE_KEY, normalized);
-            } catch (_) {}
         }
 
         const method = replace ? "replaceState" : "pushState";
@@ -5920,9 +5900,11 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
         }
     }
 
-    const savedPage = readPageFromAddress() || readPageFromStorage();
-    if (savedPage) {
-        frame.src = savedPage;
+    // Only an explicit ?page= URL may override the default Home iframe.
+    // A stale localStorage value must never redirect a fresh visit to an old page.
+    const addressPage = readPageFromAddress();
+    if (addressPage) {
+        frame.src = addressPage;
     }
 
     frame.addEventListener("load", function () {
@@ -5946,26 +5928,18 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
             firstFrameLoad = false;
             if (!isHome && currentParam !== page) {
                 writePageToAddress(page, true);
-            } else if (isHome) {
-                try {
-                    window.localStorage.removeItem(PAGE_STORAGE_KEY);
-                } catch (_) {}
             }
             return;
         }
 
         if (currentParam !== page) {
             writePageToAddress(page, false);
-        } else if (!isHome) {
-            try {
-                window.localStorage.setItem(PAGE_STORAGE_KEY, page);
-            } catch (_) {}
         }
     });
 
     window.addEventListener("popstate", function () {
         // Back/Forward must follow the address bar exactly.
-        // localStorage is only an initial-load fallback, not a history override.
+        // Without ?page=, return to the Home iframe.
         const target = readPageFromAddress();
         const fallback = new URL("home.html?v=2", baseUrl).href;
         const desired = target || fallback;
