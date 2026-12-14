@@ -1674,6 +1674,7 @@ function openFreeConversationRoom() {
   setStatus("Phòng trò chuyện đã sẵn sàng. Nhấn micro để bắt đầu nói tiếng Đức.");
   setSessionStatus("Sẵn sàng trò chuyện", false);
   updateButtons();
+  persistFreeConversationState();
 }
 
 function closeFreeConversationRoom() {
@@ -1686,6 +1687,7 @@ function closeFreeConversationRoom() {
 
   examRoomModal.classList.remove("is-open");
   setStatus("Phòng trò chuyện đã được đóng. Cậu có thể mở lại mà không mất nội dung hội thoại.");
+  persistFreeConversationState();
 }
 
 startFreeConversationButton.addEventListener("click", openFreeConversationRoom);
@@ -1706,7 +1708,9 @@ levelSelect.addEventListener("change", () => {
 });
 freeLevelSelect.addEventListener("change", () => {
   levelSelect.value = freeLevelSelect.value;
+  persistFreeConversationState();
 });
+topicSelect.addEventListener("change", persistFreeConversationState);
 examTaskSelect.addEventListener("change", renderExamBriefing);
 examTopicSelect.addEventListener("change", () => {
   activeExamTopic = "";
@@ -1765,6 +1769,7 @@ function addMessage(role, content) {
 
   conversation.appendChild(wrapper);
   scrollToBottom();
+  persistFreeConversationState();
 }
 
 function showTyping() {
@@ -2252,6 +2257,8 @@ async function sendToAI() {
       addMessage("user", pendingTranscript);
     }
 
+    persistFreeConversationState();
+
     setStatus("AI đang suy nghĩ và chuẩn bị phản hồi ...");
     setSessionStatus("AI đang trả lời", true);
 
@@ -2262,6 +2269,7 @@ async function sendToAI() {
     hideTyping();
 
     addMessage("assistant", answer);
+    persistFreeConversationState();
 
     // Chỉ xóa bản ghi và transcript khi Chat thành công.
     pendingTranscript = "";
@@ -2341,6 +2349,7 @@ function endConversation() {
   endButton.textContent = "Bắt đầu lại";
 
   updateButtons();
+  persistFreeConversationState();
 }
 
 
@@ -2388,6 +2397,7 @@ function startNewConversation() {
   setStatus("Một hội thoại mới đã được bắt đầu.", "success");
 
   updateButtons();
+  persistFreeConversationState();
 }
 
 
@@ -2413,11 +2423,235 @@ endButton.addEventListener("click", () => {
 });
 
 
+
+/* =========================================================
+   FREE CONVERSATION PERSISTENCE
+   Keeps text conversation and selected setup across refresh.
+   Microphone streams and unsent audio blobs are never stored.
+   ========================================================= */
+
+const FREE_SESSION_STORAGE_KEY = "sierra_speaking_free_session_v1";
+let isRestoringFreeSession = false;
+
+function getFreeConversationMessages() {
+  return Array.from(conversation.querySelectorAll(".message"))
+    .map(node => {
+      const contentNode = node.querySelector(".message-content");
+      const role = node.classList.contains("user")
+        ? "user"
+        : (node.classList.contains("assistant") ? "assistant" : "");
+      const text = contentNode ? contentNode.textContent.trim() : "";
+      return role && text ? { role, content: text.slice(0, 8000) } : null;
+    })
+    .filter(Boolean)
+    .slice(-24);
+}
+
+function persistFreeConversationState(options = {}) {
+  if (isRestoringFreeSession || activeSprechenMode !== "free") return;
+
+  try {
+    const snapshot = {
+      version: 1,
+      mode: "free",
+      level: freeLevelSelect.value,
+      topic: topicSelect.value,
+      roomOpen: examRoomModal.classList.contains("is-open"),
+      sessionActive: Boolean(sessionActive),
+      conversationHistory: Array.isArray(conversationHistory)
+        ? conversationHistory.slice(-12).filter(item =>
+            item &&
+            ["user", "assistant"].includes(item.role) &&
+            typeof item.content === "string"
+          ).map(item => ({
+            role: item.role,
+            content: item.content.slice(0, 8000)
+          }))
+        : [],
+      messages: getFreeConversationMessages(),
+      pendingTranscript: String(pendingTranscript || "").slice(0, 8000),
+      transcriptText: String(transcriptText.textContent || "").slice(0, 8000),
+      transcriptVisible: transcriptPanel.classList.contains("visible"),
+      recordingInterrupted: Boolean(options.recordingInterrupted),
+      savedAt: Date.now()
+    };
+
+    localStorage.setItem(
+      FREE_SESSION_STORAGE_KEY,
+      JSON.stringify(snapshot)
+    );
+  } catch (error) {
+    console.warn("Không thể lưu phiên Sprechen trên thiết bị:", error);
+  }
+}
+
+function clearPersistedFreeConversation() {
+  try {
+    localStorage.removeItem(FREE_SESSION_STORAGE_KEY);
+  } catch (error) {
+    console.warn("Không thể xóa phiên Sprechen đã lưu:", error);
+  }
+}
+
+function restoreFreeConversationState() {
+  let snapshot = null;
+
+  try {
+    const raw = localStorage.getItem(FREE_SESSION_STORAGE_KEY);
+    if (!raw) return false;
+
+    snapshot = JSON.parse(raw);
+  } catch (error) {
+    console.warn("Không thể đọc phiên Sprechen đã lưu:", error);
+    clearPersistedFreeConversation();
+    return false;
+  }
+
+  if (
+    !snapshot ||
+    snapshot.version !== 1 ||
+    snapshot.mode !== "free" ||
+    !["A1", "A2", "B1", "B2", "C1"].includes(snapshot.level) ||
+    !Array.from(topicSelect.options).some(option => option.value === snapshot.topic)
+  ) {
+    clearPersistedFreeConversation();
+    return false;
+  }
+
+  isRestoringFreeSession = true;
+
+  try {
+    activeSprechenMode = "free";
+    freeLevelSelect.value = snapshot.level;
+    levelSelect.value = snapshot.level;
+    topicSelect.value = snapshot.topic;
+
+    conversationHistory = Array.isArray(snapshot.conversationHistory)
+      ? snapshot.conversationHistory.slice(-12).filter(item =>
+          item &&
+          ["user", "assistant"].includes(item.role) &&
+          typeof item.content === "string" &&
+          item.content.trim()
+        ).map(item => ({
+          role: item.role,
+          content: item.content.slice(0, 8000)
+        }))
+      : [];
+
+    pendingTranscript = String(snapshot.pendingTranscript || "").slice(0, 8000);
+    recordedBlob = null;
+    audioChunks = [];
+    isRecording = false;
+    isProcessing = false;
+    sessionActive = snapshot.sessionActive !== false;
+
+    conversation.innerHTML = "";
+
+    const savedMessages = Array.isArray(snapshot.messages)
+      ? snapshot.messages.slice(-24)
+      : [];
+
+    if (savedMessages.length) {
+      savedMessages.forEach(item => {
+        if (
+          item &&
+          ["user", "assistant"].includes(item.role) &&
+          typeof item.content === "string" &&
+          item.content.trim()
+        ) {
+          addMessage(item.role, item.content.slice(0, 8000));
+        }
+      });
+    } else {
+      conversation.innerHTML = `
+        <div class="welcome" id="welcome">
+          <div class="welcome-icon">💬</div>
+          <h2>Chào mừng đến với Sprechen AI!</h2>
+          <p>
+            Phòng trò chuyện đã sẵn sàng.
+            Nhấn micro để bắt đầu nói tiếng Đức.
+            Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
+          </p>
+        </div>
+      `;
+    }
+
+    transcriptText.textContent = String(snapshot.transcriptText || "").slice(0, 8000);
+    transcriptPanel.classList.toggle("visible", Boolean(snapshot.transcriptVisible));
+
+    if (!sessionActive) {
+      endButton.textContent = "Bắt đầu lại";
+    } else {
+      endButton.textContent = "Kết thúc hội thoại";
+    }
+
+    micCaption.textContent = "Nhấn micro để tiếp tục thu âm";
+    recordingTime.textContent = "";
+    setSessionStatus(
+      sessionActive ? "Đã khôi phục hội thoại" : "Hội thoại đã kết thúc",
+      false
+    );
+
+    sprekenMenu.hidden = true;
+    sprekenWorkspace.hidden = false;
+    updateExamVisibility();
+
+    const levelLabel =
+      freeLevelSelect.options[freeLevelSelect.selectedIndex]?.text ||
+      freeLevelSelect.value;
+    const topicLabel =
+      topicSelect.options[topicSelect.selectedIndex]?.text ||
+      topicSelect.value;
+
+    interactionTitle.textContent = "Phòng trò chuyện với SIERRA AI";
+    interactionDescription.textContent =
+      levelLabel + " · " + topicLabel + " · Freies Gespräch";
+    speakingInteractionArea.hidden = false;
+
+    if (snapshot.roomOpen) {
+      examRoomModal.classList.add("is-open");
+      if (closeFreeRoomButton) closeFreeRoomButton.hidden = false;
+    } else {
+      examRoomModal.classList.remove("is-open");
+      if (closeFreeRoomButton) closeFreeRoomButton.hidden = false;
+    }
+
+    updateButtons();
+
+    if (snapshot.recordingInterrupted) {
+      setStatus(
+        "Trang đã được tải lại. Đoạn ghi âm chưa gửi không thể khôi phục; các tin nhắn trước đó vẫn được giữ. Cậu có thể bắt đầu ghi âm lại.",
+        "error"
+      );
+    } else if (pendingTranscript) {
+      setStatus(
+        "Đã khôi phục nội dung hội thoại. Có một câu trả lời đang chờ gửi; cậu có thể nhấn Gửi cho AI để tiếp tục.",
+        "success"
+      );
+    } else {
+      setStatus(
+        "Đã khôi phục cuộc trò chuyện trước đó. Cậu có thể tiếp tục ngay.",
+        "success"
+      );
+    }
+
+    // Clear the one-time interruption warning on the next normal save.
+    persistFreeConversationState();
+    return true;
+  } finally {
+    isRestoringFreeSession = false;
+  }
+}
+
+
 // ========================================
 // 16. INITIALIZATION
 // ========================================
 
 window.addEventListener("beforeunload", () => {
+  persistFreeConversationState({
+    recordingInterrupted: isRecording || Boolean(recordedBlob && !pendingTranscript)
+  });
   stopMicrophoneStream();
 
   if ("speechSynthesis" in window) {
@@ -2435,6 +2669,7 @@ if ("speechSynthesis" in window) {
 
 updateButtons();
 updateExamVisibility();
+restoreFreeConversationState();
 
 </script>
 
