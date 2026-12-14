@@ -1741,11 +1741,14 @@ document.getElementById("startExamNowButton").addEventListener("click", startExa
 // 5. CHAT MESSAGE
 // ========================================
 
-function addMessage(role, content) {
+function addMessage(role, content, languageHint = "") {
   removeWelcome();
 
   const wrapper = document.createElement("div");
   wrapper.className = "message " + role;
+  wrapper.dataset.language = normalizeSpeechLanguage(
+    languageHint || (role === "assistant" ? detectedReplyLanguage : detectedSpeechLanguage)
+  );
 
   const name = document.createElement("div");
   name.className = "message-name";
@@ -1769,7 +1772,10 @@ function addMessage(role, content) {
     speakButton.textContent = "🔊 Nghe câu trả lời";
 
     speakButton.addEventListener("click", () => {
-      speakGerman(content);
+      speakResponse(
+        content,
+        wrapper.dataset.language || (isGoetheMode() ? "de" : "auto")
+      );
     });
 
     actions.appendChild(speakButton);
@@ -2324,7 +2330,7 @@ async function sendToAI() {
     persistFreeConversationState();
 
     setStatus(
-      "AI đã trả lời. Bạn có thể tiếp tục hội thoại.",
+      "AI đã trả lời. Bạn có thể tiếp tục bằng tiếng Đức, tiếng Việt hoặc tiếng Anh.",
       "success"
     );
 
@@ -2492,7 +2498,13 @@ function getFreeConversationMessages() {
         ? "user"
         : (node.classList.contains("assistant") ? "assistant" : "");
       const text = contentNode ? contentNode.textContent.trim() : "";
-      return role && text ? { role, content: text.slice(0, 8000) } : null;
+      return role && text
+        ? {
+            role,
+            content: text.slice(0, 8000),
+            language: normalizeSpeechLanguage(node.dataset.language)
+          }
+        : null;
     })
     .filter(Boolean)
     .slice(-24);
@@ -2614,7 +2626,7 @@ function restoreFreeConversationState() {
           typeof item.content === "string" &&
           item.content.trim()
         ) {
-          addMessage(item.role, item.content.slice(0, 8000));
+          addMessage(item.role, item.content.slice(0, 8000), item.language || "");
         }
       });
     } else {
