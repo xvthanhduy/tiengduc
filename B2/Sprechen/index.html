@@ -288,6 +288,11 @@ select:focus {
   overflow-wrap: anywhere;
 }
 
+.message-content strong {
+  font-weight: 800;
+  color: inherit;
+}
+
 .user .message-content {
   color: white;
   background: var(--blue);
@@ -2462,11 +2467,51 @@ document.getElementById("startExamNowButton").addEventListener("click", startExa
 // 5. CHAT MESSAGE
 // ========================================
 
+function renderChatMessageContent(element, rawContent) {
+  const source = String(rawContent ?? "");
+  const boldPattern = /\*\*([\s\S]+?)\*\*/g;
+  let cursor = 0;
+  let match;
+
+  element.replaceChildren();
+
+  while ((match = boldPattern.exec(source)) !== null) {
+    if (match.index > cursor) {
+      element.appendChild(
+        document.createTextNode(source.slice(cursor, match.index))
+      );
+    }
+
+    const bold = document.createElement("strong");
+    bold.textContent = match[1];
+    element.appendChild(bold);
+
+    cursor = match.index + match[0].length;
+  }
+
+  if (cursor < source.length) {
+    element.appendChild(
+      document.createTextNode(source.slice(cursor))
+    );
+  }
+
+  // Preserve literal text safely; never interpret AI output as HTML.
+  if (cursor === 0 && source.length === 0) {
+    element.textContent = "";
+  }
+}
+
+function stripChatFormatting(rawContent) {
+  return String(rawContent ?? "").replace(/\*\*([\s\S]+?)\*\*/g, "$1");
+}
+
 function addMessage(role, content, languageHint = "") {
   removeWelcome();
 
+  const rawContent = String(content ?? "");
   const wrapper = document.createElement("div");
   wrapper.className = "message " + role;
+  wrapper.dataset.rawContent = rawContent;
   wrapper.dataset.language = normalizeSpeechLanguage(
     languageHint || (role === "assistant" ? detectedReplyLanguage : detectedSpeechLanguage)
   );
@@ -2478,7 +2523,7 @@ function addMessage(role, content, languageHint = "") {
 
   const messageContent = document.createElement("div");
   messageContent.className = "message-content";
-  messageContent.textContent = content;
+  renderChatMessageContent(messageContent, rawContent);
 
   wrapper.appendChild(name);
   wrapper.appendChild(messageContent);
@@ -2494,7 +2539,7 @@ function addMessage(role, content, languageHint = "") {
 
     speakButton.addEventListener("click", () => {
       speakResponse(
-        content,
+        stripChatFormatting(content),
         wrapper.dataset.language || (isGoetheMode() ? "de" : "auto")
       );
     });
@@ -3397,7 +3442,9 @@ function getFreeConversationMessages() {
       const role = node.classList.contains("user")
         ? "user"
         : (node.classList.contains("assistant") ? "assistant" : "");
-      const text = contentNode ? contentNode.textContent.trim() : "";
+      const text = node.dataset.rawContent !== undefined
+        ? node.dataset.rawContent.trim()
+        : (contentNode ? contentNode.textContent.trim() : "");
       return role && text
         ? {
             role,
