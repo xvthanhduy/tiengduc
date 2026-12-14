@@ -2519,6 +2519,7 @@ function restoreFreeConversationState() {
   }
 
   isRestoringFreeSession = true;
+  let restoredSuccessfully = false;
 
   try {
     activeSprechenMode = "free";
@@ -2635,11 +2636,12 @@ function restoreFreeConversationState() {
       );
     }
 
-    // Clear the one-time interruption warning on the next normal save.
-    persistFreeConversationState();
+    restoredSuccessfully = true;
     return true;
   } finally {
     isRestoringFreeSession = false;
+    // Clear one-time recording-interruption notice after restoring.
+    if (restoredSuccessfully) persistFreeConversationState();
   }
 }
 
