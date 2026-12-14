@@ -3972,12 +3972,45 @@ async function speakResponse(text, languageHint = "de") {
       if (requestId !== sierraSpeechRequestId) return;
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.error ||
-          errorData.detail ||
-          "Không thể tạo giọng nói Sierra. Mã lỗi: " + response.status
-        );
+        const responseText = await response.text().catch(() => "");
+        let errorData = {};
+
+        try {
+          errorData = responseText ? JSON.parse(responseText) : {};
+        } catch (_) {
+          errorData = { rawResponse: responseText };
+        }
+
+        const upstreamStatus = errorData.upstreamStatus || response.status;
+        const rawDetail = errorData.detail;
+        const providerDetail = typeof rawDetail === "string"
+          ? rawDetail
+          : rawDetail && typeof rawDetail === "object"
+            ? (rawDetail.message || rawDetail.code || JSON.stringify(rawDetail))
+            : (errorData.rawResponse || "");
+
+        const providerCode =
+          errorData.code ||
+          (rawDetail && typeof rawDetail === "object" ? rawDetail.code : "") ||
+          "";
+
+        const messageParts = [
+          "ElevenLabs HTTP " + upstreamStatus,
+          providerCode ? "[" + providerCode + "]" : "",
+          providerDetail || errorData.error || "Không có thông tin lỗi chi tiết từ Worker."
+        ].filter(Boolean);
+
+        const diagnosticMessage = messageParts.join(": ").slice(0, 700);
+
+        console.error("Sierra TTS provider diagnostic:", {
+          workerStatus: response.status,
+          upstreamStatus,
+          providerCode,
+          providerDetail: String(providerDetail || "").slice(0, 500),
+          requestId: rawDetail && typeof rawDetail === "object" ? rawDetail.request_id : null
+        });
+
+        throw new Error(diagnosticMessage);
       }
 
       const contentType = String(response.headers.get("Content-Type") || "")
