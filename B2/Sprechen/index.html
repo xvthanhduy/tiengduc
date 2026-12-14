@@ -1534,7 +1534,9 @@ async function startExaminerSession() {
     conversationHistory = [
       { role: "assistant", content: answer.trim() }
     ];
-    addMessage("assistant", answer.trim());
+    detectedSpeechLanguage = "de";
+    detectedReplyLanguage = "de";
+    addMessage("assistant", answer.trim(), "de");
     setStatus("Giám khảo AI đã đưa ra đề bài. Cậu hãy bắt đầu trả lời bằng micro.", "success");
     setSessionStatus("Phần thi Goethe đang diễn ra", true);
     speakResponse(answer.trim(), "de");
