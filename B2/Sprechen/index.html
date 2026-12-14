@@ -1321,6 +1321,7 @@ let recordingStartedAt = 0;
 let pendingTranscript = "";
 let detectedSpeechLanguage = "";
 let detectedReplyLanguage = "";
+let pendingSpeechAssessment = null;
 let stopRecordingPromise = null;
 let resolveRecordingStop = null;
 
@@ -1404,14 +1405,7 @@ function getExamConfig() {
 }
 
 function buildTopicContext() {
-  if (!isGoetheMode()) {
-    return [
-      "Freies Gespräch zum Thema: " + topicSelect.value + ".",
-      "MULTILINGUAL LANGUAGE POLICY: The learner may speak German, Vietnamese or English. Understand the latest message in its original language; do not assume that every transcript is German.",
-      "Automatically follow the language of the learner's latest message. Reply in the same language when the learner speaks Vietnamese or English. When the learner speaks German, continue in natural German appropriate to the selected CEFR level and gently correct only the most useful mistakes.",
-      "When the learner asks for a German explanation in Vietnamese or English, explain clearly in the requested language and then provide a natural German example. Never silently translate or rewrite the learner's words."
-    ].join(" ");
-  }
+  if (!isGoetheMode()) return topicSelect.value;
   const x = getExamConfig();
   return [
     "GOETHE-ZERTIFIKAT " + x.level + " – MÜNDLICHE PRÜFUNG.",
@@ -1452,7 +1446,7 @@ function updateExamVisibility() {
     examSessionStarted = false;
   } else {
     interactionTitle.textContent = "Không gian hội thoại với AI";
-    interactionDescription.textContent = "Có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh. SIERRA sẽ nhận diện ngôn ngữ và phản hồi phù hợp.";
+    interactionDescription.textContent = "Có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh. SIERRA luôn phản hồi bằng tiếng Đức.";
     speakingInteractionArea.hidden = false;
   }
 
@@ -1522,6 +1516,9 @@ async function startExaminerSession() {
       body: JSON.stringify({
         level: levelSelect.value,
         topic: buildTopicContext(),
+        conversationMode: "goethe",
+        inputLanguage: "de",
+        responseLanguage: "de",
         history: [{ role: "user", content: openingRequest }]
       })
     });
@@ -1681,7 +1678,7 @@ function openFreeConversationRoom() {
 
   speakingInteractionArea.hidden = false;
   examRoomModal.classList.add("is-open");
-  setStatus("Phòng trò chuyện đã sẵn sàng. Cậu có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh.");
+  setStatus("Phòng trò chuyện đã sẵn sàng. Cậu có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh; SIERRA sẽ phản hồi bằng tiếng Đức.");
   setSessionStatus("Sẵn sàng trò chuyện", false);
   updateButtons();
   persistFreeConversationState();
@@ -2146,9 +2143,27 @@ async function transcribeAudio(blob) {
     data.language || data.detectedLanguage || data.detected_language || data.lang
   );
 
+  const incomingAssessment =
+    data.speechAssessment && typeof data.speechAssessment === "object"
+      ? data.speechAssessment
+      : null;
+
   return {
     text: transcript.trim(),
-    language
+    language,
+    speechAssessment: incomingAssessment
+      ? {
+          needsRepeat: incomingAssessment.needsRepeat === true,
+          signal: String(incomingAssessment.signal || "").slice(0, 80),
+          flaggedSegments: Array.isArray(incomingAssessment.flaggedSegments)
+            ? incomingAssessment.flaggedSegments.slice(0, 5).map(item => ({
+                text: String(item?.text || "").slice(0, 240),
+                start: Number.isFinite(Number(item?.start)) ? Number(item.start) : null,
+                end: Number.isFinite(Number(item?.end)) ? Number(item.end) : null
+              }))
+            : []
+        }
+      : null
   };
 }
 
@@ -2157,7 +2172,7 @@ async function transcribeAudio(blob) {
 // 10. GROQ CHAT
 // ========================================
 
-async function getAIResponse(transcript) {
+async function getAIResponse(transcript, speechAssessment = null) {
   const nextHistory = [
     ...conversationHistory,
     {
@@ -2175,9 +2190,10 @@ async function getAIResponse(transcript) {
       level: levelSelect.value,
       topic: buildTopicContext(),
       conversationMode: isGoetheMode() ? "goethe" : "free",
-      inputLanguage: detectedSpeechLanguage || "auto",
+      inputLanguage: detectedSpeechLanguage || "unknown",
       supportedLanguages: ["de", "vi", "en"],
-      responseLanguage: isGoetheMode() ? "de" : (detectedSpeechLanguage || "auto"),
+      responseLanguage: "de",
+      speechAssessment: speechAssessment || null,
       history: nextHistory.slice(-12)
     })
   });
@@ -2209,7 +2225,7 @@ async function getAIResponse(transcript) {
       data.replyLanguage || data.reply_language || data.responseLanguage ||
       data.response_language || data.language
     ) ||
-    (isGoetheMode() ? "de" : (detectedSpeechLanguage || "de"));
+    "de";
 
   if (typeof answer !== "string" || !answer.trim()) {
     console.error("Groq response:", data);
@@ -2307,6 +2323,7 @@ async function sendToAI() {
       const transcription = await transcribeAudio(recordedBlob);
       pendingTranscript = transcription.text;
       detectedSpeechLanguage = transcription.language || "";
+      pendingSpeechAssessment = transcription.speechAssessment || null;
 
       transcriptText.textContent = pendingTranscript;
       transcriptPanel.classList.add("visible");
@@ -2321,7 +2338,7 @@ async function sendToAI() {
 
     showTyping();
 
-    const answer = await getAIResponse(pendingTranscript);
+    const answer = await getAIResponse(pendingTranscript, pendingSpeechAssessment);
 
     hideTyping();
 
@@ -2330,12 +2347,13 @@ async function sendToAI() {
 
     // Chỉ xóa bản ghi và transcript khi Chat thành công.
     pendingTranscript = "";
+    pendingSpeechAssessment = null;
     recordedBlob = null;
     audioChunks = [];
     persistFreeConversationState();
 
     setStatus(
-      "AI đã trả lời. Bạn có thể tiếp tục bằng tiếng Đức, tiếng Việt hoặc tiếng Anh.",
+      "AI đã trả lời bằng tiếng Đức. Bạn có thể tiếp tục nói bằng tiếng Đức, tiếng Việt hoặc tiếng Anh.",
       "success"
     );
 
@@ -2383,6 +2401,7 @@ function endConversation() {
   pendingTranscript = "";
   detectedSpeechLanguage = "";
   detectedReplyLanguage = "";
+  pendingSpeechAssessment = null;
 
   isRecording = false;
   sessionActive = false;
@@ -2432,6 +2451,7 @@ function startNewConversation() {
   pendingTranscript = "";
   detectedSpeechLanguage = "";
   detectedReplyLanguage = "";
+  pendingSpeechAssessment = null;
 
   isRecording = false;
   sessionActive = true;
@@ -2540,6 +2560,15 @@ function persistFreeConversationState(options = {}) {
       messages: getFreeConversationMessages(),
       pendingTranscript: String(pendingTranscript || "").slice(0, 8000),
       detectedSpeechLanguage: normalizeSpeechLanguage(detectedSpeechLanguage),
+      pendingSpeechAssessment: pendingSpeechAssessment
+        ? {
+            needsRepeat: pendingSpeechAssessment.needsRepeat === true,
+            signal: String(pendingSpeechAssessment.signal || "").slice(0, 80),
+            flaggedSegments: Array.isArray(pendingSpeechAssessment.flaggedSegments)
+              ? pendingSpeechAssessment.flaggedSegments.slice(0, 5)
+              : []
+          }
+        : null,
       transcriptText: String(transcriptText.textContent || "").slice(0, 8000),
       transcriptVisible: transcriptPanel.classList.contains("visible"),
       recordingInterrupted: Boolean(options.recordingInterrupted),
@@ -2612,6 +2641,16 @@ function restoreFreeConversationState() {
     pendingTranscript = String(snapshot.pendingTranscript || "").slice(0, 8000);
     detectedSpeechLanguage = normalizeSpeechLanguage(snapshot.detectedSpeechLanguage);
     detectedReplyLanguage = "";
+    pendingSpeechAssessment = snapshot.pendingSpeechAssessment &&
+      typeof snapshot.pendingSpeechAssessment === "object"
+      ? {
+          needsRepeat: snapshot.pendingSpeechAssessment.needsRepeat === true,
+          signal: String(snapshot.pendingSpeechAssessment.signal || "").slice(0, 80),
+          flaggedSegments: Array.isArray(snapshot.pendingSpeechAssessment.flaggedSegments)
+            ? snapshot.pendingSpeechAssessment.flaggedSegments.slice(0, 5)
+            : []
+        }
+      : null;
     recordedBlob = null;
     audioChunks = [];
     isRecording = false;
