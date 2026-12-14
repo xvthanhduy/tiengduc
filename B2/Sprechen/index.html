@@ -1009,7 +1009,7 @@ select:focus {
   height: 25px;
   flex: 0 0 25px;
   border-radius: 50%;
-  background: #e7efff url("../../assets/sierra-avatar.jpg") center 42% / cover no-repeat;
+  background: #e7efff url("https://xvthanhduy.github.io/tiengduc/assets/sierra-avatar.webp?v=1") center 42% / cover no-repeat;
   border: 1px solid rgba(35,91,185,.18);
   box-shadow: 0 2px 7px rgba(30,65,120,.12);
 }
@@ -1600,6 +1600,355 @@ select:focus {
   }
 }
 
+
+
+/* =========================================================
+   SIERRA VOICE ORB — COBALT LIQUID / SMOKE SURFACE
+   ========================================================= */
+
+.sierra-header-avatar {
+  background: #e7efff;
+  object-fit: cover;
+  object-position: 47% 42%;
+  image-rendering: auto;
+}
+
+.message.assistant .message-name::before {
+  background-image: url("https://xvthanhduy.github.io/tiengduc/assets/sierra-avatar.webp?v=1");
+  background-position: 47% 42%;
+  background-size: cover;
+}
+
+.exam-room-modal.is-open.is-free-room .sierra-presence-panel {
+  justify-content: center;
+  gap: 0;
+  padding: 25px 18px 30px;
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(42,103,221,.10), transparent 58%),
+    linear-gradient(155deg, #f1f6ff 0%, #eaf1fd 50%, #f7faff 100%);
+}
+
+.sierra-filter-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.sierra-orb-wrap {
+  width: min(100%, 390px);
+  margin: 0 auto 22px;
+}
+
+.sierra-orb {
+  width: 82%;
+  overflow: visible;
+  isolation: isolate;
+  border: 0;
+  background:
+    radial-gradient(ellipse at 30% 25%, rgba(174,220,255,.96) 0%, rgba(89,159,255,.72) 12%, transparent 33%),
+    radial-gradient(ellipse at 68% 31%, rgba(46,130,255,.95) 0%, transparent 36%),
+    radial-gradient(ellipse at 35% 72%, rgba(7,50,154,.98) 0%, transparent 43%),
+    radial-gradient(ellipse at 66% 70%, rgba(17,91,217,.96) 0%, transparent 46%),
+    radial-gradient(circle at 50% 48%, #2779eb 0%, #1556cf 52%, #0a328e 100%);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,.72),
+    0 0 0 11px rgba(48,111,223,.06),
+    0 0 0 24px rgba(48,111,223,.035),
+    0 18px 45px rgba(13,58,151,.21),
+    inset 0 0 27px rgba(1,27,93,.3);
+  animation: sierra-orb-breathe 5.2s ease-in-out infinite;
+}
+
+.sierra-orb::before,
+.sierra-orb::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: -1%;
+  display: block;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sierra-orb::before {
+  background:
+    radial-gradient(ellipse at 24% 32%, rgba(225,243,255,.88) 0 5%, rgba(109,181,255,.44) 17%, transparent 38%),
+    radial-gradient(ellipse at 73% 27%, rgba(42,134,255,.78) 0 8%, transparent 34%),
+    radial-gradient(ellipse at 72% 69%, rgba(5,38,123,.88) 0 13%, transparent 39%),
+    radial-gradient(ellipse at 30% 75%, rgba(108,178,255,.70) 0 8%, transparent 35%),
+    conic-gradient(from 40deg, transparent 0 12%, rgba(170,218,255,.24) 20%, transparent 31% 49%, rgba(3,39,129,.28) 60%, transparent 76%);
+  filter: blur(11px) url(#sierraLiquidWarp);
+  mix-blend-mode: screen;
+  opacity: .9;
+  transform-origin: 50% 50%;
+  animation: sierra-liquid-flow 8.5s ease-in-out infinite alternate;
+}
+
+.sierra-orb::after {
+  inset: 2%;
+  background:
+    radial-gradient(ellipse at 45% 21%, rgba(255,255,255,.48), transparent 24%),
+    radial-gradient(ellipse at 85% 51%, rgba(2,36,116,.38), transparent 28%),
+    radial-gradient(ellipse at 20% 58%, rgba(178,222,255,.34), transparent 28%),
+    repeating-radial-gradient(ellipse at 46% 48%, rgba(255,255,255,.055) 0 1px, transparent 2px 5px);
+  filter: blur(3px) url(#sierraLiquidWarp);
+  mix-blend-mode: soft-light;
+  opacity: .72;
+  animation: sierra-liquid-shimmer 6.8s ease-in-out infinite alternate;
+}
+
+.sierra-orb-ring { border-color: rgba(35,101,214,.18); }
+.sierra-orb-ring-one { inset: -8%; }
+.sierra-orb-ring-two { inset: -17%; opacity: .48; }
+.sierra-orb-ring-three { inset: -26%; opacity: .30; }
+
+.sierra-orb-core {
+  width: 29%;
+  z-index: 4;
+  border: 1px solid rgba(255,255,255,.98);
+  background: radial-gradient(circle at 34% 28%, #ffffff 0%, #fbfdff 62%, #eaf2ff 100%);
+  box-shadow:
+    0 2px 12px rgba(4,28,83,.20),
+    0 0 0 5px rgba(255,255,255,.12),
+    inset 0 1px 4px rgba(255,255,255,.96);
+}
+
+.sierra-orb-wave {
+  z-index: 5;
+  width: 61%;
+  height: 43%;
+  gap: 4px;
+}
+
+.sierra-orb-wave i {
+  width: 4px;
+  min-height: 3px;
+  background: linear-gradient(180deg, #5c9eff, #124bb9);
+  box-shadow: 0 0 5px rgba(36,107,220,.28);
+  opacity: .94;
+}
+
+.sierra-orb-wave i:nth-child(2),
+.sierra-orb-wave i:nth-child(6) { height: 42%; }
+.sierra-orb-wave i:nth-child(3),
+.sierra-orb-wave i:nth-child(5) { height: 72%; }
+.sierra-orb-wave i:nth-child(4) { height: 100%; }
+
+.sierra-orb[data-state="speaking"] {
+  animation-duration: 2s;
+  filter: saturate(1.15) brightness(1.06);
+}
+.sierra-orb[data-state="speaking"]::before {
+  animation-duration: 2.8s;
+  opacity: 1;
+}
+.sierra-orb[data-state="listening"] {
+  animation-duration: 2.5s;
+  filter: saturate(1.18) brightness(1.07);
+}
+.sierra-orb[data-state="thinking"]::before { animation-duration: 4.2s; }
+.sierra-orb[data-state="error"] { filter: saturate(.65); }
+
+.sierra-presence-name {
+  margin: 0;
+  color: #123f91;
+  font-size: 19px;
+  font-weight: 950;
+  letter-spacing: 5px;
+  line-height: 1.3;
+  text-shadow: 0 1px 0 rgba(255,255,255,.9);
+}
+
+@keyframes sierra-liquid-flow {
+  0% { transform: rotate(-10deg) scale(.98) translate(-1.5%, 1%); }
+  35% { transform: rotate(7deg) scale(1.035) translate(2%, -1.5%); }
+  70% { transform: rotate(-4deg) scale(1.015) translate(-1%, 2%); }
+  100% { transform: rotate(12deg) scale(1.045) translate(1.5%, -1%); }
+}
+
+@keyframes sierra-liquid-shimmer {
+  0% { transform: rotate(0deg) scale(.98); opacity: .52; }
+  50% { transform: rotate(19deg) scale(1.035); opacity: .84; }
+  100% { transform: rotate(-13deg) scale(1.01); opacity: .63; }
+}
+
+@media (max-width: 900px) {
+  .sierra-orb-wrap { width: min(100%, 340px); }
+}
+
+@media (max-width: 650px) {
+  .exam-room-modal.is-open.is-free-room .sierra-presence-panel {
+    padding: 13px 5px 18px;
+  }
+  .sierra-orb-wrap {
+    width: min(100%, 190px);
+    margin-bottom: 14px;
+  }
+  .sierra-orb { width: 84%; }
+  .sierra-presence-name {
+    font-size: 13px;
+    letter-spacing: 3px;
+  }
+  .sierra-orb-wave { gap: 2px; }
+  .sierra-orb-wave i { width: 2.5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sierra-orb,
+  .sierra-orb::before,
+  .sierra-orb::after {
+    animation: none !important;
+  }
+}
+
+
+/* =========================================================
+   CHAT APPEARANCE TOGGLE — LIGHT / DARK
+   ========================================================= */
+
+.controls-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-top: 5px;
+}
+
+.controls-footer-row .status-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  text-align: left;
+}
+
+.chat-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 31px;
+  padding: 6px 10px;
+  border: 1px solid #d6e1f1;
+  border-radius: 20px;
+  color: #536681;
+  background: rgba(255,255,255,.88);
+  font: inherit;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+}
+
+.chat-theme-toggle:hover {
+  transform: translateY(-1px);
+  border-color: #8fb2eb;
+  color: #174fae;
+}
+
+.chat-theme-toggle-icon { font-size: 13px; line-height: 1; }
+.chat-theme-toggle-label { white-space: nowrap; }
+
+.exam-room-modal.is-open:not(.is-free-room) .chat-theme-toggle { display: none; }
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .speaking-interaction-area {
+  background: #0b1425;
+  border-color: rgba(133,164,213,.22);
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .interaction-heading {
+  background: linear-gradient(110deg, #101d33, #142747);
+  border-color: rgba(126,157,205,.17);
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .sierra-heading-identity strong { color: #c8dcff; }
+.exam-room-modal.is-open.is-free-room.is-dark-theme .sierra-heading-identity span,
+.exam-room-modal.is-open.is-free-room.is-dark-theme .session-time { color: #90a6c7; }
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .session-info {
+  background: #101c30;
+  border-color: rgba(126,157,205,.17);
+  color: #d7e4f8;
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .session-label { color: #d7e4f8; }
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .free-chat-column {
+  background: #0d1728;
+  border-color: rgba(126,157,205,.16);
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .conversation {
+  background:
+    radial-gradient(ellipse at 10% 0%, rgba(38,87,160,.12), transparent 46%),
+    #0d1728;
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .message-name { color: #a8bddc; }
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .assistant .message-content {
+  color: #e1eaf8;
+  background: #17243a;
+  border-color: #263752;
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .user .message-content {
+  color: #fff;
+  background: linear-gradient(135deg, #2767d1, #174aab);
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .small-action { color: #9cb3d5; }
+.exam-room-modal.is-open.is-free-room.is-dark-theme .small-action:hover { color: #c6dcff; }
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .controls {
+  background: #101c30;
+  border-color: rgba(126,157,205,.18);
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .mic-caption,
+.exam-room-modal.is-open.is-free-room.is-dark-theme .recording-time { color: #a8bbd6; }
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .btn:not(.primary) {
+  color: #c3d2e8;
+  background: #192842;
+  border-color: #314461;
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .btn.danger { color: #ff9aa5; }
+.exam-room-modal.is-open.is-free-room.is-dark-theme .status-message { color: #9eb3d1; }
+.exam-room-modal.is-open.is-free-room.is-dark-theme .status-message.error { color: #ff9aa5; }
+.exam-room-modal.is-open.is-free-room.is-dark-theme .status-message.success { color: #81d8b4; }
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .chat-theme-toggle {
+  color: #d8e6fa;
+  background: #1b2d49;
+  border-color: #3c5272;
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .chat-theme-toggle:hover {
+  color: #fff;
+  border-color: #719ce0;
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .sierra-presence-panel {
+  background:
+    radial-gradient(ellipse at 50% 44%, rgba(31,91,197,.2), transparent 58%),
+    linear-gradient(155deg, #0c1930 0%, #102345 50%, #0b172b 100%);
+}
+
+.exam-room-modal.is-open.is-free-room.is-dark-theme .sierra-presence-name {
+  color: #bcd8ff;
+  text-shadow: 0 0 14px rgba(72,139,255,.28);
+}
+
+@media (max-width: 650px) {
+  .controls-footer-row { gap: 6px; }
+  .controls-footer-row .status-message { font-size: 9px; line-height: 1.35; }
+  .chat-theme-toggle { min-height: 29px; padding: 5px 8px; font-size: 9px; }
+}
+
 </style>
 </head>
 
@@ -1807,7 +2156,7 @@ select:focus {
       <div class="interaction-heading-copy">
         <img
           class="sierra-header-avatar"
-          src="../../assets/sierra-avatar.jpg"
+          src="https://xvthanhduy.github.io/tiengduc/assets/sierra-avatar.webp?v=1"
           alt="SIERRA AI"
           width="58"
           height="58"
@@ -1867,37 +2216,51 @@ select:focus {
             <button class="btn danger" id="endButton">Kết thúc hội thoại</button>
           </div>
 
-          <div class="status-message" id="statusMessage">
-            Nhấn micro để bắt đầu cuộc trò chuyện.
+          <div class="controls-footer-row">
+            <div class="status-message" id="statusMessage">
+              Nhấn micro để bắt đầu cuộc trò chuyện.
+            </div>
+            <button
+              class="chat-theme-toggle"
+              id="chatThemeToggleButton"
+              type="button"
+              aria-label="Bật chế độ tối"
+              aria-pressed="false"
+              title="Bật chế độ tối"
+            >
+              <span class="chat-theme-toggle-icon" id="chatThemeToggleIcon" aria-hidden="true">☾</span>
+              <span class="chat-theme-toggle-label" id="chatThemeToggleLabel">Chế độ tối</span>
+            </button>
           </div>
         </div>
       </section>
 
-      <aside class="sierra-presence-panel" aria-label="Trạng thái giọng nói SIERRA">
-        <div class="sierra-presence-kicker">SIERRA VOICE INTERFACE</div>
+      <aside class="sierra-presence-panel" aria-label="SIERRA voice visualizer">
+        <svg class="sierra-filter-defs" aria-hidden="true" focusable="false">
+          <defs>
+            <filter id="sierraLiquidWarp" x="-18%" y="-18%" width="136%" height="136%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="3" seed="12" result="smoke">
+                <animate attributeName="baseFrequency" values="0.018 0.026;0.025 0.017;0.014 0.023;0.018 0.026" dur="12s" repeatCount="indefinite"/>
+              </feTurbulence>
+              <feDisplacementMap in="SourceGraphic" in2="smoke" scale="24" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+          </defs>
+        </svg>
 
         <div class="sierra-orb-wrap">
           <div class="sierra-orb" id="sierraVoiceOrb" data-state="idle" role="img" aria-label="SIERRA đang sẵn sàng">
             <span class="sierra-orb-ring sierra-orb-ring-one"></span>
             <span class="sierra-orb-ring sierra-orb-ring-two"></span>
             <span class="sierra-orb-ring sierra-orb-ring-three"></span>
-            <span class="sierra-orb-sheen"></span>
             <span class="sierra-orb-core">
               <span class="sierra-orb-wave" aria-hidden="true">
-                <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
               </span>
             </span>
           </div>
         </div>
 
         <div class="sierra-presence-name">SIERRA</div>
-        <div class="sierra-orb-caption" id="sierraOrbCaption" aria-live="polite">Sẵn sàng trò chuyện</div>
-        <div class="sierra-presence-detail">Deutsch · Persönlicher KI-Begleiter</div>
-
-        <div class="sierra-presence-avatar">
-          <img src="../../assets/sierra-avatar.jpg" alt="" width="42" height="42">
-          <span>Giọng nói chính thức</span>
-        </div>
       </aside>
     </div>
   </div>
@@ -1962,7 +2325,10 @@ const closeFreeRoomButton = document.getElementById("closeFreeRoomButton");
 const interactionTitle = document.getElementById("interactionTitle");
 const interactionDescription = document.getElementById("interactionDescription");
 const sierraVoiceOrb = document.getElementById("sierraVoiceOrb");
-const sierraOrbCaption = document.getElementById("sierraOrbCaption");
+const chatThemeToggleButton = document.getElementById("chatThemeToggleButton");
+const chatThemeToggleIcon = document.getElementById("chatThemeToggleIcon");
+const chatThemeToggleLabel = document.getElementById("chatThemeToggleLabel");
+const SIERRA_CHAT_THEME_STORAGE_KEY = "sierra_free_room_theme_v1";
 let examSessionStarted = false;
 let activeExamTopic = "";
 let examEntryLocked = false;
@@ -2044,24 +2410,19 @@ function setSessionStatus(message, active = false) {
   sessionStatus.textContent = message;
   statusDot.classList.toggle("active", active);
 
-  if (!sierraVoiceOrb || !sierraOrbCaption) return;
+  if (!sierraVoiceOrb) return;
 
   const normalized = String(message || "").toLowerCase();
   let state = "idle";
-  let caption = "Sẵn sàng trò chuyện";
 
   if (/đang nghe|đang thu âm|listening/.test(normalized)) {
     state = "listening";
-    caption = "SIERRA đang lắng nghe";
   } else if (/đang nói|đang phát|speaking/.test(normalized)) {
     state = "speaking";
-    caption = "SIERRA đang nói";
   } else if (/đang chuẩn bị|đang xử lý|đang trả lời|whisper|suy nghĩ|processing/.test(normalized)) {
     state = "thinking";
-    caption = "SIERRA đang xử lý";
   } else if (/lỗi|không thể kết nối|không thể phát/.test(normalized)) {
     state = "error";
-    caption = "Kết nối giọng nói gặp lỗi";
   }
 
   sierraVoiceOrb.dataset.state = state;
@@ -2073,10 +2434,60 @@ function setSessionStatus(message, active = false) {
         ? "SIERRA đang lắng nghe"
         : state === "thinking"
           ? "SIERRA đang xử lý"
-          : "SIERRA đang sẵn sàng"
+          : state === "error"
+            ? "Kết nối giọng nói SIERRA gặp lỗi"
+            : "SIERRA đang sẵn sàng"
   );
-  sierraOrbCaption.textContent = caption;
 }
+
+function applyChatTheme(theme, persist = true) {
+  const isDark = theme === "dark";
+  examRoomModal.classList.toggle("is-dark-theme", isDark);
+
+  if (chatThemeToggleButton) {
+    chatThemeToggleButton.setAttribute("aria-pressed", String(isDark));
+    chatThemeToggleButton.setAttribute(
+      "aria-label",
+      isDark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối"
+    );
+    chatThemeToggleButton.title = isDark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
+  }
+
+  if (chatThemeToggleIcon) chatThemeToggleIcon.textContent = isDark ? "☀" : "☾";
+  if (chatThemeToggleLabel) chatThemeToggleLabel.textContent = isDark ? "Chế độ sáng" : "Chế độ tối";
+
+  if (persist) {
+    try {
+      localStorage.setItem(SIERRA_CHAT_THEME_STORAGE_KEY, isDark ? "dark" : "light");
+    } catch (error) {
+      console.warn("Không thể lưu chế độ giao diện Sprechen:", error);
+    }
+  }
+}
+
+function initializeChatTheme() {
+  let savedTheme = "light";
+
+  try {
+    savedTheme = localStorage.getItem(SIERRA_CHAT_THEME_STORAGE_KEY) === "dark"
+      ? "dark"
+      : "light";
+  } catch (error) {
+    console.warn("Không thể đọc chế độ giao diện Sprechen:", error);
+  }
+
+  applyChatTheme(savedTheme, false);
+
+  if (chatThemeToggleButton) {
+    chatThemeToggleButton.addEventListener("click", () => {
+      const nextTheme = examRoomModal.classList.contains("is-dark-theme")
+        ? "light"
+        : "dark";
+      applyChatTheme(nextTheme);
+    });
+  }
+}
+
 
 function updateButtons() {
   micButton.disabled =
@@ -3692,6 +4103,7 @@ window.addEventListener("beforeunload", () => {
   stopSierraSpeech();
 });
 
+initializeChatTheme();
 updateButtons();
 updateExamVisibility();
 restoreFreeConversationState();
