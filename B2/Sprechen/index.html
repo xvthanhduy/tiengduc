@@ -1149,7 +1149,7 @@ select:focus {
   <div class="interaction-heading">
     <div class="interaction-heading-copy">
       <strong id="interactionTitle">Không gian hội thoại với AI</strong>
-      <span id="interactionDescription">Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh; phần thi Goethe vẫn tập trung vào tiếng Đức.</span>
+      <span id="interactionDescription">Hội thoại và luyện thi chỉ sử dụng tiếng Đức. Sierra chấp nhận giọng vùng miền khi lời nói dễ hiểu.</span>
     </div>
     <button class="room-close-button" id="closeFreeRoomButton" type="button"
       aria-label="Đóng phòng trò chuyện" title="Quay lại chọn trình độ và chủ đề" hidden>×</button>
@@ -1172,7 +1172,8 @@ select:focus {
       <p>
         Phòng trò chuyện đã sẵn sàng.
         Nhấn micro để bắt đầu nói.
-        Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh.
+        Sprechen AI sử dụng tiếng Đức. Hãy nói tự nhiên theo giọng của cậu.
+        Không cần ép phát âm theo một giọng Hochdeutsch duy nhất.
         Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
       </p>
     </div>
@@ -1457,7 +1458,7 @@ function updateExamVisibility() {
     examSessionStarted = false;
   } else {
     interactionTitle.textContent = "Không gian hội thoại với AI";
-    interactionDescription.textContent = "Có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh. SIERRA luôn phản hồi bằng tiếng Đức.";
+    interactionDescription.textContent = "Hội thoại tự do chỉ sử dụng tiếng Đức. Sierra chấp nhận giọng vùng miền khi lời nói dễ hiểu.";
     speakingInteractionArea.hidden = false;
   }
 
@@ -1691,7 +1692,7 @@ function openFreeConversationRoom() {
 
   speakingInteractionArea.hidden = false;
   examRoomModal.classList.add("is-open");
-  setStatus("Phòng trò chuyện đã sẵn sàng. Cậu có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh; SIERRA sẽ phản hồi bằng tiếng Đức.");
+  setStatus("Phòng trò chuyện đã sẵn sàng. Cậu hãy nói tiếng Đức một cách tự nhiên; không cần ép giọng theo Hochdeutsch.");
   setSessionStatus("Sẵn sàng trò chuyện", false);
   updateButtons();
   persistFreeConversationState();
@@ -2022,7 +2023,7 @@ async function startRecording() {
     setStatus(
       isGoetheMode()
         ? "Phần thi Goethe sử dụng tiếng Đức. Hãy trả lời bằng tiếng Đức."
-        : "Cậu có thể nói tiếng Đức, tiếng Việt hoặc tiếng Anh."
+        : "Hãy nói tiếng Đức một cách tự nhiên; Sierra chấp nhận giọng vùng miền dễ hiểu."
     );
 
     recordingInterval = setInterval(() => {
@@ -2201,8 +2202,7 @@ async function getAIResponse(transcript, speechAssessment = null) {
       level: levelSelect.value,
       topic: buildTopicContext(),
       conversationMode: isGoetheMode() ? "goethe" : "free",
-      inputLanguage: detectedSpeechLanguage || "unknown",
-      supportedLanguages: ["de", "vi", "en"],
+      inputLanguage: "de",
       responseLanguage: "de",
       speechAssessment: speechAssessment || null,
       history: nextHistory.slice(-12)
@@ -2485,7 +2485,7 @@ async function sendToAI() {
         throw new Error("Chưa có bản ghi âm để gửi.");
       }
 
-      setStatus("Đang nhận diện ngôn ngữ và chuyển lời nói thành văn bản ...");
+      setStatus("Đang nhận diện lời nói tiếng Đức và chuyển thành văn bản ...");
       setSessionStatus("Whisper đang xử lý", true);
 
       const transcription = await transcribeAudio(recordedBlob);
@@ -2521,7 +2521,7 @@ async function sendToAI() {
     persistFreeConversationState();
 
     setStatus(
-      "AI đã trả lời bằng tiếng Đức. Bạn có thể tiếp tục nói bằng tiếng Đức, tiếng Việt hoặc tiếng Anh.",
+      "AI đã trả lời bằng tiếng Đức. Cậu có thể tiếp tục nói tự nhiên bằng tiếng Đức.",
       "success"
     );
 
@@ -2627,7 +2627,8 @@ function startNewConversation() {
       <p>
         Phòng trò chuyện đã sẵn sàng.
         Nhấn micro để bắt đầu nói.
-        Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh.
+        Sprechen AI sử dụng tiếng Đức. Hãy nói tự nhiên theo giọng của cậu.
+        Không cần ép phát âm theo một giọng Hochdeutsch duy nhất.
         Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
       </p>
     </div>
@@ -2846,7 +2847,8 @@ function restoreFreeConversationState() {
           <p>
             Phòng trò chuyện đã sẵn sàng.
             Nhấn micro để bắt đầu nói.
-            Hội thoại tự do hỗ trợ tiếng Đức, tiếng Việt và tiếng Anh.
+            Sprechen AI sử dụng tiếng Đức. Hãy nói tự nhiên theo giọng của cậu.
+            Không cần ép phát âm theo một giọng Hochdeutsch duy nhất.
             Khi nói xong, nhấn Gửi cho AI để tiếp tục hội thoại.
           </p>
         </div>
