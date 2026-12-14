@@ -2271,6 +2271,8 @@ function stopSierraSpeech() {
   }
 
   if (activeSierraAudio) {
+    activeSierraAudio.onended = null;
+    activeSierraAudio.onerror = null;
     activeSierraAudio.pause();
     activeSierraAudio.removeAttribute("src");
     activeSierraAudio.load();
@@ -2929,11 +2931,6 @@ window.addEventListener("beforeunload", () => {
     recordingInterrupted: isRecording || Boolean(recordedBlob && !pendingTranscript)
   });
   stopMicrophoneStream();
-
-  stopSierraSpeech();
-});
-
-window.addEventListener("beforeunload", () => {
   stopSierraSpeech();
 });
 
