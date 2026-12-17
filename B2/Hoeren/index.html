@@ -55,7 +55,21 @@ h1{display:inline-block;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-sp
 .duration{white-space:nowrap;border:1px solid var(--border);border-radius:999px;padding:5px 8px;font-size:10px;color:#64748b;background:#fff}
 .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
 .meta span{font-size:9px;color:#5c6d83;border:1px solid var(--border);border-radius:999px;padding:4px 7px;background:#fff}
-.audio-box{margin-top:12px;padding:12px;border-radius:12px;background:linear-gradient(120deg,#edf4ff,#f6f9ff);border:1px solid #dce7f8}
+.scene-banner{
+  display:flex;align-items:center;gap:11px;margin-top:12px;padding:11px 13px;
+  border:1px solid #d9e5f5;border-radius:12px;background:linear-gradient(120deg,#f5f8fd,#fff);
+}
+.scene-banner[hidden]{display:none}
+.scene-banner-icon{
+  width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;
+  border-radius:10px;background:#e8f0fc;color:#3978e8;font-size:18px;font-weight:800;
+}
+.scene-banner-copy{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.scene-banner-kicker{font-size:9px;letter-spacing:1px;font-weight:850;color:#3978e8}
+.scene-banner-copy strong{font-size:12px;color:#2e4058;line-height:1.35}
+.scene-banner-copy small{font-size:10px;line-height:1.45;color:#718096}
+.scene-cast{max-width:38%;font-size:10px;font-weight:750;line-height:1.4;color:#42618c;text-align:right}
+.audio-box{margin-top:10px;padding:12px;border-radius:12px;background:linear-gradient(120deg,#edf4ff,#f6f9ff);border:1px solid #dce7f8}
 .audio-top{display:flex;align-items:center;gap:10px}
 .sound-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#3978e815;color:var(--blue);font-size:18px}
 .audio-info{flex:1;min-width:0}.audio-info strong{display:block;font-size:11px;color:#34445a}.audio-info small{color:#718096;font-size:9px}
@@ -220,14 +234,15 @@ h1{display:inline-block;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-sp
       <select class="toolbar-select level-select" id="levelSelect" aria-label="Chọn cấp độ tiếng Đức">
         <option value="A1">A1 · Anfänger</option>
         <option value="A2">A2 · Grundstufe</option>
-        <option value="B1" selected>B1 · Mittelstufe</option>
-        <option value="B2">B2 · Selbstständige Sprachverwendung</option>
+        <option value="B1">B1 · Mittelstufe</option>
+        <option value="B2" selected>B2 · Selbstständige Sprachverwendung</option>
         <option value="C1">C1 · Fortgeschritten</option>
       </select>
       <label class="select-label topic-label" for="topicSelect">Chủ đề</label>
       <select class="toolbar-select topic-select" id="topicSelect" aria-label="Chọn chủ đề luyện nghe">
         <optgroup label="Alltag & Gesellschaft">
           <option value="alltag">Arzt & Gesundheit</option>
+          <option value="vorsorge" selected>Vorsorgeuntersuchung · Hausarztpraxis</option>
           <option value="einkaufen">Einkaufen & Konsum</option>
           <option value="wohnen">Wohnen & Nachbarschaft</option>
           <option value="familie">Familie & Beziehungen</option>
@@ -269,10 +284,19 @@ h1{display:inline-block;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-sp
       <section class="lesson-panel">
         <div class="lesson-head"><div><div class="eyebrow" id="lessonType">ALLTAG · B1</div><div class="lesson-title" id="lessonTitle">Ein Termin beim Arzt</div><p class="lesson-desc" id="lessonDesc">Nghe hội thoại và xác định thông tin quan trọng.</p></div><span class="duration" id="duration">~ 1:00</span></div>
         <div class="meta"><span id="levelTag">B1</span><span id="levelLabel">B1 · Mittelstufe</span><span id="formatTag">Dialog</span><span>5 Fragen</span></div>
+        <div class="scene-banner" id="sceneBanner">
+          <div class="scene-banner-icon" aria-hidden="true">⌂</div>
+          <div class="scene-banner-copy">
+            <span class="scene-banner-kicker">SZENARIO · HÖRUMGEBUNG</span>
+            <strong id="sceneLocation">Hausarztpraxis · Deutschland</strong>
+            <small id="sceneEnvironment">Ein Gespräch zwischen Ärztin, Patientin und Empfang.</small>
+          </div>
+          <div class="scene-cast" id="sceneCast">3 Stimmen</div>
+        </div>
         <div class="audio-box">
-          <div class="audio-top"><div class="sound-icon">♫</div><div class="audio-info"><strong>Hörverstehen · Audio</strong><small id="audioStatus">Sẵn sàng phát · Giọng đọc tiếng Đức trên thiết bị</small></div><button class="control" id="speedBtn">0.9×</button></div>
+          <div class="audio-top"><div class="sound-icon">♫</div><div class="audio-info"><strong>Hörverstehen · Szenen-Audio</strong><small id="audioStatus">Sẵn sàng dựng hội thoại đa giọng</small></div><button class="control" id="speedBtn">1×</button></div>
           <div class="audio-controls"><button class="play" id="playBtn" aria-label="Phát audio">▶</button><button class="control" id="restartBtn" title="Phát lại">↺</button><div class="progress-wrap"><div class="progress"><i id="progressFill"></i></div><div class="time-row"><span id="elapsed">00:00</span><span id="total">--:--</span></div></div></div>
-          <div class="notice">Bản thử nghiệm dùng giọng đọc tiếng Đức có sẵn trên trình duyệt. Audio AI sẽ được kết nối ở giai đoạn tiếp theo.</div>
+          <div class="notice">Azure Speech dựng các lượt thoại bằng giọng riêng cho từng nhân vật. Bài có bối cảnh phù hợp sẽ kèm âm thanh môi trường ở mức nhẹ.</div>
         </div>
         <div class="transcript" id="transcript"><strong>Transkript</strong><p id="transcriptText"></p><small>Hãy thử nghe trước khi xem nội dung.</small></div>
       </section>
@@ -328,8 +352,53 @@ umwelt:{type:"UMWELT · B2",title:"Weniger Plastik im Alltag",desc:"Nghe các bi
 digital:{type:"DIGITAL · B2",title:"Digitale Medien bewusst nutzen",desc:"Nghe về việc sử dụng phương tiện số có ý thức và cân bằng thời gian.",duration:"~ 0:52",format:"Interview",text:"Digitale Medien erleichtern unseren Alltag, können aber auch viel Aufmerksamkeit beanspruchen. Fachleute empfehlen deshalb, feste Zeiten ohne Smartphone einzuplanen. Besonders hilfreich ist es, Benachrichtigungen zu reduzieren und das Handy während Gesprächen beiseitezulegen. So bleibt mehr Raum für persönliche Begegnungen und konzentriertes Arbeiten.",qs:[{q:"Welches Problem können digitale Medien verursachen?",opts:["Sie beanspruchen viel Aufmerksamkeit","Sie funktionieren nur nachts","Sie verhindern jede Kommunikation"],a:0,why:"Bài nghe cho biết truyền thông số có thể chiếm nhiều sự chú ý."},{q:"Was wird empfohlen?",opts:["Mehr Benachrichtigungen","Feste Zeiten ohne Smartphone","Das Handy ständig zu prüfen"],a:1,why:"Chuyên gia khuyên nên lên lịch những khoảng thời gian không dùng điện thoại."},{q:"Was kann dadurch mehr Raum bekommen?",opts:["Persönliche Begegnungen","Online-Werbung","Weitere Bildschirmzeit"],a:0,why:"Cách sử dụng có ý thức tạo thêm không gian cho gặp gỡ trực tiếp."}]},
 kultur:{type:"KULTUR · B1",title:"Ein Besuch in der Stadtbibliothek",desc:"Nghe giới thiệu về các hoạt động và dịch vụ tại thư viện.",duration:"~ 0:46",format:"Dialog",text:"Wussten Sie, dass unsere Stadtbibliothek nicht nur Bücher anbietet? Es gibt auch Sprachcafés, Lesungen und einen ruhigen Arbeitsbereich. Für Studierende ist besonders der Gruppenraum interessant, den man kostenlos reservieren kann. Die Öffnungszeiten am Samstag wurden übrigens bis siebzehn Uhr verlängert.",qs:[{q:"Was bietet die Bibliothek zusätzlich zu Büchern?",opts:["Sprachcafés und Lesungen","Nur Filme","Sportkurse"],a:0,why:"Ngoài sách, thư viện còn có Sprachcafé và các buổi đọc sách."},{q:"Was können Studierende kostenlos reservieren?",opts:["Einen Computer","Einen Gruppenraum","Einen Parkplatz"],a:1,why:"Sinh viên có thể đặt phòng học nhóm miễn phí."},{q:"Bis wann ist die Bibliothek samstags geöffnet?",opts:["Bis 15 Uhr","Bis 16 Uhr","Bis 17 Uhr"],a:2,why:"Giờ mở cửa thứ Bảy được kéo dài đến 17 giờ."}]},
 gesellschaft:{type:"GESELLSCHAFT · C1",title:"Neue Formen des freiwilligen Engagements",desc:"Nghe phân tích về hoạt động tình nguyện linh hoạt trong xã hội hiện đại.",duration:"~ 1:00",format:"Kommentar",text:"Freiwilliges Engagement verändert sich: Während klassische Vereine weiterhin eine wichtige Rolle spielen, entscheiden sich immer mehr Menschen für zeitlich begrenzte Projekte. Diese Entwicklung ermöglicht eine bessere Vereinbarkeit mit Beruf und Familie. Gleichzeitig stehen Organisationen vor der Aufgabe, kurzfristig Engagierte sinnvoll einzubinden und verlässliche Strukturen zu schaffen.",qs:[{q:"Welche Entwicklung wird beschrieben?",opts:["Das Ende aller Vereine","Mehr zeitlich begrenzte Projekte","Weniger Interesse an gesellschaftlichen Themen"],a:1,why:"Bài nghe mô tả xu hướng tham gia các dự án tình nguyện có thời hạn."},{q:"Welchen Vorteil haben solche Projekte?",opts:["Sie lassen sich besser mit Beruf und Familie vereinbaren","Sie benötigen keinerlei Organisation","Sie sind immer langfristig"],a:0,why:"Các dự án giới hạn thời gian giúp cân bằng với công việc và gia đình."},{q:"Vor welcher Aufgabe stehen Organisationen?",opts:["Alle Projekte abzuschaffen","Kurzfristig Engagierte sinnvoll einzubinden","Nur noch Vollzeitkräfte einzustellen"],a:1,why:"Các tổ chức cần tích hợp người tình nguyện ngắn hạn một cách hợp lý."}]}};
-let kind="alltag",appliedLevel="B1",index=0,answered=new Set(),correct=0,speed=0.9,utterance=null,playing=false,startedAt=0,elapsedTimer=null;
-const topicNames={alltag:"ARZT & GESUNDHEIT",einkaufen:"EINKAUFEN & KONSUM",wohnen:"WOHNEN & NACHBARSCHAFT",familie:"FAMILIE & BEZIEHUNGEN",freizeit:"FREIZEIT & HOBBYS",essen:"ESSEN & ERNÄHRUNG",pruefung:"REISEN & VERKEHR",arbeit:"ARBEIT & BERUF",bildung:"BILDUNG & LERNEN",service:"TERMINE & DIENSTLEISTUNGEN",podcast:"BEWEGUNG & LEBENSSTIL",umwelt:"UMWELT & NACHHALTIGKEIT",digital:"TECHNOLOGIE & DIGITALISIERUNG",kultur:"KULTUR & MEDIEN",gesellschaft:"GESELLSCHAFT & AKTUELLE THEMEN",diktat:"TAGESABLAUF & ARBEIT"};
+
+lessons.vorsorge = {
+  type: "GESUNDHEIT · B2",
+  title: "Vorsorgeuntersuchung – In der Hausarztpraxis",
+  desc: "Một bệnh nhân đến khám sức khỏe định kỳ, trao đổi với nhân viên tiếp đón và bác sĩ về tình trạng sức khỏe cũng như các bước kiểm tra.",
+  duration: "~ 1:35",
+  format: "Rollenspiel · 3 Stimmen",
+  scene: {
+    location: "Hausarztpraxis · Deutschland",
+    environment: "Buổi sáng yên tĩnh tại phòng khám đa khoa. Bệnh nhân được tiếp đón, vào phòng khám và trao đổi riêng với bác sĩ.",
+    ambience: "clinic",
+    soundCues: [{at:0,sound:"footsteps"},{at:2,sound:"door"}]
+  },
+  speakers: [
+    {id:"receptionist",name:"Mitarbeiterin am Empfang",role:"Nhân viên tiếp đón",voice:"female_alt"},
+    {id:"patient",name:"Frau Neumann",role:"Bệnh nhân",voice:"female"},
+    {id:"doctor",name:"Dr. Weber",role:"Bác sĩ",voice:"male"}
+  ],
+  dialogue: [
+    {speaker:"receptionist",text:"Guten Morgen, Frau Neumann. Sie können jetzt ins Behandlungszimmer gehen.",pauseAfterMs:500},
+    {speaker:"patient",text:"Vielen Dank. Guten Morgen.",pauseAfterMs:350},
+    {speaker:"doctor",text:"Guten Morgen, Frau Neumann. Nehmen Sie bitte Platz. Sie sind heute zur Vorsorgeuntersuchung hier, richtig?",pauseAfterMs:550},
+    {speaker:"patient",text:"Ja, genau. Ich war schon länger nicht mehr zur allgemeinen Kontrolle hier und möchte meinen Gesundheitszustand überprüfen lassen.",pauseAfterMs:450},
+    {speaker:"doctor",text:"Das ist eine gute Entscheidung. Haben Sie in letzter Zeit irgendwelche Beschwerden bemerkt?",pauseAfterMs:400},
+    {speaker:"patient",text:"Eigentlich nicht. Allerdings fühle ich mich seit einigen Wochen ungewöhnlich müde, besonders am Nachmittag.",pauseAfterMs:500},
+    {speaker:"doctor",text:"Verstehe. Wie schlafen Sie zurzeit, und hat sich Ihr Alltag in den letzten Monaten verändert?",pauseAfterMs:450},
+    {speaker:"patient",text:"Ich arbeite momentan ziemlich viel und schlafe manchmal nur sechs Stunden. An meiner Ernährung hat sich dagegen wenig verändert.",pauseAfterMs:450},
+    {speaker:"doctor",text:"Dann sollten wir mehrere Dinge überprüfen. Zunächst messe ich Ihren Blutdruck. Außerdem wäre eine Blutuntersuchung sinnvoll, damit wir wichtige Blutwerte kontrollieren können.",pauseAfterMs:550},
+    {speaker:"patient",text:"Muss ich für die Blutuntersuchung heute noch etwas vorbereiten?",pauseAfterMs:350},
+    {speaker:"doctor",text:"Am besten kommen Sie dafür morgens nüchtern. Das bedeutet, dass Sie vorher nichts essen. Wasser dürfen Sie aber trinken.",pauseAfterMs:500},
+    {speaker:"patient",text:"Gut zu wissen. Kann ich den Termin direkt am Empfang vereinbaren?",pauseAfterMs:350},
+    {speaker:"doctor",text:"Ja. Meine Mitarbeiterin findet sicher einen passenden Termin für Sie. Sobald die Ergebnisse vorliegen, besprechen wir sie gemeinsam.",pauseAfterMs:500},
+    {speaker:"patient",text:"Vielen Dank für die Erklärung. Dann vereinbare ich gleich einen Termin.",pauseAfterMs:400}
+  ],
+  text: "Guten Morgen, Frau Neumann. Sie können jetzt ins Behandlungszimmer gehen. Vielen Dank. Guten Morgen. Guten Morgen, Frau Neumann. Nehmen Sie bitte Platz. Sie sind heute zur Vorsorgeuntersuchung hier, richtig? Ja, genau. Ich war schon länger nicht mehr zur allgemeinen Kontrolle hier und möchte meinen Gesundheitszustand überprüfen lassen. Das ist eine gute Entscheidung. Haben Sie in letzter Zeit irgendwelche Beschwerden bemerkt? Eigentlich nicht. Allerdings fühle ich mich seit einigen Wochen ungewöhnlich müde, besonders am Nachmittag. Verstehe. Wie schlafen Sie zurzeit, und hat sich Ihr Alltag in den letzten Monaten verändert? Ich arbeite momentan ziemlich viel und schlafe manchmal nur sechs Stunden. An meiner Ernährung hat sich dagegen wenig verändert. Dann sollten wir mehrere Dinge überprüfen. Zunächst messe ich Ihren Blutdruck. Außerdem wäre eine Blutuntersuchung sinnvoll, damit wir wichtige Blutwerte kontrollieren können. Muss ich für die Blutuntersuchung heute noch etwas vorbereiten? Am besten kommen Sie dafür morgens nüchtern. Das bedeutet, dass Sie vorher nichts essen. Wasser dürfen Sie aber trinken. Gut zu wissen. Kann ich den Termin direkt am Empfang vereinbaren? Ja. Meine Mitarbeiterin findet sicher einen passenden Termin für Sie. Sobald die Ergebnisse vorliegen, besprechen wir sie gemeinsam. Vielen Dank für die Erklärung. Dann vereinbare ich gleich einen Termin.",
+  transcript: "Mitarbeiterin am Empfang: Guten Morgen, Frau Neumann. Sie können jetzt ins Behandlungszimmer gehen.\n\nFrau Neumann: Vielen Dank. Guten Morgen.\n\nDr. Weber: Guten Morgen, Frau Neumann. Nehmen Sie bitte Platz. Sie sind heute zur Vorsorgeuntersuchung hier, richtig?\n\nFrau Neumann: Ja, genau. Ich war schon länger nicht mehr zur allgemeinen Kontrolle hier und möchte meinen Gesundheitszustand überprüfen lassen.\n\nDr. Weber: Das ist eine gute Entscheidung. Haben Sie in letzter Zeit irgendwelche Beschwerden bemerkt?\n\nFrau Neumann: Eigentlich nicht. Allerdings fühle ich mich seit einigen Wochen ungewöhnlich müde, besonders am Nachmittag.\n\nDr. Weber: Verstehe. Wie schlafen Sie zurzeit, und hat sich Ihr Alltag in den letzten Monaten verändert?\n\nFrau Neumann: Ich arbeite momentan ziemlich viel und schlafe manchmal nur sechs Stunden. An meiner Ernährung hat sich dagegen wenig verändert.\n\nDr. Weber: Dann sollten wir mehrere Dinge überprüfen. Zunächst messe ich Ihren Blutdruck. Außerdem wäre eine Blutuntersuchung sinnvoll, damit wir wichtige Blutwerte kontrollieren können.\n\nFrau Neumann: Muss ich für die Blutuntersuchung heute noch etwas vorbereiten?\n\nDr. Weber: Am besten kommen Sie dafür morgens nüchtern. Das bedeutet, dass Sie vorher nichts essen. Wasser dürfen Sie aber trinken.\n\nFrau Neumann: Gut zu wissen. Kann ich den Termin direkt am Empfang vereinbaren?\n\nDr. Weber: Ja. Meine Mitarbeiterin findet sicher einen passenden Termin für Sie. Sobald die Ergebnisse vorliegen, besprechen wir sie gemeinsam.\n\nFrau Neumann: Vielen Dank für die Erklärung. Dann vereinbare ich gleich einen Termin.",
+  qs: [
+    {q:"Warum ist Frau Neumann heute in der Hausarztpraxis?",opts:["Sie braucht ein Rezept für ein Medikament.","Sie möchte eine allgemeine Vorsorgeuntersuchung machen lassen.","Sie hat starke Schmerzen.","Sie begleitet eine Freundin."],a:1,why:"Frau Neumann erklärt, dass sie ihren Gesundheitszustand im Rahmen einer allgemeinen Kontrolle überprüfen lassen möchte."},
+    {q:"Welche Veränderung bemerkt die Patientin seit einigen Wochen?",opts:["Sie hat weniger Appetit.","Sie hat häufig Kopfschmerzen.","Sie fühlt sich besonders am Nachmittag müde.","Sie kann nicht mehr arbeiten."],a:2,why:"Sie berichtet, dass sie sich seit einigen Wochen ungewöhnlich müde fühlt, besonders am Nachmittag."},
+    {q:"Welche Untersuchungen schlägt Dr. Weber vor?",opts:["Eine Blutdruckmessung und eine Blutuntersuchung.","Eine Röntgenaufnahme und eine Operation.","Nur eine Augenuntersuchung.","Eine Impfung und einen Allergietest."],a:0,why:"Der Arzt möchte zunächst den Blutdruck messen und anschließend wichtige Blutwerte kontrollieren."},
+    {q:"Was bedeutet es, morgens nüchtern zur Blutuntersuchung zu kommen?",opts:["Man soll vorher viel Kaffee trinken.","Man soll vorher Sport treiben.","Man darf vorher eine kleine Mahlzeit essen.","Man soll vorher nichts essen, Wasser ist aber erlaubt."],a:3,why:"Dr. Weber erklärt ausdrücklich, dass die Patientin vorher nichts essen, aber Wasser trinken darf."},
+    {q:"Was passiert, sobald die Untersuchungsergebnisse vorliegen?",opts:["Die Patientin erhält sie ausschließlich per Post.","Der Arzt bespricht die Ergebnisse gemeinsam mit ihr.","Die Patientin muss sofort ins Krankenhaus.","Die Untersuchung wird wiederholt."],a:1,why:"Dr. Weber sagt, dass sie die Ergebnisse gemeinsam besprechen werden, sobald sie vorliegen."}
+  ]
+};
+
+let kind="vorsorge",appliedLevel="B2",index=0,answered=new Set(),correct=0,speed=1,playing=false,elapsedTimer=null;
+const topicNames={alltag:"ARZT & GESUNDHEIT",vorsorge:"VORSORGEUNTERSUCHUNG · HAUSARZTPRAXIS",einkaufen:"EINKAUFEN & KONSUM",wohnen:"WOHNEN & NACHBARSCHAFT",familie:"FAMILIE & BEZIEHUNGEN",freizeit:"FREIZEIT & HOBBYS",essen:"ESSEN & ERNÄHRUNG",pruefung:"REISEN & VERKEHR",arbeit:"ARBEIT & BERUF",bildung:"BILDUNG & LERNEN",service:"TERMINE & DIENSTLEISTUNGEN",podcast:"BEWEGUNG & LEBENSSTIL",umwelt:"UMWELT & NACHHALTIGKEIT",digital:"TECHNOLOGIE & DIGITALISIERUNG",kultur:"KULTUR & MEDIEN",gesellschaft:"GESELLSCHAFT & AKTUELLE THEMEN",diktat:"TAGESABLAUF & ARBEIT"};
 const levelNames={A1:"Anfänger",A2:"Grundstufe",B1:"Mittelstufe",B2:"Obere Mittelstufe",C1:"Fortgeschritten"};
 function addAdvancedQuestions(){
   Object.values(lessons).forEach((lesson)=>{
@@ -455,6 +524,16 @@ const vocabularyByTopic = {
   ]
 };
 
+vocabularyByTopic.vorsorge = [
+  {word:"die Vorsorgeuntersuchung",meaning:"khám sức khỏe định kỳ",example:"Ich möchte eine Vorsorgeuntersuchung machen lassen."},
+  {word:"die allgemeine Kontrolle",meaning:"buổi kiểm tra tổng quát",example:"Ich war schon länger nicht mehr zur allgemeinen Kontrolle hier."},
+  {word:"die Beschwerden (Pl.)",meaning:"các triệu chứng, sự khó chịu",example:"Haben Sie in letzter Zeit irgendwelche Beschwerden bemerkt?"},
+  {word:"der Blutdruck",meaning:"huyết áp",example:"Zunächst messe ich Ihren Blutdruck."},
+  {word:"die Blutuntersuchung",meaning:"xét nghiệm máu",example:"Eine Blutuntersuchung wäre sinnvoll."},
+  {word:"nüchtern",meaning:"khi bụng đói, chưa ăn uống",example:"Am besten kommen Sie morgens nüchtern."},
+  {word:"die Blutwerte (Pl.)",meaning:"các chỉ số máu",example:"Wir können wichtige Blutwerte kontrollieren."}
+];
+
 const savedVocabularyWords = new Set();
 const savingVocabularyWords = new Set();
 
@@ -558,33 +637,191 @@ vocabDialog.addEventListener("click", event => {
   if (event.target === vocabDialog && typeof vocabDialog.close === "function") vocabDialog.close();
 });
 
-function render(){const d=lessons[kind];const chosenLevel=appliedLevel;$("lessonType").textContent=topicNames[kind]+" · "+chosenLevel;$("lessonTitle").textContent=d.title;$("lessonDesc").textContent=d.desc;$("duration").textContent=d.duration;$("formatTag").textContent=d.format;$("levelTag").textContent=chosenLevel;$("levelLabel").textContent=chosenLevel+" · "+levelNames[chosenLevel];$("transcriptText").textContent=d.transcript||d.text;$("transcript").classList.remove("show");$("transcriptBtn").textContent="Hiện transcript";index=0;answered=new Set();correct=0;renderQuestion();renderVocabulary();updateStats();stopSpeech();$("audioStatus").textContent="Sẵn sàng phát · Giọng đọc tiếng Đức trên thiết bị";}
+function render(){
+  const d=lessons[kind],chosenLevel=appliedLevel;
+  $("lessonType").textContent=(topicNames[kind]||kind)+" · "+chosenLevel;
+  $("lessonTitle").textContent=d.title;
+  $("lessonDesc").textContent=d.desc;
+  $("duration").textContent=d.duration;
+  $("formatTag").textContent=d.format||"Hörszene";
+  $("levelTag").textContent=chosenLevel;
+  $("levelLabel").textContent=chosenLevel+" · "+levelNames[chosenLevel];
+  $("transcriptText").textContent=d.transcript||d.text;
+  $("transcript").classList.remove("show");
+  $("transcriptBtn").textContent="Hiện transcript";
+  index=0;answered=new Set();correct=0;
+  renderQuestion();renderVocabulary();renderSceneHeader();updateStats();
+  stopAudio();
+  setAudioStatus("Sẵn sàng dựng hội thoại đa giọng · Azure Speech");
+}
 function escapeHTML(value){
   return String(value??"").replace(/[&<>"']/g,function(ch){
     return ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch==='"'?"&quot;":"&#39;";
   });
 }
 function renderQuestion(){const q=lessons[kind].qs[index];$("questionTitle").textContent=(index+1)+". "+q.q;$("questionCount").textContent="FRAGE "+(index+1)+" / "+lessons[kind].qs.length;$("options").innerHTML=q.opts.map((o,i)=>`<label class="option"><input type="radio" name="answer" value="${i}"><span>${String.fromCharCode(65+i)}. ${escapeHTML(o)}</span></label>`).join("");$("feedback").className="feedback";$("feedback").textContent="";$("nextBtn").textContent=index===lessons[kind].qs.length-1?"Hoàn thành bài →":"Câu tiếp theo →";}
-function stopSpeech(){if("speechSynthesis"in window){speechSynthesis.cancel()}playing=false;clearInterval(elapsedTimer);$("playBtn").textContent="▶";$("progressFill").style.width="0%";$("elapsed").textContent="00:00";}
-function chooseGermanVoice(){
-  const all=speechSynthesis.getVoices();
-  const region=$("voiceRegion").value;
-  const german=all.filter(v=>/^de(-|_)/i.test(v.lang));
-  const hints={
-    standard:["de-de","german","deutsch"],
-    north:["nord","hamburg","berlin","norddeutsch"],
-    central:["mitteldeutsch","central","hannover","sachsen"],
-    south:["bayern","bavaria","münchen","munich","süddeutsch","southern"],
-    austria:["de-at","österreich","austrian","wien","vienna"],
-    swiss:["de-ch","schweiz","swiss","zürich","zurich"]
-  };
-  if(region==="austria"){const v=german.find(x=>/de[-_]at/i.test(x.lang)||hints.austria.some(h=>x.name.toLowerCase().includes(h)));if(v)return v;}
-  if(region==="swiss"){const v=german.find(x=>/de[-_]ch/i.test(x.lang)||hints.swiss.some(h=>x.name.toLowerCase().includes(h)));if(v)return v;}
-  if(region!=="standard"){const v=german.find(x=>hints[region].some(h=>x.name.toLowerCase().includes(h)));if(v)return v;}
-  return german.find(x=>/de[-_]de/i.test(x.lang))||german[0]||null;
+
+const audioPlayer = new Audio();
+audioPlayer.preload = "none";
+let audioObjectUrl = "";
+let loadedAudioKey = "";
+let audioGenerationPromise = null;
+
+function formatAudioTime(seconds){
+  if(!Number.isFinite(seconds) || seconds < 0) return "00:00";
+  const value = Math.floor(seconds);
+  return String(Math.floor(value/60)).padStart(2,"0")+":"+String(value%60).padStart(2,"0");
 }
-function speak(){if(!("speechSynthesis"in window)){alert("Trình duyệt này chưa hỗ trợ đọc văn bản. Hãy thử Chrome hoặc Edge.");return}if(playing){speechSynthesis.pause();playing=false;$("playBtn").textContent="▶";return}if(speechSynthesis.paused){speechSynthesis.resume();playing=true;$("playBtn").textContent="Ⅱ";return}stopSpeech();utterance=new SpeechSynthesisUtterance(lessons[kind].text);utterance.lang=$("voiceRegion").value==="austria"?"de-AT":$("voiceRegion").value==="swiss"?"de-CH":"de-DE";utterance.rate=speed;const de=chooseGermanVoice();if(de){utterance.voice=de;utterance.lang=de.lang;}else{$("audioStatus").textContent="Không tìm thấy giọng Đức trên thiết bị; trình duyệt sẽ dùng giọng mặc định.";}utterance.onstart=()=>{$("audioStatus").textContent="Đang phát audio";playing=true;$("playBtn").textContent="Ⅱ";startedAt=Date.now();const words=lessons[kind].text.split(/\s+/).length;const duration=words/(3.0*speed);$("total").textContent="~"+String(Math.round(duration)).padStart(2,"0")+"s";elapsedTimer=setInterval(()=>{const t=(Date.now()-startedAt)/1000;$("elapsed").textContent="00:"+String(Math.min(Math.floor(t),Math.round(duration))).padStart(2,"0");$("progressFill").style.width=Math.min(100,t/duration*100)+"%";},250)};utterance.onend=()=>{playing=false;$("playBtn").textContent="▶";$("audioStatus").textContent="Đã phát xong · Cậu có thể nghe lại";$("progressFill").style.width="100%";clearInterval(elapsedTimer)};speechSynthesis.speak(utterance)}
-$("playBtn").onclick=speak;$("restartBtn").onclick=()=>{stopSpeech();speak()};$("speedBtn").onclick=()=>{speed=speed===1?0.85:speed===0.85?0.7:1;$("speedBtn").textContent=speed.toFixed(2).replace(/0$/,"")+"×";if(playing){stopSpeech();speak()}};
+function currentAudioKey(){
+  const lesson=lessons[kind];
+  return [kind,appliedLevel,lesson.title,(lesson.dialogue||[]).length,(lesson.text||"").length].join("|");
+}
+function currentAudioPayload(){
+  const lesson=lessons[kind];
+  const speakers=Array.isArray(lesson.speakers)&&lesson.speakers.length
+    ? lesson.speakers
+    : [{id:"narrator",name:"Sprecher",role:"Sprecher",voice:"female"}];
+  const dialogue=Array.isArray(lesson.dialogue)&&lesson.dialogue.length
+    ? lesson.dialogue
+    : [{speaker:"narrator",text:lesson.text||"",pauseAfterMs:350}];
+  const selectedRegion=$("voiceRegion").value;
+  const regionMap={austria:"Austria",swiss:"Switzerland"};
+  return {
+    level:appliedLevel,
+    region:regionMap[selectedRegion]||"Germany",
+    scene:lesson.scene||{location:"Hörbeitrag",environment:"Ein gesprochener Hörtext.",ambience:"none",soundCues:[]},
+    speakers,
+    dialogue
+  };
+}
+function setAudioStatus(message){$("audioStatus").textContent=message;}
+function updateAudioProgress(){
+  const duration=audioPlayer.duration;
+  const current=audioPlayer.currentTime||0;
+  $("elapsed").textContent=formatAudioTime(current);
+  if(Number.isFinite(duration)&&duration>0){
+    $("total").textContent=formatAudioTime(duration);
+    $("progressFill").style.width=Math.min(100,current/duration*100)+"%";
+  }
+}
+function stopAudio(){
+  audioPlayer.pause();
+  audioPlayer.removeAttribute("src");
+  audioPlayer.load();
+  if(audioObjectUrl){URL.revokeObjectURL(audioObjectUrl);audioObjectUrl="";}
+  loadedAudioKey="";
+  audioGenerationPromise=null;
+  playing=false;
+  clearInterval(elapsedTimer);
+  $("playBtn").textContent="▶";
+  $("progressFill").style.width="0%";
+  $("elapsed").textContent="00:00";
+  $("total").textContent="--:--";
+}
+async function generateSceneAudio(){
+  const key=currentAudioKey();
+  if(loadedAudioKey===key && audioPlayer.src) return true;
+  if(audioGenerationPromise) return audioGenerationPromise;
+  audioGenerationPromise=(async()=>{
+    setAudioStatus("Đang dựng hội thoại và âm thanh bối cảnh bằng Azure Speech…");
+    $("playBtn").disabled=true;
+    try{
+      const response=await fetch(AI_WORKER_URL.replace(/\/$/,"")+"/api/lesson/audio",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(currentAudioPayload())
+      });
+      if(!response.ok){
+        let data={};
+        try{data=await response.json()}catch(_){}
+        throw new Error(data.details||data.error||"Azure Speech chưa tạo được audio.");
+      }
+      const blob=await response.blob();
+      if(!blob||blob.size<1000) throw new Error("File audio trả về không hợp lệ.");
+      if(audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+      audioObjectUrl=URL.createObjectURL(blob);
+      audioPlayer.src=audioObjectUrl;
+      audioPlayer.playbackRate=speed;
+      loadedAudioKey=key;
+      setAudioStatus("Đã dựng xong · Các nhân vật có giọng nói riêng");
+      return true;
+    }finally{
+      $("playBtn").disabled=false;
+      audioGenerationPromise=null;
+    }
+  })();
+  return audioGenerationPromise;
+}
+async function speak(){
+  if(playing){
+    audioPlayer.pause();
+    return;
+  }
+  try{
+    const ready=await generateSceneAudio();
+    if(!ready)return;
+    if(audioPlayer.ended) audioPlayer.currentTime=0;
+    audioPlayer.playbackRate=speed;
+    await audioPlayer.play();
+  }catch(error){
+    setAudioStatus("Chưa phát được audio: "+String(error&&error.message||"Lỗi kết nối."));
+    $("playBtn").textContent="▶";
+  }
+}
+audioPlayer.addEventListener("play",()=>{
+  playing=true;
+  $("playBtn").textContent="Ⅱ";
+  setAudioStatus("Đang phát · Hội thoại nhiều nhân vật");
+});
+audioPlayer.addEventListener("pause",()=>{
+  playing=false;
+  $("playBtn").textContent="▶";
+  if(audioPlayer.currentTime>0 && !audioPlayer.ended) setAudioStatus("Đã tạm dừng · Nhấn phát để tiếp tục");
+});
+audioPlayer.addEventListener("timeupdate",updateAudioProgress);
+audioPlayer.addEventListener("loadedmetadata",updateAudioProgress);
+audioPlayer.addEventListener("ended",()=>{
+  playing=false;
+  $("playBtn").textContent="▶";
+  $("progressFill").style.width="100%";
+  setAudioStatus("Đã kết thúc · Cậu có thể nghe lại");
+});
+audioPlayer.addEventListener("error",()=>{
+  if(audioPlayer.src) setAudioStatus("Trình duyệt không đọc được file MP3 trả về.");
+});
+$("playBtn").onclick=speak;
+$("restartBtn").onclick=async()=>{
+  try{
+    const ready=await generateSceneAudio();
+    if(!ready)return;
+    audioPlayer.currentTime=0;
+    await audioPlayer.play();
+  }catch(error){
+    setAudioStatus("Chưa phát lại được: "+String(error&&error.message||"Lỗi kết nối."));
+  }
+};
+$("speedBtn").onclick=()=>{
+  speed=speed===1?0.85:speed===0.85?0.7:1;
+  $("speedBtn").textContent=speed.toFixed(2).replace(/0$/,"")+"×";
+  audioPlayer.playbackRate=speed;
+};
+
+function renderSceneHeader(){
+  const lesson=lessons[kind];
+  const scene=lesson.scene;
+  const speakers=Array.isArray(lesson.speakers)?lesson.speakers:[];
+  if(!scene){
+    $("sceneBanner").hidden=true;
+    return;
+  }
+  $("sceneBanner").hidden=false;
+  $("sceneLocation").textContent=scene.location||"Alltagssituation";
+  $("sceneEnvironment").textContent=scene.environment||lesson.desc||"";
+  $("sceneCast").textContent=speakers.length
+    ? speakers.map(s=>s.name||s.role||"Sprecher").join(" · ")
+    : "1 Stimme";
+}
+
 $("checkBtn").onclick=()=>{const selected=document.querySelector('input[name="answer"]:checked');if(!selected){$("feedback").className="feedback show bad";$("feedback").innerHTML="Cậu hãy chọn một đáp án trước nhé.";return}if(answered.has(index))return;const q=lessons[kind].qs[index],ok=Number(selected.value)===q.a;answered.add(index);if(ok)correct++;$("feedback").className="feedback show"+(ok?"":" bad");$("feedback").innerHTML=`<strong>${ok?"Richtig! Sehr gut!":"Noch nicht ganz – cùng xem lại nhé."}</strong><br>${escapeHTML(q.why)}<br><span style="color:var(--muted)">Đáp án đúng: ${String.fromCharCode(65+q.a)}. ${escapeHTML(q.opts[q.a])}</span>`;document.querySelectorAll('input[name="answer"]').forEach(x=>x.disabled=true);updateStats()};
 $("nextBtn").onclick=()=>{if(index<lessons[kind].qs.length-1){index++;renderQuestion()}else{const pct=Math.round(correct/lessons[kind].qs.length*100);$("feedback").className="feedback show";$("feedback").innerHTML=`<strong>Hoàn thành bài nghe!</strong><br>Cậu trả lời đúng ${correct}/${lessons[kind].qs.length} câu (${pct}%). Hãy nghe lại và xem transcript để củng cố.`;index=0;answered=new Set();correct=0;updateStats();$("nextBtn").textContent="Làm lại từ đầu ↻";$("nextBtn").onclick=()=>{render()}}};
 $("transcriptBtn").onclick=()=>{const show=$("transcript").classList.toggle("show");$("transcriptBtn").textContent=show?"Ẩn transcript":"Hiện transcript"};
@@ -610,7 +847,7 @@ async function generateAILesson(){
   const regionForWorker={austria:"Austria",swiss:"Switzerland"};
   button.disabled=true;
   button.textContent="⏳ AI đang tạo bài...";
-  status.textContent="Đang kết nối Groq AI và xây dựng bài nghe mới. Quá trình có thể mất khoảng 10–30 giây.";
+  status.textContent="Groq đang xây dựng bối cảnh, nhân vật, lượt thoại, câu hỏi và từ vựng cho bài nghe…";
   try{
     const controller=new AbortController();
     const timeout=setTimeout(()=>controller.abort(),90000);
@@ -620,8 +857,10 @@ async function generateAILesson(){
         method:"POST",
         headers:{"Content-Type":"application/json"},
         body:JSON.stringify({
+          action:"generate_lesson",
           level:selectedLevel,
           topic:topicNames[selectedTopic]||selectedTopic,
+          topicKey:selectedTopic,
           voiceRegion:regionForWorker[selectedRegion]||selectedRegion
         }),
         signal:controller.signal
@@ -634,7 +873,7 @@ async function generateAILesson(){
       throw new Error((data.error||"Không thể tạo bài nghe.")+detail);
     }
     const generated=data.lesson;
-    if(!generated.title||!generated.text||!Array.isArray(generated.questions)||generated.questions.length!==5||!Array.isArray(generated.vocabulary)){
+    if(!generated.title||(!generated.text&&!Array.isArray(generated.dialogue))||!Array.isArray(generated.questions)||generated.questions.length!==5||!Array.isArray(generated.vocabulary)){
       throw new Error("Bài nghe AI trả về chưa đủ cấu trúc. Cậu hãy thử tạo lại nhé.");
     }
     const questions=generated.questions.map(q=>{
@@ -649,23 +888,30 @@ async function generateAILesson(){
       example:String(v.example||"")
     })).filter(v=>v.word&&v.meaning);
     if(!vocabulary.length)throw new Error("AI chưa tạo được danh sách từ vựng.");
-    const wordCount=generated.text.trim().split(/\s+/).length;
+    const dialogue=Array.isArray(generated.dialogue)?generated.dialogue:[];
+    const dialogueText=dialogue.map(turn=>String(turn.text||"")).join(" ");
+    const lessonText=String(generated.text||dialogueText).trim();
+    if(!lessonText)throw new Error("AI chưa tạo được nội dung hội thoại.");
+    const wordCount=lessonText.split(/\s+/).length;
     const seconds=Math.max(30,Math.round(wordCount/2.6));
     lessons[selectedTopic]={
       type:(topicNames[selectedTopic]||selectedTopic)+" · "+selectedLevel,
       title:generated.title,
       desc:generated.description||"Bài nghe mới được tạo bởi Groq AI.",
       duration:"~ "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0"),
-      format:/\?/.test(generated.text)?"Dialog":"Monolog",
-      text:generated.text,
-      transcript:generated.transcript||generated.text,
+      format:generated.format||(dialogue.length>1?"Rollenspiel · Dialog":"Hörbeitrag"),
+      text:lessonText,
+      transcript:generated.transcript||(dialogue.length?dialogue.map(turn=>turn.speaker+": "+turn.text).join("\n\n"):lessonText),
+      scene:generated.scene||null,
+      speakers:Array.isArray(generated.speakers)?generated.speakers:[],
+      dialogue,
       qs:questions
     };
     vocabularyByTopic[selectedTopic]=vocabulary;
     appliedLevel=selectedLevel;
     kind=selectedTopic;
     render();
-    status.textContent="✓ Đã tạo bài nghe mới thành công! Cậu có thể nhấn Phát audio để bắt đầu.";
+    status.textContent="✓ Đã tạo xong bối cảnh và kịch bản. Nhấn Phát audio để nghe các nhân vật trò chuyện.";
     button.textContent="✦ Tạo bài nghe mới bằng AI";
   }catch(error){
     const message=error.name==="AbortError"?"AI phản hồi quá lâu. Cậu hãy thử lại sau.":error.message;
@@ -682,7 +928,7 @@ render();
 
 
 
-window.addEventListener("pagehide",()=>{try{if("speechSynthesis" in window)speechSynthesis.cancel();clearInterval(elapsedTimer)}catch(e){}});
+window.addEventListener("pagehide",()=>{try{stopAudio();clearInterval(elapsedTimer)}catch(e){}});
 </script>
 </body>
 </html>
