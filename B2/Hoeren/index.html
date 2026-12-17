@@ -40,14 +40,14 @@ h1{display:inline-block;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-sp
 .lesson-panel{display:flex;flex-direction:column}
 .lesson-panel .audio-box{flex:0 0 auto;min-height:145px;display:flex;flex-direction:column;justify-content:space-between}
 .practice-panel{display:flex;flex-direction:column}
-.practice-panel #options{flex:0 0 auto;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:10px 0;min-height:0}
+.practice-panel #options{flex:1 1 auto;display:flex;flex-direction:column;justify-content:flex-start;gap:8px;padding:10px 0;min-height:0}
 .practice-panel .option{min-height:42px;margin:0;padding:10px 12px;font-size:12px}
 .practice-panel .actions{margin-top:auto;padding-top:12px}
 .practice-panel .feedback{flex:0 0 auto}
 
 .level-pill{font-size:10px;font-weight:800;color:#53647a;background:#edf3fc;border-radius:999px;padding:7px 10px}
-.content{flex:1 1 auto;min-height:0;overflow-y:auto;padding:13px 16px 12px;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(250px,.82fr);grid-template-rows:auto;gap:14px;align-content:start}
-.lesson-panel,.practice-panel{min-width:0;min-height:0;height:auto;align-self:stretch;border:1px solid var(--border);border-radius:13px;background:rgba(255,255,255,.8);padding:14px}
+.content{flex:1 1 auto;min-height:0;overflow-y:auto;padding:13px 16px 12px;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);grid-template-rows:minmax(0,1fr);gap:14px;align-content:stretch}
+.lesson-panel,.practice-panel{min-width:0;min-height:0;height:100%;align-self:stretch;border:1px solid var(--border);border-radius:13px;background:rgba(255,255,255,.8);padding:14px}
 .lesson-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .eyebrow{font-size:9px;font-weight:850;letter-spacing:1.3px;color:var(--blue);text-transform:uppercase}
 .lesson-title{font-size:19px;font-weight:800;margin:5px 0 5px;color:#263449}
@@ -117,123 +117,93 @@ h1{display:inline-block;font-size:clamp(22px,3vw,30px);line-height:1.2;letter-sp
 .transcript small{font-size:12px}
 .stat{font-size:12px}
 .footer-note{font-size:11px}
-.vocab-section{margin:0 16px 14px;padding:19px 20px 17px;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.88)}
 
-/* Collapsible vocabulary panel: keep listening and quiz area visible */
-.vocab-section{margin:0 16px 14px;padding:0;border:1px solid var(--border);border-radius:14px;background:rgba(255,255,255,.92);overflow:hidden}
-.vocab-head{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0;padding:13px 18px;user-select:none}
-.vocab-head::-webkit-details-marker{display:none}
-.vocab-head::marker{content:""}
-.vocab-summary-title{min-width:0}
-.vocab-head h2{font-size:17px;line-height:1.3;margin:3px 0 2px;color:#263449}
-.vocab-head p{font-size:12px;line-height:1.4;color:var(--muted);margin:0}
-.vocab-summary-meta{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.vocab-toggle{display:inline-flex;align-items:center;gap:6px;color:#3978e8;font-size:12px;font-weight:750;white-space:nowrap}
-.vocab-chevron{display:inline-block;font-size:20px;line-height:1;transition:transform .2s ease}
-.vocab-section[open] .vocab-chevron{transform:rotate(180deg)}
-.vocab-section[open] .vocab-toggle-label::after{content:""}
-.vocab-content{padding:0 18px 15px}
-
-/* Allow the expanded vocabulary drawer to scroll independently */
-.vocab-section[open] .vocab-content{
-  max-height:min(58vh,460px);
-  overflow-y:auto;
-  overflow-x:hidden;
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
-  scrollbar-color:#b7c9e5 transparent;
+.vocab-open-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  border:1px solid #c8d9f4;border-radius:10px;background:#edf4ff;color:#285da9;
+  padding:10px 14px;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;
+  transition:background .15s,border-color .15s,transform .15s;
 }
-.vocab-section[open] .vocab-content::-webkit-scrollbar{width:8px}
-.vocab-section[open] .vocab-content::-webkit-scrollbar-track{background:transparent}
-.vocab-section[open] .vocab-content::-webkit-scrollbar-thumb{background:#b7c9e5;border-radius:20px;border:2px solid transparent;background-clip:padding-box}
-
-.vocab-section:not([open]) .vocab-content{display:none}
-.vocab-section[open] .vocab-head{border-bottom:1px solid #e7edf6;margin-bottom:14px}
-.vocab-section[open] .vocab-toggle-label{font-size:0}
-.vocab-section[open] .vocab-toggle-label::before{content:"Thu gọn";font-size:12px}
-
-
-.vocab-head h2{font-size:20px;line-height:1.35;margin:4px 0 4px;color:#263449}
-.vocab-head p{font-size:13px;line-height:1.55;color:var(--muted);margin:0}
-.vocab-count{white-space:nowrap;background:#edf4ff;border:1px solid #d6e5ff;color:#326bc9;border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800}
-.vocab-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
-.vocab-card{min-width:0;border:1px solid #dce6f4;background:#fff;border-radius:12px;padding:13px 14px;display:flex;flex-direction:column;gap:7px}
-.vocab-word{font-size:17px;font-weight:800;color:#24354c;line-height:1.35;overflow-wrap:anywhere}
-.vocab-meaning{font-size:13px;color:#3978e8;font-weight:700}
+.vocab-open-btn:hover{background:#e1edff;border-color:#9dbce9}
+.vocab-open-btn:active{transform:translateY(1px)}
+.vocab-open-btn:focus-visible,.vocab-dialog button:focus-visible{outline:3px solid #3978e833;outline-offset:2px}
+.vocab-open-count{
+  display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 6px;
+  border-radius:999px;background:#fff;color:#326bc9;border:1px solid #d2e1f8;
+  font-size:11px;font-weight:850;
+}
+.vocab-dialog{
+  width:min(940px,calc(100vw - 28px));max-width:none;
+  max-height:min(84vh,760px);max-height:min(84dvh,760px);
+  margin:auto;padding:0;border:1px solid #d9e4f2;border-radius:19px;
+  background:#f8fbff;color:var(--text);overflow:hidden;
+  box-shadow:0 28px 90px rgba(16,35,65,.28);
+}
+.vocab-dialog[open]{display:flex;flex-direction:column}
+.vocab-dialog::backdrop{background:rgba(17,31,52,.52);backdrop-filter:blur(4px)}
+.vocab-dialog-header{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:18px;
+  padding:20px 22px 16px;background:linear-gradient(135deg,#f1f6ff,#fff);
+  border-bottom:1px solid #e2eaf5;
+}
+.vocab-dialog-header h2{margin:5px 0 4px;font-size:21px;line-height:1.3;color:#263449}
+.vocab-dialog-header p{margin:0;color:#718096;font-size:12px;line-height:1.55}
+.vocab-dialog-meta{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.vocab-count{
+  white-space:nowrap;background:#edf4ff;border:1px solid #d6e5ff;color:#326bc9;
+  border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800;
+}
+.vocab-dialog-close{
+  display:grid;place-items:center;width:36px;height:36px;flex:0 0 auto;
+  border:1px solid #dce5f1;border-radius:10px;background:#fff;color:#607087;
+  font-size:21px;line-height:1;cursor:pointer;
+}
+.vocab-dialog-close:hover{background:#f1f5fb;color:#263449}
+.vocab-dialog-body{
+  padding:17px 20px 20px;overflow-y:auto;overflow-x:hidden;min-height:0;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:#9bb1d2 transparent;
+}
+.vocab-dialog-body::-webkit-scrollbar{width:9px}
+.vocab-dialog-body::-webkit-scrollbar-thumb{background:#b7c9e5;border:2px solid #f8fbff;border-radius:20px}
+.vocab-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.vocab-card{
+  min-width:0;border:1px solid #dce6f4;background:#fff;border-radius:13px;padding:14px;
+  display:flex;flex-direction:column;align-items:stretch;gap:8px;
+}
+.vocab-word{font-size:17px;font-weight:850;color:#24354c;line-height:1.35;overflow-wrap:anywhere}
+.vocab-meaning{font-size:13px;color:#3978e8;font-weight:750;line-height:1.5}
 .vocab-example{font-size:12px;line-height:1.65;color:#5d6d82;margin:0;flex:1}
 .vocab-example em{color:#34465f}
-.vocab-save{align-self:flex-start;border:1px solid #d7e3f4;background:#f7faff;color:#3768b2;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:750;cursor:pointer}
-.vocab-save:hover{background:#edf4ff;border-color:#a9c7f2}
+.vocab-save{
+  align-self:stretch;border:1px solid #d7e3f4;background:#f7faff;color:#3768b2;
+  border-radius:9px;padding:9px 10px;font-size:11px;line-height:1.4;font-weight:800;
+  cursor:pointer;transition:background .15s,border-color .15s;
+}
+.vocab-save:hover:not(:disabled){background:#edf4ff;border-color:#a9c7f2}
+.vocab-save:disabled{opacity:.82;cursor:default}
 .vocab-save.saved{background:#eaf8f1;border-color:#b9e5cf;color:#26734f}
-.vocab-foot{font-size:11px;line-height:1.5;color:#75849a;margin-top:12px}
-@media(max-width:900px){.vocab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vocab-foot{
+  font-size:12px;line-height:1.55;color:#718096;margin-top:15px;padding:11px 13px;
+  border:1px solid #e2eaf5;border-radius:10px;background:#f4f8fd;
+}
+.vocab-foot.success{background:#edf9f2;border-color:#c7ead5;color:#26734f}
+.vocab-foot.error{background:#fff4f2;border-color:#f0d1cc;color:#a14942}
 @media(max-width:760px){
-  .vocab-section{margin:0 10px 12px}
-  .vocab-head{padding:12px}
-  .vocab-content{padding:0 12px 12px}
-  .vocab-head h2{font-size:16px}
-  .vocab-head p{font-size:11px}
-  .vocab-summary-meta{gap:7px}
-  .vocab-toggle-label{display:none}
+  .vocab-open-btn{flex:1 1 100%;width:100%}
+  .vocab-dialog{width:calc(100vw - 18px);max-height:88vh;max-height:88dvh;border-radius:15px}
+  .vocab-dialog-header{padding:16px 15px 13px;gap:10px}
+  .vocab-dialog-header h2{font-size:18px}
+  .vocab-dialog-header p{font-size:11px}
+  .vocab-dialog-body{padding:13px}
+  .vocab-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .vocab-card{padding:11px}
 }
-
-@media(max-width:760px){.lesson-panel,.practice-panel{padding:14px}.lesson-title{font-size:20px}.question h3{font-size:17px}.option{font-size:13px}.vocab-section{margin:0 10px 12px;padding:14px}.vocab-head h2{font-size:18px}}
-@media(max-width:480px){.vocab-grid{grid-template-columns:1fr}.vocab-head{flex-direction:column}.vocab-count{align-self:flex-start}}
-
-
-/* V2: force an independently scrollable vocabulary area */
-details#vocabAccordion[open] > .vocab-content{
-  display:block !important;
-  height: min(52vh, 420px) !important;
-  max-height: min(52vh, 420px) !important;
-  min-height: 0 !important;
-  overflow-y: scroll !important;
-  overflow-x: hidden !important;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  scrollbar-width: auto;
-  scrollbar-color: #8da9d0 #edf2f8;
+@media(max-width:480px){
+  .vocab-dialog-meta{gap:7px}
+  .vocab-count{padding:6px 8px;font-size:10px}
+  .vocab-grid{grid-template-columns:1fr}
 }
-details#vocabAccordion[open] > .vocab-content > .vocab-grid{
-  max-height: none !important;
-  overflow: visible !important;
-}
-details#vocabAccordion[open] > .vocab-content::-webkit-scrollbar{width:10px}
-details#vocabAccordion[open] > .vocab-content::-webkit-scrollbar-track{background:#edf2f8;border-radius:10px}
-details#vocabAccordion[open] > .vocab-content::-webkit-scrollbar-thumb{background:#8da9d0;border:2px solid #edf2f8;border-radius:10px}
-@media(max-width:760px){
-  details#vocabAccordion[open] > .vocab-content{
-    height: min(48vh, 360px) !important;
-    max-height: min(48vh, 360px) !important;
-  }
-}
-
-
-/* V3: reliable mouse-wheel scrolling for the vocabulary drawer */
-html body details#vocabAccordion[open] > div.vocab-content{
-  display:block !important;
-  box-sizing:border-box !important;
-  height:clamp(180px, 52vh, 420px) !important;
-  max-height:clamp(180px, 52vh, 420px) !important;
-  min-height:0 !important;
-  overflow-y:auto !important;
-  overflow-x:hidden !important;
-  overscroll-behavior:contain !important;
-  -webkit-overflow-scrolling:touch !important;
-  touch-action:pan-y !important;
-  scrollbar-width:thin !important;
-  scrollbar-color:#7898c7 #edf2f8 !important;
-}
-html body details#vocabAccordion[open] > div.vocab-content > .vocab-grid{
-  display:grid !important;
-  overflow:visible !important;
-  max-height:none !important;
-}
-html body details#vocabAccordion[open] > div.vocab-content::-webkit-scrollbar{width:11px}
-html body details#vocabAccordion[open] > div.vocab-content::-webkit-scrollbar-track{background:#edf2f8;border-radius:12px}
-html body details#vocabAccordion[open] > div.vocab-content::-webkit-scrollbar-thumb{background:#7898c7;border:2px solid #edf2f8;border-radius:12px}
 
 </style>
 </head>
@@ -291,6 +261,7 @@ html body details#vocabAccordion[open] > div.vocab-content::-webkit-scrollbar-th
         <option value="swiss">Thụy Sĩ (Schweiz)</option>
       </select>
       <button class="apply-selection" id="applySelectionBtn" type="button">Cập nhật</button>
+      <button class="vocab-open-btn" id="openVocabBtn" type="button" aria-haspopup="dialog" aria-controls="vocabDialog">✦ Từ vựng mới trong bài <span class="vocab-open-count" id="vocabLaunchCount">0</span></button>
       <button class="ai-generate" id="aiGenerateBtn" type="button">✦ Tạo bài nghe mới bằng AI</button>
       <div class="ai-status" id="aiStatus" role="status" aria-live="polite"></div>
     </nav>
@@ -313,23 +284,23 @@ html body details#vocabAccordion[open] > div.vocab-content::-webkit-scrollbar-th
         <div class="feedback" id="feedback" aria-live="polite"></div>
       </section>
     </div>
-    <details class="vocab-section" id="vocabAccordion" aria-labelledby="vocabHeading">
-      <summary class="vocab-head">
-        <div class="vocab-summary-title">
-          <div class="eyebrow">NACH DEM HÖREN</div>
-          <h2 id="vocabHeading">Wortschatz aus dem Hörtext</h2>
-          <p>Nhấn để mở danh sách từ vựng, nghĩa và ví dụ ôn tập.</p>
+    <dialog class="vocab-dialog" id="vocabDialog" aria-labelledby="vocabHeading">
+      <div class="vocab-dialog-header">
+        <div>
+          <div class="eyebrow">WORTSCHATZ · NACH DEM HÖREN</div>
+          <h2 id="vocabHeading">Từ vựng mới trong bài</h2>
+          <p>Những từ mới và cách diễn đạt đáng chú ý trong bài nghe hiện tại.</p>
         </div>
-        <div class="vocab-summary-meta">
-          <span class="vocab-count" id="vocabCount">4 từ vựng</span>
-          <span class="vocab-toggle" aria-hidden="true"><span class="vocab-toggle-label">Mở từ vựng</span><span class="vocab-chevron">⌄</span></span>
+        <div class="vocab-dialog-meta">
+          <span class="vocab-count" id="vocabCount">0 từ vựng</span>
+          <button class="vocab-dialog-close" id="closeVocabBtn" type="button" aria-label="Đóng cửa sổ từ vựng">×</button>
         </div>
-      </summary>
-      <div class="vocab-content">
-        <div class="vocab-grid" id="vocabGrid"></div>
-        <div class="vocab-foot" id="vocabSavedStatus" aria-live="polite">Cậu có thể lưu từ vào sổ từ vựng cá nhân trên thiết bị này.</div>
       </div>
-    </details>
+      <div class="vocab-dialog-body">
+        <div class="vocab-grid" id="vocabGrid"></div>
+        <div class="vocab-foot" id="vocabSavedStatus" role="status" aria-live="polite">Khi thêm một từ, SIERRA sẽ phân tích và đưa từ đó vào Từ vựng của tôi.</div>
+      </div>
+    </dialog>
     <div class="stats">
       <div class="stat">Đã làm: <strong id="answeredCount">0 / 5</strong></div><div class="mini-track"><i id="answerBar"></i></div>
       <div class="stat">Điểm: <strong id="score">0%</strong></div><div class="mini-track"><i id="scoreBar"></i></div>
@@ -483,30 +454,108 @@ const vocabularyByTopic = {
     {word:"einbinden",meaning:"kết nối, đưa vào tham gia",example:"Organisationen müssen Freiwillige sinnvoll einbinden."}
   ]
 };
+
+const savedVocabularyWords = new Set();
+const savingVocabularyWords = new Set();
+
 function renderVocabulary(){
-  const items=vocabularyByTopic[kind]||[];
-  $("vocabCount").textContent=items.length+" từ vựng";
-  $("vocabGrid").innerHTML=items.map((v,i)=>{
-    const safeWord=v.word.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    const safeMeaning=v.meaning.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    const safeExample=v.example.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    return `<article class="vocab-card"><div class="vocab-word">${safeWord}</div><div class="vocab-meaning">${safeMeaning}</div><p class="vocab-example"><em>${safeExample}</em></p><button class="vocab-save" data-vocab-index="${i}">＋ Lưu từ</button></article>`;
+  const items = vocabularyByTopic[kind] || [];
+  const count = items.length;
+  $("vocabCount").textContent = count + " từ vựng";
+  $("vocabLaunchCount").textContent = String(count);
+  $("openVocabBtn").setAttribute("aria-label", "Mở Từ vựng mới trong bài, " + count + " từ");
+  $("vocabGrid").innerHTML = items.map((item, index) => {
+    const word = String(item.word || "");
+    const saved = savedVocabularyWords.has(word);
+    return `
+      <article class="vocab-card">
+        <div class="vocab-word">${escapeHTML(word)}</div>
+        <div class="vocab-meaning">${escapeHTML(item.meaning || "")}</div>
+        <p class="vocab-example"><em>${escapeHTML(item.example || "")}</em></p>
+        <button class="vocab-save${saved ? " saved" : ""}" data-vocab-index="${index}" type="button" ${saved ? "disabled" : ""}>
+          ${saved ? "✓ Đã thêm vào từ vựng của tôi" : "✦ Thêm vào từ vựng của tôi"}
+        </button>
+      </article>`;
   }).join("");
 }
-$("vocabGrid").addEventListener("click",e=>{
-  const btn=e.target.closest("[data-vocab-index]");
-  if(!btn)return;
-  const item=(vocabularyByTopic[kind]||[])[Number(btn.dataset.vocabIndex)];
-  if(!item)return;
-  let saved=[];
-  try{saved=JSON.parse(localStorage.getItem("hoerenAI_savedVocabulary")||"[]")}catch(err){}
-  if(!saved.some(x=>x.word===item.word)){
-    saved.push({...item,topic:kind,savedAt:new Date().toISOString()});
-    localStorage.setItem("hoerenAI_savedVocabulary",JSON.stringify(saved));
+
+function getSierraVocabularyBridge(){
+  try {
+    const parentWindow = window.parent;
+    if (parentWindow && parentWindow.location.origin === window.location.origin &&
+        typeof parentWindow.__sierraAddVocabularyWord === "function") {
+      return parentWindow.__sierraAddVocabularyWord.bind(parentWindow);
+    }
+    if (typeof window.__sierraAddVocabularyWord === "function") {
+      return window.__sierraAddVocabularyWord;
+    }
+  } catch (_) {
+    // Cross-origin pages cannot access the SIERRA vocabulary bridge.
   }
-  btn.textContent="✓ Đã lưu";
-  btn.classList.add("saved");
-  $("vocabSavedStatus").textContent="Đã lưu “"+item.word+"” vào sổ từ vựng trên thiết bị này.";
+  return null;
+}
+
+async function addHorenWordToMyVocabulary(button, item){
+  const status = $("vocabSavedStatus");
+  const sourceWord = String(item && item.word || "").trim();
+  if (!button || !sourceWord || savingVocabularyWords.has(sourceWord) || savedVocabularyWords.has(sourceWord)) return;
+
+  const bridge = getSierraVocabularyBridge();
+  if (!bridge) {
+    status.textContent = "Hãy mở Hören bên trong website SIERRA để AI phân tích và lưu từ vào Từ vựng của tôi.";
+    status.className = "vocab-foot error";
+    return;
+  }
+
+  savingVocabularyWords.add(sourceWord);
+  button.disabled = true;
+  button.textContent = "AI đang phân tích từ…";
+  status.textContent = "SIERRA đang chuẩn hóa dạng từ điển, phân tích từ và kiểm tra từ trùng…";
+  status.className = "vocab-foot";
+
+  try {
+    // The parent bridge runs the exact same AI analysis + vocabulary sync flow as Lesen.
+    const result = await bridge({ word: sourceWord, sourceWord });
+    const savedWord = String(result && result.word || sourceWord);
+    savedVocabularyWords.add(sourceWord);
+    savedVocabularyWords.add(savedWord);
+    button.classList.add("saved");
+    button.textContent = result && result.status === "exists"
+      ? "✓ Đã có trong từ vựng của tôi"
+      : "✓ Đã thêm vào từ vựng của tôi";
+    status.textContent = result && result.status === "exists"
+      ? "“" + savedWord + "” đã có trong Từ vựng của tôi. SIERRA không tạo bản trùng."
+      : "✓ SIERRA đã phân tích và thêm “" + savedWord + "” vào Từ vựng của tôi.";
+    status.className = "vocab-foot success";
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "↻ Thử thêm lại vào từ vựng của tôi";
+    status.textContent = "Chưa thêm được từ này: " + String(error && error.message || "Lỗi kết nối.");
+    status.className = "vocab-foot error";
+  } finally {
+    savingVocabularyWords.delete(sourceWord);
+  }
+}
+
+$("vocabGrid").addEventListener("click", event => {
+  const button = event.target.closest("[data-vocab-index]");
+  if (!button) return;
+  const item = (vocabularyByTopic[kind] || [])[Number(button.dataset.vocabIndex)];
+  if (item) addHorenWordToMyVocabulary(button, item);
+});
+
+const vocabDialog = $("vocabDialog");
+$("openVocabBtn").addEventListener("click", () => {
+  renderVocabulary();
+  if (typeof vocabDialog.showModal === "function") vocabDialog.showModal();
+  else vocabDialog.setAttribute("open", "");
+});
+$("closeVocabBtn").addEventListener("click", () => {
+  if (typeof vocabDialog.close === "function") vocabDialog.close();
+  else vocabDialog.removeAttribute("open");
+});
+vocabDialog.addEventListener("click", event => {
+  if (event.target === vocabDialog && typeof vocabDialog.close === "function") vocabDialog.close();
 });
 
 function render(){const d=lessons[kind];const chosenLevel=appliedLevel;$("lessonType").textContent=topicNames[kind]+" · "+chosenLevel;$("lessonTitle").textContent=d.title;$("lessonDesc").textContent=d.desc;$("duration").textContent=d.duration;$("formatTag").textContent=d.format;$("levelTag").textContent=chosenLevel;$("levelLabel").textContent=chosenLevel+" · "+levelNames[chosenLevel];$("transcriptText").textContent=d.transcript||d.text;$("transcript").classList.remove("show");$("transcriptBtn").textContent="Hiện transcript";index=0;answered=new Set();correct=0;renderQuestion();renderVocabulary();updateStats();stopSpeech();$("audioStatus").textContent="Sẵn sàng phát · Giọng đọc tiếng Đức trên thiết bị";}
@@ -631,17 +680,7 @@ $("aiGenerateBtn").addEventListener("click",generateAILesson);
 render();
 
 
-// Ensure the mouse wheel is captured by the vocabulary panel itself.
-(function enableVocabularyWheelScroll(){
-  const panel=document.querySelector("#vocabAccordion > .vocab-content");
-  if(!panel || panel.dataset.wheelScrollReady==="1") return;
-  panel.dataset.wheelScrollReady="1";
-  panel.addEventListener("wheel",function(event){
-    if(panel.scrollHeight <= panel.clientHeight) return;
-    event.preventDefault();
-    panel.scrollTop += event.deltaY;
-  },{passive:false});
-})();
+
 
 window.addEventListener("pagehide",()=>{try{if("speechSynthesis" in window)speechSynthesis.cancel();clearInterval(elapsedTimer)}catch(e){}});
 </script>
