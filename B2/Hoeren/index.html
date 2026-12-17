@@ -794,7 +794,7 @@ audioPlayer.addEventListener("play",()=>{
 audioPlayer.addEventListener("pause",()=>{
   playing=false;
   $("playBtn").textContent="▶";
-  if(audioPlayer.currentTime>0 && !audioPlayer.ended) setAudioStatus("Đã tạm dừng · Nhấn phát để tiếp tục");
+  if(loadedAudioKey && audioPlayer.currentTime>0 && !audioPlayer.ended) setAudioStatus("Đã tạm dừng · Nhấn phát để tiếp tục");
 });
 audioPlayer.addEventListener("timeupdate",updateAudioProgress);
 audioPlayer.addEventListener("loadedmetadata",updateAudioProgress);
