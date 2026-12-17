@@ -666,6 +666,8 @@ audioPlayer.preload = "none";
 let audioObjectUrl = "";
 let loadedAudioKey = "";
 let audioGenerationPromise = null;
+let audioRequestId = 0;
+let audioRequestController = null;
 
 function formatAudioTime(seconds){
   if(!Number.isFinite(seconds) || seconds < 0) return "00:00";
@@ -674,7 +676,8 @@ function formatAudioTime(seconds){
 }
 function currentAudioKey(){
   const lesson=lessons[kind];
-  return [kind,appliedLevel,lesson.title,(lesson.dialogue||[]).length,(lesson.text||"").length].join("|");
+  // Include the actual script, not only its length, so a regenerated scene cannot reuse stale audio.
+  return JSON.stringify([kind,appliedLevel,lesson.title,lesson.dialogue||lesson.text||""]);
 }
 function currentAudioPayload(){
   const lesson=lessons[kind];
@@ -705,6 +708,11 @@ function updateAudioProgress(){
   }
 }
 function stopAudio(){
+  audioRequestId += 1;
+  if(audioRequestController){
+    audioRequestController.abort();
+    audioRequestController=null;
+  }
   audioPlayer.pause();
   audioPlayer.removeAttribute("src");
   audioPlayer.load();
@@ -713,6 +721,7 @@ function stopAudio(){
   audioGenerationPromise=null;
   playing=false;
   clearInterval(elapsedTimer);
+  $("playBtn").disabled=false;
   $("playBtn").textContent="▶";
   $("progressFill").style.width="0%";
   $("elapsed").textContent="00:00";
@@ -722,6 +731,9 @@ async function generateSceneAudio(){
   const key=currentAudioKey();
   if(loadedAudioKey===key && audioPlayer.src) return true;
   if(audioGenerationPromise) return audioGenerationPromise;
+  const requestId=++audioRequestId;
+  const controller=new AbortController();
+  audioRequestController=controller;
   audioGenerationPromise=(async()=>{
     setAudioStatus("Đang dựng hội thoại và âm thanh bối cảnh bằng Azure Speech…");
     $("playBtn").disabled=true;
@@ -729,14 +741,17 @@ async function generateSceneAudio(){
       const response=await fetch(AI_WORKER_URL.replace(/\/$/,"")+"/api/lesson/audio",{
         method:"POST",
         headers:{"Content-Type":"application/json"},
-        body:JSON.stringify(currentAudioPayload())
+        body:JSON.stringify(currentAudioPayload()),
+        signal:controller.signal
       });
+      if(requestId!==audioRequestId) return false;
       if(!response.ok){
         let data={};
         try{data=await response.json()}catch(_){}
         throw new Error(data.details||data.error||"Azure Speech chưa tạo được audio.");
       }
       const blob=await response.blob();
+      if(requestId!==audioRequestId) return false;
       if(!blob||blob.size<1000) throw new Error("File audio trả về không hợp lệ.");
       if(audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
       audioObjectUrl=URL.createObjectURL(blob);
@@ -746,8 +761,11 @@ async function generateSceneAudio(){
       setAudioStatus("Đã dựng xong · Các nhân vật có giọng nói riêng");
       return true;
     }finally{
-      $("playBtn").disabled=false;
-      audioGenerationPromise=null;
+      if(requestId===audioRequestId){
+        audioRequestController=null;
+        $("playBtn").disabled=false;
+        audioGenerationPromise=null;
+      }
     }
   })();
   return audioGenerationPromise;
