@@ -128,7 +128,7 @@
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatus("Đã tạo tệp JSON chứa " + events.length + " sự kiện. Bản sao phục hồi cũ không bị thay đổi.");
   }
   async function importEvents(file) {
