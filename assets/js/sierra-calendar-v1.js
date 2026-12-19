@@ -23,7 +23,9 @@
   function loadPlans() {
     try {
       const value = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]");
-      return Array.isArray(value) ? value.filter(p => p && typeof p === "object") : [];
+      return Array.isArray(value)
+        ? value.filter(p => p && typeof p === "object" && !Array.isArray(p))
+        : [];
     } catch (_) { return []; }
   }
   function planCard(plan) {
@@ -33,11 +35,11 @@
       plan.target ? "Mục tiêu: " + plan.target : "",
       weeks ? weeks + " tuần nội dung" : "",
       schedule ? schedule + " mục lịch gợi ý" : ""].filter(Boolean).join(" · ");
-    const metrics = Array.isArray(plan.successMetrics) ? plan.successMetrics : [];
+    const metrics = Array.isArray(plan.successMetrics) ? plan.successMetrics.filter(m => typeof m === "string" && m.trim()) : [];
     return '<article class="sierra-cal-event sierra-cal-plan"><span class="sierra-cal-event-mark study"></span><div><strong>'+escapeHtml(plan.title||"Lộ trình tiếng Đức cá nhân")+'</strong>'+
       (meta?'<p>'+escapeHtml(meta)+'</p>':'')+
       (metrics.length?'<p>'+escapeHtml(metrics.slice(0,2).join(" · "))+'</p>':'')+
-      '<p class="sierra-cal-plan-source">'+escapeHtml(plan.source||"Einstufungstest")+' · Đã lưu '+escapeHtml(plan.createdAt?formatDate(plan.createdAt,{dateStyle:"medium"}):"")+'</p></div></article>';
+      '<p class="sierra-cal-plan-source">'+escapeHtml(typeof plan.source==="string"&&plan.source.trim()?plan.source:"Einstufungstest")+' · Đã lưu '+escapeHtml(safeFormatDate(plan.createdAt,{dateStyle:"medium"}))+'</p></div></article>';
   }
   function validEvent(e) {
     return e && typeof e.id === "string" && typeof e.title === "string" &&
@@ -65,6 +67,12 @@
   }
   function formatDate(value, options) {
     return new Intl.DateTimeFormat("vi-VN", options || { dateStyle:"medium", timeStyle:"short" }).format(new Date(value));
+  }
+  function safeFormatDate(value, options) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+    try { return formatDate(date, options); } catch (_) { return ""; }
   }
   function setStatus(message, error) {
     const el = list.querySelector("[data-calendar-status]");
