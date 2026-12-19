@@ -73,3 +73,15 @@ Source changes now:
 - Preserve the prior in-memory list when a write fails; render the refreshed latest list when a conflict is detected.
 
 Static syntax checks are the only evidence currently available for these additions. Cross-tab timing, quota exceptions, denied reads/writes, and reload persistence remain **NOT RUN**. Snapshot comparison is a best-effort stale-write guard, not an atomic transaction or distributed lock; simultaneous writes can still require stronger coordination if the product later needs guaranteed conflict resolution.
+
+## 8. Corrupt-data recovery review
+
+Source inspection confirms:
+- Malformed JSON, a non-array root value, and arrays containing invalid or duplicate records trigger a raw-payload backup attempt.
+- The backup is written to `sierra_personal_calendar_events_v1_recovery_backup` before a later save can replace the primary Calendar key.
+- If the backup cannot be written, writes are blocked.
+- If the primary Calendar key cannot be read, writes are blocked.
+- The recovery notice is rendered in the Calendar status area.
+- The backup key preserves the first existing backup and is not yet a versioned recovery archive.
+
+JavaScript and test-file syntax checks pass after these changes. Automated test execution and browser recovery scenarios remain **NOT RUN**. Recovery backup behaviour under real quota pressure, browser privacy modes, and storage exceptions requires runtime evidence.
