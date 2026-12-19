@@ -87,7 +87,7 @@
       '<div class="sierra-cal-grid">'+cells+'</div>'+
       '<div class="sierra-cal-section-head"><h3>Lịch trình tháng này</h3><button type="button" data-action="add">＋ Tạo sự kiện</button></div>'+
       '<div class="sierra-cal-events">'+(monthEvents.length?monthEvents.map(eventCard).join(""):'<div class="sierra-cal-empty">Chưa có sự kiện trong tháng này.<br>Hãy tạo một lịch học hoặc sự kiện cá nhân.</div>')+'</div>'+
-      '<div class="sierra-cal-status" data-calendar-status>Khách · Dữ liệu được lưu trên trình duyệt này'+(planCount?' · '+planCount+' lộ trình học đã lưu':'')+'</div>'+
+      '<div class="sierra-cal-status" data-calendar-status>Dữ liệu được lưu cục bộ trên trình duyệt này'+(planCount?' · '+planCount+' lộ trình học đã lưu':'')+'</div>'+
       '<form class="sierra-cal-form" id="sierraCalendarForm" hidden>'+
       '<h3 id="sierraCalendarFormTitle">Tạo sự kiện</h3><label>Tên sự kiện<input name="title" maxlength="180" required placeholder="Ví dụ: Luyện nghe tiếng Đức"></label>'+
       '<div class="sierra-cal-form-row"><label>Bắt đầu<input name="startsAt" type="datetime-local" required></label><label>Kết thúc<input name="endsAt" type="datetime-local" required></label></div>'+
@@ -146,7 +146,7 @@
     if(Number.isNaN(+start)||Number.isNaN(+end)||end<=start) { setStatus("Thời gian kết thúc phải sau thời gian bắt đầu.",true); return; }
     const id=form.dataset.editId;
     const old=id?events.find(e=>e.id===id):null;
-    const item={id:id||("evt-"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2))),title,startsAt:start.toISOString(),endsAt:end.toISOString(),description:String(data.get("description")||"").trim(),category:String(data.get("category")||"personal"),updatedAt:new Date().toISOString(),createdAt:old?old.createdAt:new Date().toISOString()};
+    const item={id:id||("evt-"+(window.crypto&&typeof window.crypto.randomUUID==="function"?window.crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2))),title,startsAt:start.toISOString(),endsAt:end.toISOString(),description:String(data.get("description")||"").trim(),category:String(data.get("category")||"personal"),updatedAt:new Date().toISOString(),createdAt:old?old.createdAt:new Date().toISOString()};
     events=id?events.map(e=>e.id===id?item:e):events.concat(item);
     if(persist()) render();
   });
