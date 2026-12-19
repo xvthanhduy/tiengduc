@@ -29,7 +29,10 @@ function extractFunction(name) {
     }
     if (ch === "\"" || ch === "'" || ch === "`") { quote = ch; continue; }
     if (ch === "{") depth++;
-    if (ch === "}" && --depth === 0) return source.slice(start, i + 1);
+    if (ch === "}") {
+      depth--;
+      if (depth === 0) return source.slice(start, i + 1);
+    }
   }
   throw new Error(`Unclosed function: ${name}`);
 }
