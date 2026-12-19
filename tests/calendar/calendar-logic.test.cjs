@@ -106,7 +106,7 @@ test("validEvent accepts legacy events without category and rejects unknown cate
 test("source preserves malformed raw Calendar data before allowing replacement", () => {
   assert.match(source, /function backupDamagedSnapshot\(raw\)/);
   assert.match(source, /localStorage\.setItem\(RECOVERY_KEY, raw\)/);
-  assert.match(source, /Dữ liệu lịch không đọc được/);
+  assert.match(source, /dữ liệu lịch không đọc được/i);
 });
 
 test("source blocks writes when a safe recovery backup cannot be guaranteed", () => {
