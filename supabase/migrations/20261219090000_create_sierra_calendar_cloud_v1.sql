@@ -17,10 +17,10 @@ create table if not exists public.learning_plans (
   version bigint not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint learning_plans_title_length check (title = btrim(title) and char_length(title) between 1 and 180),
-  constraint learning_plans_source_length check (source = btrim(source) and char_length(source) between 1 and 80),
+  constraint learning_plans_title_length check (title = btrim(title, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') and char_length(title) between 1 and 180),
+  constraint learning_plans_source_length check (source = btrim(source, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') and char_length(source) between 1 and 80),
   constraint learning_plans_target_length check (
-    target is null or (target = btrim(target) and char_length(target) between 1 and 80)
+    target is null or (target = btrim(target, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') and char_length(target) between 1 and 80)
   ),
   constraint learning_plans_data_object check (jsonb_typeof(plan_data) = 'object'),
   constraint learning_plans_schema_version check (
@@ -54,7 +54,7 @@ create table if not exists public.calendar_events (
   version bigint not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint calendar_events_title_length check (title = btrim(title) and char_length(title) between 1 and 180),
+  constraint calendar_events_title_length check (title = btrim(title, U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF') and char_length(title) between 1 and 180),
   constraint calendar_events_description_length check (char_length(description) <= 2000),
   constraint calendar_events_valid_range check (ends_at > starts_at),
   constraint calendar_events_all_day_v1 check (all_day = false),
