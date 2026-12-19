@@ -16,8 +16,8 @@
   const MAX_EVENTS = 500;
   let recoveryBackupSafe = true;
   let recoveryNotice = "";
-  const today = new Date();
-  let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
+  const initialToday = new Date();
+  let cursor = new Date(initialToday.getFullYear(), initialToday.getMonth(), 1);
   let lastPersistedSnapshot = readEventsSnapshot();
   let events = loadEvents();
   let viewMode = "month";
@@ -237,6 +237,7 @@
   }
   function render() {
     const year = cursor.getFullYear(), month = cursor.getMonth();
+    const currentToday = new Date();
     const first = new Date(year, month, 1);
     const mondayOffset = (first.getDay() + 6) % 7;
     const days = new Date(year, month + 1, 0).getDate();
@@ -247,7 +248,7 @@
     for (let day=1; day<=days; day++) {
       const dateKey = localDate(new Date(year,month,day));
       const dayEvents = events.filter(e => localDate(e.startsAt) === dateKey);
-      const isToday = dateKey === localDate(today);
+      const isToday = dateKey === localDate(currentToday);
       cells += '<button type="button" class="sierra-cal-cell'+(isToday?' is-today':'')+'" data-date="'+dateKey+'" aria-label="'+dateKey+', '+dayEvents.length+' sự kiện">'+
         '<span class="sierra-cal-day">'+day+'</span>'+
         (dayEvents.length?'<span class="sierra-cal-dots">'+dayEvents.slice(0,3).map(()=>'<i></i>').join("")+'</span>':'')+
@@ -291,7 +292,7 @@
     form.hidden = false;
     form.dataset.editId = existing ? existing.id : "";
     form.querySelector("#sierraCalendarFormTitle").textContent = existing ? "Chỉnh sửa sự kiện" : "Tạo sự kiện";
-    const start = existing ? new Date(existing.startsAt) : new Date((date||localDate(today))+"T09:00");
+    const start = existing ? new Date(existing.startsAt) : new Date((date||localDate(new Date()))+"T09:00");
     const end = existing ? new Date(existing.endsAt) : new Date(start.getTime()+60*60*1000);
     const toInput = d => [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")+"T"+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
     form.elements.title.value = existing ? existing.title : "";
@@ -307,8 +308,8 @@
     if (action) {
       if (action.dataset.action==="prev") cursor=new Date(cursor.getFullYear(),cursor.getMonth()-1,1);
       if (action.dataset.action==="next") cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);
-      if (action.dataset.action==="today") cursor=new Date(today.getFullYear(),today.getMonth(),1);
-      if (action.dataset.action==="add") showForm(localDate(today));
+      if (action.dataset.action==="today") cursor=new Date().setDate(1); cursor=new Date(cursor);
+      if (action.dataset.action==="add") showForm(localDate(new Date()));
       if (action.dataset.action==="export") exportEvents();
       if (action.dataset.action==="import") { const picker=list.querySelector("#sierraCalendarImportFile"); if(picker)picker.click(); }
       if (action.dataset.action==="agenda") { viewMode="agenda"; render(); }
