@@ -1,6 +1,6 @@
 # SIERRA Calendar V1 — Cloud Data Contract
 
-**Status:** REVISED — C3 contract revision, pending independent approval  
+**Status:** REVISED — C9 precision alignment applied; independent review pending  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** canonical DTOs, identity, Guest import, ownership, synchronization and iframe boundary  
@@ -24,7 +24,7 @@ Database columns use snake_case. Browser Guest records remain in their existing 
 |---|---|---|
 | `id` | UUID | Immutable UUID v4 generated securely before Cloud insert |
 | `user_id` | UUID | Derived only from the verified active Supabase session; never accepted from payload |
-| `title` | string | Trimmed, 1–180 Unicode characters |
+| `title` | string | Adapter MUST trim leading/trailing whitespace; database rejects values changed by SQL `btrim`; stored value is canonical, 1–180 Unicode characters |
 | `description` | string | Non-null, default `""`, max 2,000 characters |
 | `starts_at` | timestamptz | Required instant; client sends ISO-8601 UTC |
 | `ends_at` | timestamptz | Required instant; strictly greater than `starts_at` |
@@ -45,10 +45,10 @@ The current frontend allows exactly the five categories above. SQL's extra `heal
 |---|---|---|
 | `id` | UUID | Immutable secure UUID v4 |
 | `user_id` | UUID | Verified session only |
-| `title` | string | Trimmed, 1–180 characters |
-| `source` | string | Default `Einstufungstest`, 1–80 characters |
+| `title` | string | Adapter MUST trim leading/trailing whitespace; database rejects values changed by SQL `btrim`; stored value is canonical, 1–180 characters |
+| `source` | string | Default `Einstufungstest`; adapter trims; stored value MUST be non-empty and 1–80 characters after trimming |
 | `starting_level` | enum/null | `A1`, `A2`, `B1`, `B2`, `C1`, `C2`, or null |
-| `target` | string/null | Trimmed, max 80 characters; preserve source value |
+| `target` | string/null | Adapter trims; stored non-null value MUST be canonical and 1–80 characters; preserve the normalized source value |
 | `plan_data` | JSON object | Versioned, normalized snapshot described below; max 65,536 UTF-8 bytes |
 | `version` | bigint | Server-managed; starts at 1 and increments on every update |
 | `created_at` | timestamptz | Server-generated, read-only |
@@ -60,7 +60,7 @@ The existing Einstufungstest save flow stores a plan record with `headline`, `st
 
 | Property | Type / bounds |
 |---|---|
-| `schema_version` | integer exactly 1 |
+| `schema_version` | JSON number whose text representation is exactly `1`; reject decimal `1.0`, strings, missing/null, and all other values |
 | `headline` | string, max 180 |
 | `summary` | string, max 2,000; normalized from `summary` or `overview` |
 | `rationale` | string, max 2,000 |
@@ -77,7 +77,7 @@ Each `weeklyPlan` item is a plain object with only supported optional fields: `w
 
 Each `weeklySchedule` item is a plain object with `day` or `period` (string max 80), `duration` (string max 80), `activities` (array of at most 20 strings, max 300 each), and `note` (string max 500).
 
-Unknown keys are not copied into the canonical V1 snapshot. Invalid item shapes, exceeded bounds, non-finite/non-JSON values, nesting deeper than 6, or total serialized size over 65,536 UTF-8 bytes cause validation failure with a user-visible import/save error. No HTML is trusted or rendered; all text remains escaped.
+Unknown keys are not copied into the canonical V1 snapshot. Invalid item shapes, exceeded bounds, non-finite/non-JSON values, nesting deeper than 6, or canonical client serialization over 65,536 UTF-8 bytes cause preflight validation failure with a user-visible import/save error. The database independently enforces a final limit of 65,536 UTF-8 bytes over PostgreSQL's JSONB text representation; the two representations are not guaranteed byte-identical, so a database size rejection remains a valid final validation failure. Content MUST NOT be silently truncated or rewritten to retry. No HTML is trusted or rendered; all text remains escaped.
 
 A weekly suggestion is not a dated appointment. Calendar MUST NOT generate dated events from weekly plan suggestions unless the user explicitly selects a date/time in a separate action.
 
@@ -108,7 +108,7 @@ Cloud reads are mapped back into a dedicated Member view model. Do not mutate th
 
 ## 4. Timezone and all-day policy
 
-- At event creation, capture the browser's IANA timezone using `Intl.DateTimeFormat().resolvedOptions().timeZone`; validate it against supported IANA names before write.
+- At event creation, capture the browser timezone using `Intl.DateTimeFormat().resolvedOptions().timeZone`; validate the exact identifier against PostgreSQL's supported timezone catalog before write. V1 accepts any exact catalog entry, including recognized aliases; the contract does not claim canonical-only IANA validation.
 - The current editor's `datetime-local` values are interpreted in the browser's current timezone. The captured timezone must describe that same interpretation. If the browser timezone cannot be determined or validated, block Member save and explain why.
 - Store instants as UTC `timestamptz`; preserve the IANA name for later local display/editing.
 - When editing a Member event, convert its instant to wall time in the event's stored timezone. Do not reinterpret it using a different browser timezone.
@@ -180,7 +180,7 @@ If manifest storage is unavailable, Cloud import is blocked; there is no in-memo
 - Both tables require RLS SELECT/INSERT/UPDATE/DELETE policies bound to `auth.uid() = user_id`.
 - SQL privileges are separate from RLS: explicitly revoke table privileges from `PUBLIC` and `anon`, then grant only required operations to `authenticated`.
 - Composite foreign key `(learning_plan_id,user_id)` must enforce same-owner plan linkage.
-- Database must validate timezone against its supported timezone catalog, not only string length. The exact SQL mechanism must be confirmed on the target PostgreSQL version.
+- Database validates timezone against `pg_catalog.pg_timezone_names`. V1 accepts any exact catalog entry, including recognized aliases; canonical-only IANA identity is not guaranteed. The target PostgreSQL catalog and browser tzdb may differ, so a browser identifier rejected by the database blocks the write with a clear validation error.
 - Do not expose tokens, authorization headers or unnecessary personal data in UI errors/logs.
 
 ## 7. Account state machine
@@ -261,15 +261,16 @@ Proposed envelope (illustrative only; not implemented):
 The draft migration MUST be revised in a separate, reviewed change to:
 
 1. Align event description maximum to 2,000.
-2. Remove `health` from event category constraint unless UI scope is separately expanded.
-3. Add `version bigint not null default 1 check (version >= 1)` to both tables.
-4. Update trigger logic so INSERT initializes version to 1 and UPDATE increments old version by exactly 1 while setting `updated_at`.
-5. Add target length constraint (max 80) and plan_data byte-size constraint (max 65,536), plus practical JSON schema validation at the application boundary.
-6. Add timezone validity enforcement using the target PostgreSQL timezone catalog.
-7. Explicitly revoke table privileges from `PUBLIC` and `anon`, then grant only required CRUD to `authenticated`.
-8. Keep RLS policies and same-owner composite FK; verify column-specific `ON DELETE SET NULL` on the target engine.
-9. Keep `all_day` false-only for V1 or remove the column until a later feature; no all-day UI is authorized by this contract.
-10. Test the version compare-and-swap path through the actual Supabase/PostgREST client.
+2. Enforce canonical trimmed `title`, `source`, and non-null `target` values in both adapter and database; reject blank `source` and `target` after trimming.
+3. Remove `health` from event category constraint unless UI scope is separately expanded.
+4. Add `version bigint not null default 1 check (version >= 1)` to both tables.
+5. Update trigger logic so INSERT initializes version to 1 and UPDATE increments old version by exactly 1 while setting `updated_at`. 
+6. Add target length constraint (max 80) and plan_data JSONB text UTF-8 byte-size constraint (max 65,536), plus practical JSON schema validation at the application boundary.
+7. Add timezone validity enforcement using the target PostgreSQL timezone catalog; aliases are accepted in V1.
+8. Explicitly revoke table privileges from `PUBLIC` and `anon`, then grant only required CRUD to `authenticated`.
+9. Keep RLS policies and same-owner composite FK; verify column-specific `ON DELETE SET NULL` on the target engine.
+10. Keep `all_day` false-only for V1 or remove the column until a later feature; no all-day UI is authorized by this contract.
+11. Test the version compare-and-swap path through the actual Supabase/PostgREST client.
 
 No SQL changes or database execution are part of C3.
 
@@ -294,11 +295,11 @@ No SQL changes or database execution are part of C3.
 
 ## 12. Current status
 
-- Cloud Data Contract: **REVISED by C3; pending independent approval**.
+- Cloud Data Contract: **C9 precision alignment applied; independent review pending**.
 - Current Calendar UI: LocalStorage-only; no Cloud adapter.
-- SQL migration: draft only; not changed or applied in C3.
+- SQL migration: draft only; C9 source alignment applied; NOT executed or applied.
 - Node automated tests: no new execution evidence.
 - Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
 
-Next gate: independent review of this revised contract, followed by a separate SQL-draft alignment change. Cloud adapter implementation remains blocked until both gates are complete.
+Next gate: independent review of the C9 contract and SQL diff, followed by approved safe-Development validation. Cloud Adapter implementation remains blocked until those gates are complete.
