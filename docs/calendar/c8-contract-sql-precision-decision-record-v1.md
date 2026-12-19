@@ -1,6 +1,6 @@
 # SIERRA Calendar V1 — C8 Contract & SQL Precision Decision Record
 
-**Status:** TECHNICAL OPTIONS ANALYZED — OWNER POLICY APPROVAL PENDING  
+**Status:** OWNER APPROVED — C9 IMPLEMENTATION AUTHORIZED  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** Resolve C7 precision questions before changing the C3 contract or SQL draft  
@@ -26,14 +26,14 @@ C8 reviewed the exact C7 findings against the current C3 Cloud Data Contract and
 
 **Reason:** A CHECK based on `btrim(value)` can enforce non-empty/bounds but does not transform the stored value. Adapter-only normalization is easier to implement but does not protect against other authenticated clients writing directly.
 
-**Approval needed:** Confirm whether canonical trimmed storage is a database invariant (recommended) or only an adapter invariant.
+**Owner decision:** APPROVED — canonical trimmed storage is a database invariant and adapter normalization is mandatory.
 
 ### C8-D02 — `schema_version` numeric semantics
 **Proposed rule:** Accept JSON numeric integer 1 only; reject missing, null, string `"1"`, decimal `1.0`, negative, and other numbers.
 
 **Reason:** The contract says “integer exactly 1”. JSONB equality to numeric 1 may treat numerically equal decimal notation as equal. The adapter can enforce integer semantics, but SQL should independently enforce the same invariant if practical.
 
-**Approval needed:** Confirm that decimal notation `1.0` must be rejected (recommended for literal integer semantics).
+**Owner decision:** APPROVED — decimal notation `1.0` is rejected.
 
 ### C8-D03 — Timezone identifier policy
 Two defensible options exist:
@@ -52,7 +52,7 @@ Two defensible options exist:
 
 **Recommendation:** Option A for V1 unless canonical-only storage is a product requirement. It avoids inventing alias heuristics or shipping a second independently maintained timezone database. The UI may still capture normal IANA identifiers from the browser; the policy simply does not claim to reject every alias.
 
-**Approval needed:** Choose A or B. This is a product/data compatibility decision, not merely a SQL syntax choice.
+**Owner decision:** APPROVED — Option A. V1 accepts exact PostgreSQL timezone catalog entries, including recognized aliases; do not claim canonical-only IANA validation.
 
 ### C8-D04 — JSON size authority
 **Current state:** Contract describes a 65,536-byte canonical serialized JSON limit; SQL measures UTF-8 bytes of PostgreSQL JSONB text. Those representations are not guaranteed identical.
@@ -66,21 +66,21 @@ Two defensible options exist:
 
 **Reason:** Exact parity cannot be assumed between JavaScript canonical JSON and PostgreSQL JSONB output. A true cross-layer guarantee requires tests against the target PostgreSQL version.
 
-**Approval needed:** Confirm DB-authoritative limit with client preflight as described, or require a server-side canonicalization/validation endpoint before any write.
+**Owner decision:** APPROVED — PostgreSQL JSONB text UTF-8 byte limit is authoritative; adapter canonical serialization is preflight only and does not guarantee exact byte parity.
 
 ## 3. C7 finding disposition proposal
 
 | C7 finding | Proposed resolution | State |
 |---|---|---|
-| C7-SQL-01 — whitespace-only source | Trim in adapter; reject empty/whitespace-only source in SQL | Pending D01 |
+| C7-SQL-01 — whitespace-only source | Trim in adapter; reject empty/whitespace-only source in SQL | APPROVED — C9 implementation |
 | C7-SQL-02 — trimmed-value invariant | Enforce canonical trimmed storage in SQL and adapter | Pending D01 |
-| C7-SQL-03 — integer schema version | Reject decimal 1.0 as non-integer | Pending D02 |
-| C5-SQL-05 — timezone aliases | Select Option A or B; revise terminology and enforcement accordingly | Pending D03 |
-| C5-SQL-06 — JSON byte semantics | DB JSONB UTF-8 byte count authoritative, adapter preflight, tested boundary corpus | Pending D04 |
+| C7-SQL-03 — integer schema version | Reject decimal 1.0 as non-integer | APPROVED — C9 implementation |
+| C5-SQL-05 — timezone aliases | Select Option A or B; revise terminology and enforcement accordingly | APPROVED — C9 implementation |
+| C5-SQL-06 — JSON byte semantics | DB JSONB UTF-8 byte count authoritative, adapter preflight, tested boundary corpus | APPROVED — C9 implementation |
 
 ## 4. What must not happen yet
 
-Until D01–D04 are approved:
+After D01–D04 approval, C9 may make the following bounded source changes. The following remain prohibited:
 - Do not modify the migration to encode an unapproved policy.
 - Do not revise the normative C3 contract as if a proposal were already approved.
 - Do not implement the Cloud Adapter.
@@ -101,6 +101,6 @@ The following current-branch files were re-fetched before this decision analysis
 
 ## 6. C8 outcome
 
-**C8 TECHNICAL ANALYSIS COMPLETE / FOUR POLICY DECISIONS PROPOSED / OWNER APPROVAL PENDING / SQL AND CONTRACT UNCHANGED.**
+**C8 DECISIONS APPROVED / C9 CONTRACT AND SQL SOURCE ALIGNMENT APPLIED / INDEPENDENT REVIEW AND DATABASE VALIDATION PENDING.**
 
-After approval, the next controlled step is C9 — apply only the approved contract and SQL precision changes in the feature branch, then independently review the diff.
+C9 applied only the approved contract and SQL precision changes on the feature branch. Next gate: independent review of the diff; do not apply the migration or begin Cloud Adapter work yet.
