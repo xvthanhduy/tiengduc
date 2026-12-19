@@ -24,7 +24,7 @@ Database columns use snake_case. Browser Guest records remain in their existing 
 |---|---|---|
 | `id` | UUID | Immutable UUID v4 generated securely before Cloud insert |
 | `user_id` | UUID | Derived only from the verified active Supabase session; never accepted from payload |
-| `title` | string | Adapter MUST trim leading/trailing whitespace; database rejects values changed by SQL `btrim`; stored value is canonical, 1–180 Unicode characters |
+| `title` | string | Adapter MUST normalize leading/trailing ECMAScript whitespace (the exact D01 code-point set in §2.4); database rejects values changed by the same explicit PostgreSQL trim set; stored value is canonical, 1–180 Unicode characters |
 | `description` | string | Non-null, default `""`, max 2,000 characters |
 | `starts_at` | timestamptz | Required instant; client sends ISO-8601 UTC |
 | `ends_at` | timestamptz | Required instant; strictly greater than `starts_at` |
@@ -37,6 +37,19 @@ Database columns use snake_case. Browser Guest records remain in their existing 
 | `created_at` | timestamptz | Server-generated, read-only to client |
 | `updated_at` | timestamptz | Server-generated, read-only to client; display/audit field, not the concurrency token |
 
+### 2.4 D01 — Canonical leading/trailing whitespace
+
+D01 is OWNER APPROVED. For the fields `calendar_events.title`, `learning_plans.title`, `learning_plans.source`, and non-null `learning_plans.target`, the canonical trim set is exactly the ECMAScript `String.prototype.trim()` whitespace set listed below:
+
+- U+0009, U+000A, U+000B, U+000C, U+000D;
+- U+0020, U+00A0, U+1680;
+- U+2000 through U+200A;
+- U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.
+
+Remove contiguous occurrences of these code points only at the beginning and end. Preserve them when they occur internally. Do not collapse internal whitespace, change case, apply Unicode normalization (NFC/NFD), or remove U+0085 or U+180E. The adapter MUST use ECMAScript `String.prototype.trim()` semantics. PostgreSQL MUST independently reject non-canonical direct writes using an explicit trim-character set containing exactly these code points; the database MUST NOT silently rewrite input in a trigger. Apply the existing field-specific non-empty and length limits after trimming. This defines edge trimming only, not a general Unicode normalization policy.
+
+The shared source conformance corpus is maintained at `tests/calendar/d01-whitespace-cases.json`. JavaScript tests verify the runtime's `trim()` behavior; PostgreSQL execution of the same corpus remains a Development integration gate and has not been performed.
+
 The current frontend allows exactly the five categories above. SQL's extra `health` value is excluded until the UI deliberately supports it. Both frontend and SQL MUST enforce the 2,000-character description limit.
 
 ### 2.2 Learning plan — canonical Cloud row
@@ -45,10 +58,10 @@ The current frontend allows exactly the five categories above. SQL's extra `heal
 |---|---|---|
 | `id` | UUID | Immutable secure UUID v4 |
 | `user_id` | UUID | Verified session only |
-| `title` | string | Adapter MUST trim leading/trailing whitespace; database rejects values changed by SQL `btrim`; stored value is canonical, 1–180 characters |
+| `title` | string | Adapter MUST normalize leading/trailing ECMAScript whitespace (the exact D01 code-point set in §2.4); database rejects values changed by the same explicit PostgreSQL trim set; stored value is canonical, 1–180 characters |
 | `source` | string | Default `Einstufungstest`; adapter trims; stored value MUST be non-empty and 1–80 characters after trimming |
 | `starting_level` | enum/null | `A1`, `A2`, `B1`, `B2`, `C1`, `C2`, or null |
-| `target` | string/null | Adapter trims; stored non-null value MUST be canonical and 1–80 characters; preserve the normalized source value |
+| `target` | string/null | Adapter applies the exact D01 ECMAScript whitespace trim set in §2.4; stored non-null value MUST be canonical and 1–80 characters; preserve the normalized source value |
 | `plan_data` | JSON object | Versioned, normalized snapshot described below; max 65,536 UTF-8 bytes |
 | `version` | bigint | Server-managed; starts at 1 and increments on every update |
 | `created_at` | timestamptz | Server-generated, read-only |
