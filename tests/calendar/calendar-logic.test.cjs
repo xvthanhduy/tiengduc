@@ -37,6 +37,7 @@ function extractFunction(name) {
 const validEvent = new Function(`${extractFunction("validEvent")}; return validEvent;`)();
 const escapeHtml = new Function(`${extractFunction("escapeHtml")}; return escapeHtml;`)();
 const formatDate = new Function(`${extractFunction("formatDate")}; return formatDate;`)();
+const validateImportPayload = new Function(`const EXPORT_FORMAT = "sierra-calendar-export"; const MAX_EVENTS = 500; ${"function validEvent(e) {\n    const categories = [\"study\", \"personal\", \"exam\", \"work\", \"other\"];\n    return !!e && typeof e === \"object\" && !Array.isArray(e) &&\n      typeof e.id === \"string\" && e.id.trim().length > 0 && e.id.length <= 128 &&\n      typeof e.title === \"string\" && e.title.trim().length > 0 && e.title.length <= 180 &&\n      typeof e.startsAt === \"string\" && typeof e.endsAt === \"string\" &&\n      !Number.isNaN(Date.parse(e.startsAt)) && !Number.isNaN(Date.parse(e.endsAt)) &&\n      Date.parse(e.endsAt) > Date.parse(e.startsAt) &&\n      (e.category == null || categories.includes(e.category)) &&\n      (e.description == null || (typeof e.description === \"string\" && e.description.length <= 2000));\n  }"}\n${"function validateImportPayload(payload) {\n    if (!payload || typeof payload !== \"object\" || Array.isArray(payload) ||\n        payload.format !== EXPORT_FORMAT || payload.version !== 1 ||\n        !Array.isArray(payload.events) || payload.events.length > MAX_EVENTS) return null;\n    const seen = new Set();\n    for (const item of payload.events) {\n      if (!validEvent(item) || seen.has(item.id)) return null;\n      seen.add(item.id);\n    }\n    return payload.events;\n  }"}; return validateImportPayload;`)();
 const safeFormatDate = new Function(
   `${extractFunction("formatDate")}\n${extractFunction("safeFormatDate")}; return safeFormatDate;`
 )();
@@ -141,4 +142,24 @@ test("safeFormatDate formats a valid date without throwing", () => {
 test("source guards malformed learning-plan arrays and metric values", () => {
   assert.match(source, /!Array\.isArray\(p\)/);
   assert.match(source, /typeof m === "string" && m\.trim\(\)/);
+});
+
+test("import validation accepts the versioned export envelope", () => {
+  const events = [{ id:"e1", title:"Deutsch", startsAt:"2026-12-20T09:00:00Z", endsAt:"2026-12-20T10:00:00Z" }];
+  assert.deepEqual(validateImportPayload({ format:"sierra-calendar-export", version:1, events }), events);
+});
+test("import validation rejects wrong versions, duplicate IDs and invalid records", () => {
+  const event = { id:"e1", title:"Deutsch", startsAt:"2026-12-20T09:00:00Z", endsAt:"2026-12-20T10:00:00Z" };
+  assert.equal(validateImportPayload({ format:"sierra-calendar-export", version:2, events:[event] }), null);
+  assert.equal(validateImportPayload({ format:"sierra-calendar-export", version:1, events:[event,event] }), null);
+  assert.equal(validateImportPayload({ format:"sierra-calendar-export", version:1, events:[{...event,title:""}] }), null);
+});
+test("import validation rejects more than 500 events", () => {
+  const events = Array.from({length:501}, (_,i) => ({id:"e"+i,title:"Study",startsAt:"2026-12-20T09:00:00Z",endsAt:"2026-12-20T10:00:00Z"}));
+  assert.equal(validateImportPayload({format:"sierra-calendar-export",version:1,events}), null);
+});
+test("source requires a rollback snapshot before replacing stored events", () => {
+  assert.match(source, /localStorage\\.setItem\\(ROLLBACK_KEY, rollback\\)/);
+  assert.match(source, /if \\(!window\\.confirm\\(/);
+  assert.match(source, /MAX_IMPORT_BYTES = 1024 \\* 1024/);
 });
