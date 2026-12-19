@@ -27,7 +27,7 @@ test("D01 corpus covers the exact approved ECMAScript code-point list", () => {
 });
 
 test("SQL statically uses the explicit D01 set for all four canonical text constraints", () => {
-  const literal = String.raw\`U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'\`;
+  const literal = String.raw`U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'`;
   assert.equal((sql.match(/btrim\((?:title|source|target), U&'/g) || []).length, 4);
   assert.equal(sql.split(literal).length - 1, 4);
   assert.match(sql, /target is null or \(target = btrim\(target, U&'/);
