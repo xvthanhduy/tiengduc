@@ -122,7 +122,7 @@ begin
     from pg_catalog.pg_timezone_names tz
     where tz.name = new.timezone
   ) then
-    raise exception 'Unsupported IANA timezone identifier'
+    raise exception 'Unsupported PostgreSQL timezone identifier'
       using errcode = '22023';
   end if;
   return new;
