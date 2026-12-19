@@ -43,6 +43,12 @@ Do not report a test as PASS unless the action was executed and its observed res
 | CAL-RT-020 | Storage read denied | Make LocalStorage getItem throw, then load/open Calendar | Calendar remains usable with empty local data and no uncaught exception | Pending |
 | CAL-RT-021 | Storage quota exceeded | Simulate QuotaExceededError on setItem | User sees a clear save error; previous stored value remains unchanged | Pending |
 | CAL-RT-022 | Reload after save | Save an event, reload immediately, reopen Calendar | Saved event is present after reload | Pending |
+| CAL-RT-023 | Corrupt JSON recovery | Replace event key with malformed JSON and reload | Calendar shows recovery notice; original raw value is copied to recovery key before a later write can replace it | Pending |
+| CAL-RT-024 | Wrong root shape recovery | Replace event key with a JSON object instead of an array | Original value is backed up; Calendar remains usable without silently discarding source data | Pending |
+| CAL-RT-025 | Partially damaged array | Store valid, invalid and duplicate events | Valid unique records are loaded; original array is backed up before sanitized data is saved | Pending |
+| CAL-RT-026 | Backup write denied | Make recovery-key setItem throw while source data is malformed | Calendar blocks writes and retains the original damaged value | Pending |
+| CAL-RT-027 | Recovery read denied | Make getItem throw for the Calendar key | Calendar blocks writes and reports that storage cannot be read | Pending |
+| CAL-RT-028 | Recovery after reload | Corrupt data, reload, confirm backup key exists, then add a new event | Original raw payload remains in recovery key while the new valid list is stored | Pending |
 
 ## 3. Data isolation / account state
 
@@ -96,3 +102,12 @@ The client now compares the current LocalStorage snapshot with the last snapshot
 The save path distinguishes `saved`, `conflict`, and `error` outcomes. Create/edit/delete restore the prior in-memory state only on a storage error; on a conflict, the latest persisted state is retained and rendered.
 
 Additional runtime cases CAL-RT-018 through CAL-RT-022 are pending. This snapshot check reduces ordinary stale-tab overwrites but is not a transactional lock and does not guarantee conflict-free writes under every possible concurrent timing. Quota and denied-storage behaviour still require execution in a browser.
+
+
+## 8. Corrupt-data recovery additions
+
+The loader now attempts a non-destructive backup of the original raw Calendar payload when JSON parsing fails, the root value is not an array, or invalid/duplicate records are filtered. The original payload is copied to `sierra_personal_calendar_events_v1_recovery_backup` before a subsequent save can replace the main key.
+
+If the recovery backup cannot be written, or the main storage key cannot be read, Calendar blocks writes rather than silently replacing the only available source data. A recovery notice is shown in the Calendar status area.
+
+The recovery backup key currently preserves the first available backup; it is not a versioned archive. Runtime cases CAL-RT-023 through CAL-RT-028 remain pending.
