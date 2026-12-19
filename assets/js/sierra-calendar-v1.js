@@ -11,9 +11,14 @@
   const PLAN_KEY = "personalStudyCalendar_v1";
   const today = new Date();
   let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
+  let lastPersistedSnapshot = readEventsSnapshot();
   let events = loadEvents();
   let viewMode = "month";
 
+  function readEventsSnapshot() {
+    try { return localStorage.getItem(KEY) || "[]"; }
+    catch (_) { return null; }
+  }
   function loadEvents() {
     try {
       const value = JSON.parse(localStorage.getItem(KEY) || "[]");
@@ -59,12 +64,21 @@
       (e.description == null || (typeof e.description === "string" && e.description.length <= 2000));
   }
   function persist() {
+    const currentSnapshot = readEventsSnapshot();
+    if (lastPersistedSnapshot !== null && currentSnapshot !== lastPersistedSnapshot) {
+      events = loadEvents();
+      lastPersistedSnapshot = currentSnapshot;
+      setStatus("Lịch vừa được thay đổi ở tab khác. Tớ đã tải dữ liệu mới nhất; cậu hãy kiểm tra rồi thử lại.", true);
+      return "conflict";
+    }
     try {
-      localStorage.setItem(KEY, JSON.stringify(events));
-      return true;
+      const serialized = JSON.stringify(events);
+      localStorage.setItem(KEY, serialized);
+      lastPersistedSnapshot = serialized;
+      return "saved";
     } catch (error) {
-      setStatus("Không thể lưu dữ liệu. Bộ nhớ trình duyệt có thể đã đầy.", true);
-      return false;
+      setStatus("Không thể lưu dữ liệu. Bộ nhớ trình duyệt có thể đã đầy hoặc quyền lưu trữ bị từ chối.", true);
+      return "error";
     }
   }
   function escapeHtml(value) {
@@ -187,7 +201,8 @@
       if(item && window.confirm('Xóa sự kiện "'+item.title+'"?')) {
         const previous = events;
         events = events.filter(e => e.id !== item.id);
-        if (persist()) render();
+        const result = persist();
+        if (result === "saved" || result === "conflict") render();
         else events = previous;
       }
     }
@@ -205,12 +220,19 @@
     const item={id:id||("evt-"+(window.crypto&&typeof window.crypto.randomUUID==="function"?window.crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2))),title,startsAt:start.toISOString(),endsAt:end.toISOString(),description:String(data.get("description")||"").trim(),category:String(data.get("category")||"personal"),updatedAt:new Date().toISOString(),createdAt:old?old.createdAt:new Date().toISOString()};
     const previous = events;
     events = id ? events.map(e => e.id === id ? item : e) : events.concat(item);
-    if (persist()) render();
+    const result = persist();
+    if (result === "saved" || result === "conflict") render();
     else events = previous;
   });
   toggle.addEventListener("click",()=>root.hidden?open():shut());
   close.addEventListener("click",shut);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!root.hidden)shut();});
-  window.addEventListener("storage",event=>{if(event.key===KEY){events=loadEvents();if(!root.hidden)render();}});
+  window.addEventListener("storage", event => {
+    if (event.key === KEY) {
+      lastPersistedSnapshot = event.newValue || "[]";
+      events = loadEvents();
+      if (!root.hidden) render();
+    }
+  });
   render();
 })();
