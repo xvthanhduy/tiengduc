@@ -30,152 +30,152 @@
   "cases": [
     {
       "name": "trim U+0009 at both edges",
-      "input": "\\u0009Sierra\\u0009",
+      "input": "\tSierra\t",
       "expected": "Sierra"
     },
     {
       "name": "trim U+000A at both edges",
-      "input": "\\u000aSierra\\u000a",
+      "input": "\nSierra\n",
       "expected": "Sierra"
     },
     {
       "name": "trim U+000B at both edges",
-      "input": "\\u000bSierra\\u000b",
+      "input": "\u000bSierra\u000b",
       "expected": "Sierra"
     },
     {
       "name": "trim U+000C at both edges",
-      "input": "\\u000cSierra\\u000c",
+      "input": "\fSierra\f",
       "expected": "Sierra"
     },
     {
       "name": "trim U+000D at both edges",
-      "input": "\\u000dSierra\\u000d",
+      "input": "\rSierra\r",
       "expected": "Sierra"
     },
     {
       "name": "trim U+0020 at both edges",
-      "input": "\\u0020Sierra\\u0020",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+00A0 at both edges",
-      "input": "\\u00a0Sierra\\u00a0",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+1680 at both edges",
-      "input": "\\u1680Sierra\\u1680",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2000 at both edges",
-      "input": "\\u2000Sierra\\u2000",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2001 at both edges",
-      "input": "\\u2001Sierra\\u2001",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2002 at both edges",
-      "input": "\\u2002Sierra\\u2002",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2003 at both edges",
-      "input": "\\u2003Sierra\\u2003",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2004 at both edges",
-      "input": "\\u2004Sierra\\u2004",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2005 at both edges",
-      "input": "\\u2005Sierra\\u2005",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2006 at both edges",
-      "input": "\\u2006Sierra\\u2006",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2007 at both edges",
-      "input": "\\u2007Sierra\\u2007",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2008 at both edges",
-      "input": "\\u2008Sierra\\u2008",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2009 at both edges",
-      "input": "\\u2009Sierra\\u2009",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+200A at both edges",
-      "input": "\\u200aSierra\\u200a",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2028 at both edges",
-      "input": "\\u2028Sierra\\u2028",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+2029 at both edges",
-      "input": "\\u2029Sierra\\u2029",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+202F at both edges",
-      "input": "\\u202fSierra\\u202f",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+205F at both edges",
-      "input": "\\u205fSierra\\u205f",
+      "input": " Sierra ",
       "expected": "Sierra"
     },
     {
       "name": "trim U+3000 at both edges",
-      "input": "\\u3000Sierra\\u3000",
+      "input": "　Sierra　",
       "expected": "Sierra"
     },
     {
       "name": "trim U+FEFF at both edges",
-      "input": "\\ufeffSierra\\ufeff",
+      "input": "﻿Sierra﻿",
       "expected": "Sierra"
     },
     {
       "name": "mixed approved whitespace at edges",
-      "input": "\\u0009\\u00a0Sierra\\u3000\\u000d",
+      "input": "\t Sierra　\r",
       "expected": "Sierra"
     },
     {
       "name": "preserve internal NBSP",
-      "input": "Sie\\u00a0rra",
-      "expected": "Sie\\u00a0rra"
+      "input": "Sie rra",
+      "expected": "Sie rra"
     },
     {
       "name": "preserve non-listed NEL at edges",
-      "input": "\\u0085Sierra\\u0085",
-      "expected": "\\u0085Sierra\\u0085"
+      "input": "Sierra",
+      "expected": "Sierra"
     },
     {
       "name": "preserve non-listed U+180E at edges",
-      "input": "\\u180eSierra\\u180e",
-      "expected": "\\u180eSierra\\u180e"
+      "input": "᠎Sierra᠎",
+      "expected": "᠎Sierra᠎"
     },
     {
       "name": "all-approved whitespace becomes empty",
-      "input": "\\u0009\\u000a\\u000b\\u000c\\u000d\\u0020\\u00a0\\u1680\\u2000\\u2001\\u2002\\u2003\\u2004\\u2005\\u2006\\u2007\\u2008\\u2009\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff",
+      "input": "\t\n\u000b\f\r                  　﻿",
       "expected": ""
     }
   ]
