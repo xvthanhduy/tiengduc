@@ -38,6 +38,11 @@ Do not report a test as PASS unless the action was executed and its observed res
 | CAL-RT-015 | Narrow viewport | Test at 375px width and desktop width | Panel and controls remain usable without horizontal overflow | Pending |
 | CAL-RT-016 | Regression: Sticky Notes | Open, edit, close Sticky Notes before/after Calendar use | Sticky Notes continues to work | Pending |
 | CAL-RT-017 | Regression: Dock | Open other existing Dock tools | Existing tools remain accessible and do not break Calendar | Pending |
+| CAL-RT-018 | Cross-tab update | Open Calendar in two same-origin tabs; save in tab A, then attempt a stale edit in tab B | Tab B detects changed storage, reloads latest events and does not overwrite tab A's data | Pending |
+| CAL-RT-019 | Storage write denied | Make LocalStorage setItem throw, then create/edit/delete | User sees a storage error and in-memory state rolls back | Pending |
+| CAL-RT-020 | Storage read denied | Make LocalStorage getItem throw, then load/open Calendar | Calendar remains usable with empty local data and no uncaught exception | Pending |
+| CAL-RT-021 | Storage quota exceeded | Simulate QuotaExceededError on setItem | User sees a clear save error; previous stored value remains unchanged | Pending |
+| CAL-RT-022 | Reload after save | Save an event, reload immediately, reopen Calendar | Saved event is present after reload | Pending |
 
 ## 3. Data isolation / account state
 
@@ -82,3 +87,12 @@ Coverage currently targets the shipped pure helper functions:
 - Source guards for malformed plan arrays and metric values.
 
 Execution status: **NOT RUN IN THIS environment**. The test file is committed, but no Node execution output is available. Do not mark these tests PASS until the command is run and its output is recorded. These tests do not replace browser Runtime QA, LocalStorage integration tests, or Dock/Sticky Notes regression checks.
+
+
+## 7. Storage resilience additions
+
+The client now compares the current LocalStorage snapshot with the last snapshot it loaded or saved before writing. If another same-origin tab has changed the Calendar data, the stale tab reloads the latest list and rejects its attempted overwrite with a visible conflict message. The browser `storage` event also refreshes the local snapshot and event list.
+
+The save path distinguishes `saved`, `conflict`, and `error` outcomes. Create/edit/delete restore the prior in-memory state only on a storage error; on a conflict, the latest persisted state is retained and rendered.
+
+Additional runtime cases CAL-RT-018 through CAL-RT-022 are pending. This snapshot check reduces ordinary stale-tab overwrites but is not a transactional lock and does not guarantee conflict-free writes under every possible concurrent timing. Quota and denied-storage behaviour still require execution in a browser.
