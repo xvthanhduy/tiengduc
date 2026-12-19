@@ -10,6 +10,10 @@
   const KEY = "sierra_personal_calendar_events_v1";
   const PLAN_KEY = "personalStudyCalendar_v1";
   const RECOVERY_KEY = KEY + "_recovery_backup";
+  const ROLLBACK_KEY = KEY + "_pre_restore_snapshot";
+  const EXPORT_FORMAT = "sierra-calendar-export";
+  const MAX_IMPORT_BYTES = 1024 * 1024;
+  const MAX_EVENTS = 500;
   let recoveryBackupSafe = true;
   let recoveryNotice = "";
   const today = new Date();
@@ -102,6 +106,77 @@
       Date.parse(e.endsAt) > Date.parse(e.startsAt) &&
       (e.category == null || categories.includes(e.category)) &&
       (e.description == null || (typeof e.description === "string" && e.description.length <= 2000));
+  }
+  function validateImportPayload(payload) {
+    if (!payload || typeof payload !== "object" || Array.isArray(payload) ||
+        payload.format !== EXPORT_FORMAT || payload.version !== 1 ||
+        !Array.isArray(payload.events) || payload.events.length > MAX_EVENTS) return null;
+    const seen = new Set();
+    for (const item of payload.events) {
+      if (!validEvent(item) || seen.has(item.id)) return null;
+      seen.add(item.id);
+    }
+    return payload.events;
+  }
+  function exportEvents() {
+    const payload = { format: EXPORT_FORMAT, version: 1, exportedAt: new Date().toISOString(), events };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "sierra-calendar-" + localDate(new Date()) + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setStatus("Đã tạo tệp JSON chứa " + events.length + " sự kiện. Bản sao phục hồi cũ không bị thay đổi.");
+  }
+  async function importEvents(file) {
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) {
+      setStatus("Tệp vượt quá giới hạn 1 MB. Không có dữ liệu nào được thay đổi.", true);
+      return;
+    }
+    let payload, imported;
+    try {
+      payload = JSON.parse(await file.text());
+      imported = validateImportPayload(payload);
+    } catch (_) {
+      imported = null;
+    }
+    if (!imported) {
+      setStatus("Tệp không đúng định dạng SIERRA Calendar V1 hoặc chứa dữ liệu không hợp lệ. Lịch hiện tại được giữ nguyên.", true);
+      return;
+    }
+    const currentSnapshot = readEventsSnapshot();
+    if (currentSnapshot === null || currentSnapshot !== lastPersistedSnapshot) {
+      if (currentSnapshot !== null) {
+        events = loadEvents();
+        lastPersistedSnapshot = currentSnapshot;
+        render();
+      }
+      setStatus("Dữ liệu lịch đã thay đổi hoặc không thể đọc ở tab khác. Hãy tải lại lịch trước khi khôi phục.", true);
+      return;
+    }
+    if (!window.confirm("Khôi phục " + imported.length + " sự kiện từ tệp này? Lịch hiện tại sẽ được thay thế. SIERRA sẽ lưu một bản snapshot trước khi khôi phục.")) return;
+    try {
+      const rollback = JSON.stringify({ format: "sierra-calendar-pre-restore", savedAt: new Date().toISOString(), raw: currentSnapshot });
+      localStorage.setItem(ROLLBACK_KEY, rollback);
+    } catch (_) {
+      setStatus("Không thể tạo snapshot rollback. SIERRA đã hủy khôi phục; lịch hiện tại không bị thay đổi.", true);
+      return;
+    }
+    try {
+      const serialized = JSON.stringify(imported);
+      localStorage.setItem(KEY, serialized);
+      events = imported;
+      lastPersistedSnapshot = serialized;
+      recoveryNotice = "";
+      render();
+      setStatus("Khôi phục thành công: " + imported.length + " sự kiện. Snapshot trước khôi phục được giữ trong bộ nhớ trình duyệt.");
+    } catch (_) {
+      setStatus("Không thể ghi dữ liệu khôi phục. SIERRA chưa xác nhận thay đổi; kiểm tra bộ nhớ trình duyệt trước khi thử lại.", true);
+    }
   }
   function persist() {
     if (!recoveryBackupSafe) {
@@ -198,6 +273,7 @@
       calendarBody+
       '<div class="sierra-cal-section-head"><h3>Lộ trình học tập</h3></div>'+
       '<div class="sierra-cal-plans">'+(savedPlans.length?savedPlans.map(planCard).join(""):'<div class="sierra-cal-empty">Lộ trình đã lưu từ Einstufungstest sẽ xuất hiện tại đây.</div>')+'</div>'+
+      '<div class="sierra-cal-data-tools"><button type="button" data-action="export">Xuất dữ liệu JSON</button><button type="button" data-action="import">Khôi phục từ JSON</button><input type="file" id="sierraCalendarImportFile" accept="application/json,.json" hidden></div>'+
       '<div class="sierra-cal-status'+(recoveryNotice?' is-error':'')+'" data-calendar-status>'+escapeHtml(recoveryNotice || "Dữ liệu được lưu cục bộ trên trình duyệt này")+(savedPlans.length?' · '+savedPlans.length+' lộ trình học đã lưu':'')+'</div>'+
       '<form class="sierra-cal-form" id="sierraCalendarForm" hidden>'+
       '<h3 id="sierraCalendarFormTitle">Tạo sự kiện</h3><label>Tên sự kiện<input name="title" maxlength="180" required placeholder="Ví dụ: Luyện nghe tiếng Đức"></label>'+
@@ -233,6 +309,8 @@
       if (action.dataset.action==="next") cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);
       if (action.dataset.action==="today") cursor=new Date(today.getFullYear(),today.getMonth(),1);
       if (action.dataset.action==="add") showForm(localDate(today));
+      if (action.dataset.action==="export") exportEvents();
+      if (action.dataset.action==="import") { const picker=list.querySelector("#sierraCalendarImportFile"); if(picker)picker.click(); }
       if (action.dataset.action==="agenda") { viewMode="agenda"; render(); }
       if (action.dataset.action==="month") { viewMode="month"; render(); }
       if (action.dataset.action==="cancel") { const f=list.querySelector("#sierraCalendarForm"); if(f)f.hidden=true; }
@@ -253,6 +331,12 @@
         if (result === "saved" || result === "conflict") render();
         else events = previous;
       }
+    }
+  });
+  list.addEventListener("change", event => {
+    if (event.target.id === "sierraCalendarImportFile") {
+      const file = event.target.files && event.target.files[0];
+      importEvents(file).finally(() => { event.target.value = ""; });
     }
   });
   list.addEventListener("submit", event => {
