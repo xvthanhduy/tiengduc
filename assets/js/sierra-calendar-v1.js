@@ -12,12 +12,32 @@
   const today = new Date();
   let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
   let events = loadEvents();
+  let viewMode = "month";
 
   function loadEvents() {
     try {
       const value = JSON.parse(localStorage.getItem(KEY) || "[]");
       return Array.isArray(value) ? value.filter(validEvent) : [];
     } catch (_) { return []; }
+  }
+  function loadPlans() {
+    try {
+      const value = JSON.parse(localStorage.getItem(PLAN_KEY) || "[]");
+      return Array.isArray(value) ? value.filter(p => p && typeof p === "object") : [];
+    } catch (_) { return []; }
+  }
+  function planCard(plan) {
+    const weeks = Array.isArray(plan.weeklyPlan) ? plan.weeklyPlan.length : 0;
+    const schedule = Array.isArray(plan.weeklySchedule) ? plan.weeklySchedule.length : 0;
+    const meta = [plan.startingLevel ? "Trình độ: " + plan.startingLevel : "",
+      plan.target ? "Mục tiêu: " + plan.target : "",
+      weeks ? weeks + " tuần nội dung" : "",
+      schedule ? schedule + " mục lịch gợi ý" : ""].filter(Boolean).join(" · ");
+    const metrics = Array.isArray(plan.successMetrics) ? plan.successMetrics : [];
+    return '<article class="sierra-cal-event sierra-cal-plan"><span class="sierra-cal-event-mark study"></span><div><strong>'+escapeHtml(plan.title||"Lộ trình tiếng Đức cá nhân")+'</strong>'+
+      (meta?'<p>'+escapeHtml(meta)+'</p>':'')+
+      (metrics.length?'<p>'+escapeHtml(metrics.slice(0,2).join(" · "))+'</p>':'')+
+      '<p class="sierra-cal-plan-source">'+escapeHtml(plan.source||"Einstufungstest")+' · Đã lưu '+escapeHtml(plan.createdAt?formatDate(plan.createdAt,{dateStyle:"medium"}):"")+'</p></div></article>';
   }
   function validEvent(e) {
     return e && typeof e.id === "string" && typeof e.title === "string" &&
@@ -80,14 +100,24 @@
     const monthEvents = events.filter(e => {
       const d = new Date(e.startsAt); return d.getFullYear()===year && d.getMonth()===month;
     }).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+    const savedPlans = loadPlans();
+    const agendaEvents = events.filter(e => Date.parse(e.endsAt) >= Date.now())
+      .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+    const calendarBody = viewMode === "agenda"
+      ? '<div class="sierra-cal-section-head"><h3>Sự kiện sắp tới</h3><button type="button" data-action="add">＋ Tạo sự kiện</button></div>'+
+        '<div class="sierra-cal-events">'+(agendaEvents.length?agendaEvents.map(eventCard).join(""):'<div class="sierra-cal-empty">Chưa có sự kiện sắp tới.</div>')+'</div>'
+      : '<div class="sierra-cal-weekdays"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>'+
+        '<div class="sierra-cal-grid">'+cells+'</div>'+
+        '<div class="sierra-cal-section-head"><h3>Lịch trình tháng này</h3><button type="button" data-action="add">＋ Tạo sự kiện</button></div>'+
+        '<div class="sierra-cal-events">'+(monthEvents.length?monthEvents.map(eventCard).join(""):'<div class="sierra-cal-empty">Chưa có sự kiện trong tháng này.<br>Hãy tạo một lịch học hoặc sự kiện cá nhân.</div>')+'</div>';
     list.innerHTML = '<div class="sierra-cal-toolbar">'+
       '<div><div class="sierra-cal-eyebrow">SIERRA PERSONAL</div><h2>'+escapeHtml(monthName)+'</h2></div>'+
       '<div class="sierra-cal-nav"><button type="button" data-action="prev" aria-label="Tháng trước">‹</button><button type="button" data-action="today">Hôm nay</button><button type="button" data-action="next" aria-label="Tháng sau">›</button></div></div>'+
-      '<div class="sierra-cal-weekdays"><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span></div>'+
-      '<div class="sierra-cal-grid">'+cells+'</div>'+
-      '<div class="sierra-cal-section-head"><h3>Lịch trình tháng này</h3><button type="button" data-action="add">＋ Tạo sự kiện</button></div>'+
-      '<div class="sierra-cal-events">'+(monthEvents.length?monthEvents.map(eventCard).join(""):'<div class="sierra-cal-empty">Chưa có sự kiện trong tháng này.<br>Hãy tạo một lịch học hoặc sự kiện cá nhân.</div>')+'</div>'+
-      '<div class="sierra-cal-status" data-calendar-status>Dữ liệu được lưu cục bộ trên trình duyệt này'+(planCount?' · '+planCount+' lộ trình học đã lưu':'')+'</div>'+
+      '<div class="sierra-cal-view-switch"><button type="button" data-action="month"'+(viewMode==="month"?' aria-pressed="true"':'')+'>Tháng</button><button type="button" data-action="agenda"'+(viewMode==="agenda"?' aria-pressed="true"':'')+'>Agenda</button></div>'+
+      calendarBody+
+      '<div class="sierra-cal-section-head"><h3>Lộ trình học tập</h3></div>'+
+      '<div class="sierra-cal-plans">'+(savedPlans.length?savedPlans.map(planCard).join(""):'<div class="sierra-cal-empty">Lộ trình đã lưu từ Einstufungstest sẽ xuất hiện tại đây.</div>')+'</div>'+
+      '<div class="sierra-cal-status" data-calendar-status>Dữ liệu được lưu cục bộ trên trình duyệt này'+(savedPlans.length?' · '+savedPlans.length+' lộ trình học đã lưu':'')+'</div>'+
       '<form class="sierra-cal-form" id="sierraCalendarForm" hidden>'+
       '<h3 id="sierraCalendarFormTitle">Tạo sự kiện</h3><label>Tên sự kiện<input name="title" maxlength="180" required placeholder="Ví dụ: Luyện nghe tiếng Đức"></label>'+
       '<div class="sierra-cal-form-row"><label>Bắt đầu<input name="startsAt" type="datetime-local" required></label><label>Kết thúc<input name="endsAt" type="datetime-local" required></label></div>'+
@@ -122,6 +152,8 @@
       if (action.dataset.action==="next") cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);
       if (action.dataset.action==="today") cursor=new Date(today.getFullYear(),today.getMonth(),1);
       if (action.dataset.action==="add") showForm(localDate(today));
+      if (action.dataset.action==="agenda") { viewMode="agenda"; render(); }
+      if (action.dataset.action==="month") { viewMode="month"; render(); }
       if (action.dataset.action==="cancel") { const f=list.querySelector("#sierraCalendarForm"); if(f)f.hidden=true; }
       if (["prev","next","today"].includes(action.dataset.action)) render();
       return;
