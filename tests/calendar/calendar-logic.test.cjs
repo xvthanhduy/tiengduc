@@ -84,6 +84,19 @@ test("validEvent accepts legacy events without category and rejects unknown cate
   assert.equal(validEvent({ ...base, category: "unexpected-css-class" }), false);
 });
 
+test("source detects stale cross-tab snapshots before overwriting", () => {
+  assert.match(source, /function readEventsSnapshot\(\)/);
+  assert.match(source, /currentSnapshot !== lastPersistedSnapshot/);
+  assert.match(source, /return "conflict"/);
+  assert.match(source, /lastPersistedSnapshot = event\.newValue \|\| "\[\]"/);
+});
+
+test("source distinguishes storage failure from cross-tab conflict", () => {
+  assert.match(source, /return "saved"/);
+  assert.match(source, /return "error"/);
+  assert.match(source, /Bộ nhớ trình duyệt có thể đã đầy hoặc quyền lưu trữ bị từ chối/);
+});
+
 test("source deduplicates event IDs and rolls back failed storage mutations", () => {
   assert.match(source, /const seen = new Set\(\)/);
   assert.match(source, /if \(!validEvent\(item\) \|\| seen\.has\(item\.id\)\) return false/);
