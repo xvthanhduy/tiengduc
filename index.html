@@ -4786,9 +4786,9 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung 
     if (!data.word || !data.partOfSpeech || !data.meaning) {
       throw new Error("Thiếu trường thông tin. Cậu thử lại nhé.");
     }
-    const isVerb = /động từ|\\bverb\\b/i.test(String(data.partOfSpeech));
+    const isVerb = /động từ|\bverb\b/i.test(String(data.partOfSpeech));
     const perfekt = String(data.perfekt || "").trim();
-    if (isVerb && !/^(hat|ist)\\s+\\S+/i.test(perfekt)) {
+    if (isVerb && !/^(hat|ist)\s+\S+/i.test(perfekt)) {
       throw new Error("AI chưa trả về dạng Perfekt hợp lệ cho động từ. Cậu thử lại nhé.");
     }
     return {
