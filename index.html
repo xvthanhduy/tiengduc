@@ -3653,8 +3653,16 @@ floatingDockToggle.addEventListener("pointerenter", () => {
     floatingDockToggle.setAttribute("aria-expanded", "true");
   }
 });
-floatingDock.addEventListener("pointerleave", () => {
-  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) scheduleFloatingDockClose();
+floatingDock.addEventListener("pointerleave", event => {
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  // Absolutely positioned dock tools extend beyond the 60x60 dock root.
+  // Moving from the root onto one of those child controls must not collapse it.
+  if (event.relatedTarget && floatingDock.contains(event.relatedTarget)) return;
+  scheduleFloatingDockClose();
+});
+// Cancel the pending close as soon as the pointer reaches any extended tool.
+floatingDock.querySelectorAll(".dock-tool, .ai-restore, .restore-button").forEach(tool => {
+  tool.addEventListener("pointerenter", cancelFloatingDockClose);
 });
 
 function closeFloatingDock() {
