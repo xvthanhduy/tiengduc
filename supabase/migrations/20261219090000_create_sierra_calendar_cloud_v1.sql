@@ -19,9 +19,19 @@ create table if not exists public.learning_plans (
   updated_at timestamptz not null default now(),
   constraint learning_plans_title_length check (char_length(btrim(title)) between 1 and 180),
   constraint learning_plans_source_length check (char_length(source) between 1 and 80),
-  constraint learning_plans_target_length check (target is null or char_length(btrim(target)) <= 80),
+  constraint learning_plans_target_length check (
+    target is null or char_length(btrim(target)) between 1 and 80
+  ),
   constraint learning_plans_data_object check (jsonb_typeof(plan_data) = 'object'),
-  constraint learning_plans_data_size check (octet_length(plan_data::text) <= 65536),
+  constraint learning_plans_schema_version check (
+    jsonb_typeof(plan_data -> 'schema_version') = 'number'
+    and plan_data -> 'schema_version' = '1'::jsonb
+  ),
+  -- Defensive limit over PostgreSQL's UTF-8 JSONB text representation.
+  -- The adapter must separately enforce its canonical UTF-8 JSON payload limit.
+  constraint learning_plans_data_size check (
+    octet_length(pg_catalog.convert_to(plan_data::text, 'UTF8')) <= 65536
+  ),
   constraint learning_plans_version_positive check (version >= 1),
   constraint learning_plans_starting_level check (
     starting_level is null or starting_level in ('A1','A2','B1','B2','C1','C2')
@@ -84,6 +94,12 @@ begin
     new.version := 1;
     new.created_at := now();
   else
+    -- Primary identity and ownership are immutable after insertion.
+    if new.id is distinct from old.id
+       or new.user_id is distinct from old.user_id then
+      raise exception 'Calendar row identity and owner are immutable'
+        using errcode = '23514';
+    end if;
     new.version := old.version + 1;
     new.created_at := old.created_at;
   end if;
@@ -92,8 +108,9 @@ begin
 end;
 $$;
 
--- Validate against PostgreSQL's own installed timezone catalog on every
--- event insert/update. Application-side Intl validation remains additional.
+-- Validate that PostgreSQL recognizes the timezone name on every event
+-- insert/update. This catalog can contain aliases; canonical IANA allow-list
+-- enforcement remains an application/contract requirement.
 create or replace function public.validate_sierra_calendar_event_timezone()
 returns trigger
 language plpgsql
@@ -176,8 +193,8 @@ create policy "Members can delete own calendar events"
   using (auth.uid() = user_id);
 
 -- Table privileges are separate from RLS. Remove inherited broad access first.
-revoke all on table public.learning_plans from public, anon;
-revoke all on table public.calendar_events from public, anon;
+revoke all on table public.learning_plans from public, anon, authenticated;
+revoke all on table public.calendar_events from public, anon, authenticated;
 grant select, insert, update, delete on table public.learning_plans to authenticated;
 grant select, insert, update, delete on table public.calendar_events to authenticated;
 
