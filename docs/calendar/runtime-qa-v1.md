@@ -55,6 +55,7 @@ Do not report a test as PASS unless the action was executed and its observed res
 | CAL-RT-032 | Restore snapshot | Import a valid export and confirm | Current raw snapshot is stored under the pre-restore key before replacement; imported events appear | Pending |
 | CAL-RT-033 | Rollback snapshot write denied | Make LocalStorage setItem throw for the pre-restore key | Restore is blocked; primary Calendar key remains unchanged | Pending |
 | CAL-RT-034 | Import storage failure/conflict | Simulate primary-key write failure, or change Calendar data in another tab before restore | Import does not overwrite stale/newer data; user receives a visible status | Pending |
+| CAL-RT-035 | Calendar Dock pointer travel | Open the Floating Dock, move the pointer from the main button to the Calendar tool at the top of the extended stack, then click it; repeat using keyboard focus/Enter | Dock remains open while pointer enters an extended child tool; Calendar panel opens, `aria-expanded` becomes true, and Dock closes after activation | Pending |
 
 ## 3. Data isolation / account state
 
