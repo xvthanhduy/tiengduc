@@ -1,6 +1,6 @@
 # SIERRA Calendar V1 — C15 Test Extractor Repair & PostgreSQL Validation Preparation
 
-**Status:** EXTRACTOR PATCH APPLIED — CI RUN QUEUED — POSTGRESQL VALIDATION PLAN PREPARED  
+**Status:** CI PASS — D01 3/3 AND CALENDAR LOGIC 20/20 — POSTGRESQL VALIDATION PLAN PREPARED  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** Repair the Calendar test-only function extractor and define the next PostgreSQL Development validation gate.  
@@ -32,17 +32,18 @@ Follow-up commit adding regex-literal handling: `1ff79bd66c732ae50efa1ec3ee95e6c
 
 ## 3. Automated validation status
 
-A GitHub Actions run was created for the final patch:
+The final successful GitHub Actions run is:
 
-- Run ID: `50516275516`
-- Run number: `43`
-- Head commit: `1ff79bd66c732ae50efa1ec3ee95e6cd3457e669`
-- Last observed status when this report was written: **QUEUED**
-- The workflow runs D01 conformance first, followed by the Calendar logic suite.
+- Run ID: `50516352336`
+- Run number: `45`
+- Head commit: `26d131b809cc2d6f49b467de0b60b6f6f7f9d93f`
+- D01 conformance: **SUCCESS — 3 passed, 0 failed**
+- Calendar logic suite: **SUCCESS — 20 passed, 0 failed**
+- Node.js: 22 (CI runner)
 
-The prior run against the brace-depth-only patch still failed with `Unclosed function: escapeHtml`; log inspection isolated the remaining regex-literal issue, which is addressed by the follow-up patch. That earlier failure does not validate the final patch.
+The run-43 attempt confirmed that the brace-depth correction alone was insufficient: the regex literal in `escapeHtml` was mistaken for a quoted string. The extractor was extended to skip that regex literal. Run 44 then progressed past extraction and exposed one stale case-sensitive test assertion: the production message began with `Phát hiện dữ liệu...`, while the assertion expected capitalized `Dữ liệu...`. The assertion was corrected to be case-insensitive; production source text was not changed.
 
-**No PASS is claimed for the final Calendar logic suite until run 43 completes and its logs are inspected.**
+Run 45 validates the final test-only repair and both suites. This does not execute PostgreSQL or validate the migration against a live database.
 
 ## 4. PostgreSQL Development validation preparation
 
@@ -81,8 +82,9 @@ A PostgreSQL expression test in an isolated transaction can establish function b
 | D01 owner decision | APPROVED |
 | D01 shared JavaScript corpus | PASS — 3/3 on prior CI run |
 | D01 PostgreSQL source literal checks | PASS — static assertion only |
-| Test extractor repair | PATCH APPLIED |
-| Final Calendar logic CI run | QUEUED — run 43 |
+| Test extractor repair | PASS — test-only extractor and stale assertion repaired |
+| Final Calendar logic CI run | PASS — 20/20, run 45 |
+| Final D01 CI run | PASS — 3/3, run 45 |
 | PostgreSQL major version | NOT VERIFIED |
 | PostgreSQL runtime D01 parity | NOT RUN |
 | Migration application | NOT RUN |
@@ -97,4 +99,4 @@ A PostgreSQL expression test in an isolated transaction can establish function b
 - No Cloud Adapter implementation.
 - No PR, merge, deployment, or modification to `main`.
 
-**C15 OUTCOME: TEST-HARNESS ROOT CAUSE IDENTIFIED AND PATCHED / FINAL CI RESULT PENDING / POSTGRESQL VALIDATION PLAN READY BUT NOT EXECUTED.**
+**C15 OUTCOME: TEST-HARNESS REPAIRED / D01 CI 3 OF 3 PASS / CALENDAR LOGIC CI 20 OF 20 PASS / POSTGRESQL VALIDATION PLAN READY BUT NOT EXECUTED.**
