@@ -1836,11 +1836,25 @@ html.app-dark .focus-timer-custom input {
 }
 
 
-/* Floating Dock: chỉ vùng icon tổng mới kích hoạt menu; vùng trống không làm bung submenu. */
+/* Floating Dock: keep the menu open while traversing the tall child-tool stack. */
 .floating-dock {
     width: 60px;
     height: 60px;
     overflow: visible;
+}
+/* Invisible hover corridor: the Calendar control sits 354px above the main icon.
+   Keep pointer hover inside the dock while crossing the otherwise empty gap.
+   Child controls (z-index:2) and the main toggle (z-index:5) remain above it. */
+.floating-dock::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 60px;
+    height: 414px;
+    opacity: 0;
+    pointer-events: auto;
+    z-index: 1;
 }
 .floating-dock .dock-notes { bottom: 238px !important; }
 .floating-dock .dock-vocabulary { bottom: 296px !important; }
