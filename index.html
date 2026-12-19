@@ -4731,7 +4731,7 @@ aiRenderHistory();
     list.innerHTML = words.slice().reverse().map(item => `
       <article class="my-vocab-item">
         <div class="my-vocab-item-top">
-          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div><button class="my-vocab-audio my-vocab-audio-inline" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Phát âm từ ${escapeHTML(item.word)}" title="Nghe từ">🔊</button>${/động từ|\bverb\b/i.test(String(item.partOfSpeech || "")) ? `<span class="my-vocab-verb-forms"><span aria-hidden="true">–</span><span class="my-vocab-verb-form">${escapeHTML(item.praeteritum || "—")}<button class="my-vocab-audio my-vocab-audio-inline" type="button" data-speak-praeteritum="${escapeHTML(item.id)}" aria-label="Phát âm Präteritum ${escapeHTML(item.praeteritum || "chưa có dữ liệu")}" title="Nghe Präteritum" ${item.praeteritum ? "" : "disabled"}>🔊</button></span><span aria-hidden="true">–</span><span class="my-vocab-verb-form">${escapeHTML(item.perfekt || "—")}<button class="my-vocab-audio my-vocab-audio-inline" type="button" data-speak-perfekt="${escapeHTML(item.id)}" aria-label="Phát âm Perfekt ${escapeHTML(item.perfekt || "chưa có dữ liệu")}" title="Nghe Perfekt" ${item.perfekt ? "" : "disabled"}>🔊</button></span></span>` : ""}</div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
+          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div>${/động từ|\bverb\b/i.test(String(item.partOfSpeech || "")) ? `<span class="my-vocab-verb-forms">– ${escapeHTML(item.praeteritum || "—")} – ${escapeHTML(item.perfekt || "—")}</span>` : ""}<button class="my-vocab-audio my-vocab-audio-inline" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Nghe ${escapeHTML(item.word)} và các dạng động từ" title="Nghe các dạng động từ">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
           <button class="my-vocab-delete" type="button" data-delete-word="${escapeHTML(item.id)}" title="Xóa từ này">×</button>
         </div>
         <div class="my-vocab-meaning">${escapeHTML(item.meaning || "")}</div>
@@ -4739,16 +4739,15 @@ aiRenderHistory();
         ${item.plural ? `<div class="my-vocab-example">Plural: ${escapeHTML(item.plural)}</div>` : ""}
         ${item.note ? `<details class="my-vocab-note-popover"><summary>✦ Ghi chú & phân biệt cách dùng</summary><div class="my-vocab-usage"><strong>Ghi chú & phân biệt cách dùng</strong><div>${escapeHTML(item.note).replace(/\n/g, "<br>")}</div></div></details>` : ""}
       </article>`).join("");
-    list.querySelectorAll("[data-speak-word], [data-speak-praeteritum], [data-speak-perfekt]").forEach(button => {
+    list.querySelectorAll("[data-speak-word]").forEach(button => {
       button.addEventListener("click", () => {
-        const itemId = button.dataset.speakWord || button.dataset.speakPraeteritum || button.dataset.speakPerfekt;
-        const item = words.find(entry => entry.id === itemId);
+        const item = words.find(entry => entry.id === button.dataset.speakWord);
         if (!item) return;
-        const textToSpeak = button.dataset.speakWord
-          ? item.word
-          : button.dataset.speakPraeteritum
-            ? item.praeteritum
-            : item.perfekt;
+        const isVerb = /động từ|\\bverb\\b/i.test(String(item.partOfSpeech || ""));
+        const spokenForms = isVerb
+          ? [item.word, item.praeteritum, item.perfekt].filter(value => String(value || "").trim())
+          : [item.word];
+        const textToSpeak = spokenForms.join(", ");
         if (!textToSpeak) return;
         speakGerman(textToSpeak, button);
       });
