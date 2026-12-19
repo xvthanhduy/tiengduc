@@ -64,6 +64,32 @@ test("validEvent rejects zero-length and reversed intervals", () => {
   assert.equal(validEvent({ ...base, startsAt: "2026-12-20T11:00:00Z", endsAt: "2026-12-20T10:00:00Z" }), false);
 });
 
+test("validEvent rejects duplicate-risk malformed identifiers and oversized fields", () => {
+  const base = {
+    id: "evt-1", title: "Study",
+    startsAt: "2026-12-20T09:00:00Z", endsAt: "2026-12-20T10:00:00Z"
+  };
+  assert.equal(validEvent({ ...base, id: "   " }), false);
+  assert.equal(validEvent({ ...base, id: "x".repeat(129) }), false);
+  assert.equal(validEvent({ ...base, title: "x".repeat(181) }), false);
+  assert.equal(validEvent({ ...base, description: "x".repeat(2001) }), false);
+});
+
+test("validEvent accepts legacy events without category and rejects unknown categories", () => {
+  const base = {
+    id: "evt-1", title: "Study",
+    startsAt: "2026-12-20T09:00:00Z", endsAt: "2026-12-20T10:00:00Z"
+  };
+  assert.equal(validEvent(base), true);
+  assert.equal(validEvent({ ...base, category: "unexpected-css-class" }), false);
+});
+
+test("source deduplicates event IDs and rolls back failed storage mutations", () => {
+  assert.match(source, /const seen = new Set\(\)/);
+  assert.match(source, /if \(!validEvent\(item\) \|\| seen\.has\(item\.id\)\) return false/);
+  assert.match(source, /else events = previous/);
+});
+
 test("escapeHtml encodes all HTML-significant characters", () => {
   assert.equal(escapeHtml(`<img src=x onerror="alert(1)">'&`), "&lt;img src=x onerror=&quot;alert(1)&quot;&gt;&#39;&amp;");
 });
