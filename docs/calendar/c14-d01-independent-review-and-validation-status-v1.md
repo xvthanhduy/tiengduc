@@ -1,6 +1,6 @@
 # SIERRA Calendar V1 — C14 D01 Independent Review & Validation Status
 
-**Status:** STATIC REVIEW COMPLETE WITH ONE AUTOMATED RUN QUEUED — POSTGRESQL RUNTIME PARITY NOT VERIFIED  
+**Status:** D01 NODE CONFORMANCE PASS (3/3) — LEGACY CALENDAR SUITE FAILS BEFORE ASSERTIONS — POSTGRESQL RUNTIME PARITY NOT VERIFIED  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** D01 whitespace contract, SQL expression, shared corpus and CI wiring  
@@ -69,15 +69,17 @@ The existing workflow previously ran only `tests/calendar/calendar-logic.test.cj
 node --test tests/calendar/d01-whitespace-conformance.test.cjs
 ```
 
-The workflow update committed as `921eb27a6d62970738750d9ffd33396f4e16ccd4`.
+The workflow update committed as `921eb27a6d62970738750d9ffd33396f4e16ccd4`; a follow-up ordering change runs D01 first so its result is not masked by the pre-existing Calendar suite failure.
 
 GitHub Actions run:
 - Run ID: `50516006902`
 - Run number: `38`
-- Initial observed state: **QUEUED**
-- Job: `Calendar logic tests`
+- Follow-up run: **50516082345** (run number 40), commit `8403cc513f15e2b5975f05dcbb1d2adb266532ff`.
+- D01 step: **SUCCESS — 3 tests passed, 0 failed**.
+- Existing Calendar logic step: **FAILURE before assertions**, with `Error: Unclosed function: escapeHtml` at `tests/calendar/calendar-logic.test.cjs:34`.
+- Because the D01 step completed before the legacy suite, the D01 result is independently available.
 
-No test result is claimed while the run is queued.
+This confirms the JavaScript corpus and static SQL-source assertions only. It does not execute PostgreSQL.
 
 ## 3. Findings and residual risks
 
@@ -86,7 +88,12 @@ No test result is claimed while the run is queued.
 | C14-01 | Contract and approved D01 set align | PASS — source review |
 | C14-02 | Four SQL constraints use the explicit set | PASS — source review only |
 | C14-03 | 30-case corpus and JS/static SQL test exist | PASS — source structure |
-| C14-04 | CI workflow invokes D01 test | PASS — workflow source; run queued |
+| C14-04 | CI workflow invokes D01 test | PASS — workflow run executed |
+| C14-05 | Node D01 conformance tests | PASS — 3/3, run 50516082345 |
+| C14-06 | Existing Calendar logic test suite | FAIL — pre-existing extractor error `Unclosed function: escapeHtml`; separate from D01 |
+| C14-07 | PostgreSQL parsing and exact `btrim` runtime parity | NOT RUN |
+| C14-08 | Constraint rejection of non-canonical direct writes | NOT RUN |
+| C14-09 | Target PostgreSQL major-version compatibility | NOT VERIFIED |
 | C14-05 | Node test execution | PENDING — Actions run queued |
 | C14-06 | PostgreSQL parsing and exact `btrim` runtime parity | NOT RUN |
 | C14-07 | Constraint rejection of non-canonical direct writes | NOT RUN |
@@ -94,7 +101,7 @@ No test result is claimed while the run is queued.
 
 ## 4. Required next validation
 
-1. Wait for GitHub Actions run 50516006902 and inspect the job conclusion and logs. If it fails, correct the test or source only after identifying the exact failure.
+1. Investigate the separate existing Calendar logic test extractor failure (`escapeHtml`) in a bounded follow-up; do not attribute it to D01.
 2. On an explicitly approved safe Development PostgreSQL target, run a read-only parser/behavior validation or an isolated transaction test using the shared corpus. Confirm the actual PostgreSQL major version first.
 3. Verify all four CHECK constraints reject leading/trailing approved whitespace and accept interior approved whitespace. Verify whitespace-only non-null fields fail the existing length bounds.
 4. Record exact engine version, SQL executed, results and rollback/transaction outcome. Do not apply the draft migration to Production.
@@ -109,4 +116,4 @@ No test result is claimed while the run is queued.
 - No browser QA.
 - No PR, merge, deployment, or change to `main`.
 
-**C14 OUTCOME: D01 SOURCE REVIEW COMPLETE / CI TEST ADDED AND RUN QUEUED / POSTGRESQL RUNTIME PARITY AND DATABASE GATES REMAIN OPEN.**
+**C14 OUTCOME: D01 SOURCE REVIEW COMPLETE / NODE CONFORMANCE PASS 3 OF 3 / EXISTING CALENDAR SUITE HAS A SEPARATE EXTRACTOR FAILURE / POSTGRESQL RUNTIME PARITY AND DATABASE GATES REMAIN OPEN.**
