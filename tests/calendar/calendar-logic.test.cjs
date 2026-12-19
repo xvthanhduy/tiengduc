@@ -6,6 +6,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 
 const sourcePath = path.join(__dirname, "../../assets/js/sierra-calendar-v1.js");
 const source = fs.readFileSync(sourcePath, "utf8");
@@ -22,7 +23,7 @@ function extractFunction(name) {
     const ch = source[i];
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === "\\\\") escaped = true;
+      else if (ch === "\\") escaped = true;
       else if (ch === quote) quote = null;
       continue;
     }
