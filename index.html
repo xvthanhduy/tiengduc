@@ -2672,6 +2672,49 @@ html, body {
     }
 }
 
+
+/* SIERRA Calendar V1 */
+.personal-calendar-window{width:min(620px,calc(100vw - 28px));}
+.personal-calendar-body{padding:18px;}
+.sierra-cal-toolbar,.sierra-cal-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sierra-cal-eyebrow{font-size:10px;letter-spacing:.16em;color:#66809b;font-weight:700}
+.sierra-cal-toolbar h2{margin:4px 0 0;font-size:21px;font-weight:650;color:#203b59;text-transform:capitalize}
+.sierra-cal-nav{display:flex;gap:5px}
+.sierra-cal-nav button,.sierra-cal-section-head button{border:1px solid #d7e1ec;border-radius:9px;background:#fff;color:#315477;padding:7px 10px;cursor:pointer}
+.sierra-cal-weekdays,.sierra-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.sierra-cal-weekdays{margin:18px 0 7px;text-align:center;color:#8191a5;font-size:11px;font-weight:650}
+.sierra-cal-cell{min-height:53px;border:1px solid #e5ebf2;border-radius:9px;background:#fff;color:#31465f;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:7px 3px;cursor:pointer}
+.sierra-cal-cell:hover{border-color:#8eabc9;background:#f4f8fc}
+.sierra-cal-cell.is-muted{background:#f7f9fc;border-color:transparent}
+.sierra-cal-cell.is-today{border-color:#4979aa;background:#eef5fc}
+.sierra-cal-day{font-size:12px;font-weight:650}
+.sierra-cal-dots{display:flex;gap:3px;margin-top:7px}
+.sierra-cal-dots i{width:5px;height:5px;border-radius:50%;background:#5486b8}
+.sierra-cal-section-head{margin:20px 0 10px}
+.sierra-cal-section-head h3{margin:0;font-size:14px;color:#2d435e}
+.sierra-cal-events{display:grid;gap:8px}
+.sierra-cal-empty{padding:18px;text-align:center;border:1px dashed #d1dce8;border-radius:11px;color:#7b8da2;font-size:12px;line-height:1.6}
+.sierra-cal-event{display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid #e2e9f1;border-radius:10px;background:#fff}
+.sierra-cal-event-mark{flex:0 0 7px;height:34px;border-radius:6px;background:#5486b8}
+.sierra-cal-event-mark.personal{background:#8798aa}.sierra-cal-event-mark.exam{background:#bd8b52}.sierra-cal-event-mark.work{background:#8c7ab8}.sierra-cal-event-mark.other{background:#8aa99a}
+.sierra-cal-event>div:nth-child(2){min-width:0;flex:1}
+.sierra-cal-event strong{font-size:12px;color:#2b4058}
+.sierra-cal-event p{margin:4px 0 0;font-size:11px;color:#74849a;overflow-wrap:anywhere}
+.sierra-cal-event-actions{display:flex;gap:5px}
+.sierra-cal-event-actions button{border:0;background:#f2f6fa;border-radius:6px;padding:5px 7px;color:#496783;font-size:11px;cursor:pointer}
+.sierra-cal-status{margin-top:14px;color:#8492a4;font-size:10px;line-height:1.5}
+.sierra-cal-status.is-error{color:#b44b4b}
+.sierra-cal-form{margin-top:14px;padding:14px;border:1px solid #dce5ef;border-radius:12px;background:#f5f8fc}
+.sierra-cal-form[hidden]{display:none}
+.sierra-cal-form h3{margin:0 0 12px;color:#29425e;font-size:14px}
+.sierra-cal-form label{display:grid;gap:5px;margin:9px 0;color:#53677e;font-size:11px;font-weight:600}
+.sierra-cal-form input,.sierra-cal-form textarea,.sierra-cal-form select{width:100%;min-width:0;border:1px solid #d6e0eb;border-radius:8px;background:#fff;padding:9px;color:#26384c;font:inherit;font-size:12px}
+.sierra-cal-form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sierra-cal-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.sierra-cal-form-actions button{border:1px solid #cbd8e6;border-radius:8px;padding:8px 12px;background:#fff;color:#49617c;cursor:pointer}
+.sierra-cal-form-actions button[type=submit]{background:#315d86;border-color:#315d86;color:#fff}
+@media(max-width:600px){.personal-calendar-window{right:10px;bottom:82px;width:calc(100vw - 20px)}.sierra-cal-cell{min-height:43px}.sierra-cal-event{flex-wrap:wrap}.sierra-cal-event-actions{margin-left:17px}.sierra-cal-form-row{grid-template-columns:1fr}}
+
 </style>
 </head>
 
@@ -5978,5 +6021,6 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
 })();
 </script>
 
+<script src="assets/js/sierra-calendar-v1.js" defer></script>
 </body>
 </html>
