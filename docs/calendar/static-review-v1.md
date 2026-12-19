@@ -61,3 +61,15 @@ Additional changes reviewed after the initial static review:
 - Create/edit/delete handlers restore the previous in-memory event array if LocalStorage persistence fails.
 
 Source-level syntax checks were repeated after these changes and passed. Automated test execution remains **NOT RUN**; the added assertions are not runtime evidence. A quota/security exception from LocalStorage and rollback behaviour still require execution in a real browser or a dedicated mocked integration harness.
+
+## 7. Storage resilience and cross-tab review
+
+Source changes now:
+- Capture the LocalStorage snapshot on initialization and after successful writes.
+- Compare the current stored snapshot with the last known snapshot before writing.
+- On detected cross-tab conflict, reload the latest valid event list, update the snapshot, show a conflict message, and avoid overwriting the newer stored state.
+- Refresh events and the snapshot when a matching browser `storage` event arrives.
+- Distinguish successful save, detected conflict, and storage error outcomes.
+- Preserve the prior in-memory list when a write fails; render the refreshed latest list when a conflict is detected.
+
+Static syntax checks are the only evidence currently available for these additions. Cross-tab timing, quota exceptions, denied reads/writes, and reload persistence remain **NOT RUN**. Snapshot comparison is a best-effort stale-write guard, not an atomic transaction or distributed lock; simultaneous writes can still require stronger coordination if the product later needs guaranteed conflict resolution.
