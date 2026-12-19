@@ -1,0 +1,27 @@
+name: SIERRA Calendar Tests
+
+on:
+  push:
+    branches:
+      - feature/sierra-calendar-cloud-v1
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calendar-logic:
+    name: Calendar logic tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run Calendar logic tests
+        run: node --test tests/calendar/calendar-logic.test.cjs
