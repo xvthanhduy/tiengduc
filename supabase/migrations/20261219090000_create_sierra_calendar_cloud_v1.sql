@@ -1,5 +1,5 @@
 -- SIERRA Calendar Cloud V1
--- Draft aligned to docs/calendar/cloud-data-contract-v1.md (C3).
+-- Draft aligned to docs/calendar/cloud-data-contract-v1.md (C9 precision alignment).
 -- Documentation/source change only: do NOT apply to Production.
 -- Validate PostgreSQL version and execute only in an explicitly approved safe
 -- development database after independent review.
@@ -17,15 +17,15 @@ create table if not exists public.learning_plans (
   version bigint not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint learning_plans_title_length check (char_length(btrim(title)) between 1 and 180),
-  constraint learning_plans_source_length check (char_length(source) between 1 and 80),
+  constraint learning_plans_title_length check (title = btrim(title) and char_length(title) between 1 and 180),
+  constraint learning_plans_source_length check (source = btrim(source) and char_length(source) between 1 and 80),
   constraint learning_plans_target_length check (
-    target is null or char_length(btrim(target)) between 1 and 80
+    target is null or (target = btrim(target) and char_length(target) between 1 and 80)
   ),
   constraint learning_plans_data_object check (jsonb_typeof(plan_data) = 'object'),
   constraint learning_plans_schema_version check (
     jsonb_typeof(plan_data -> 'schema_version') = 'number'
-    and plan_data -> 'schema_version' = '1'::jsonb
+    and plan_data ->> 'schema_version' = '1'
   ),
   -- Defensive limit over PostgreSQL's UTF-8 JSONB text representation.
   -- The adapter must separately enforce its canonical UTF-8 JSON payload limit.
@@ -54,7 +54,7 @@ create table if not exists public.calendar_events (
   version bigint not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint calendar_events_title_length check (char_length(btrim(title)) between 1 and 180),
+  constraint calendar_events_title_length check (title = btrim(title) and char_length(title) between 1 and 180),
   constraint calendar_events_description_length check (char_length(description) <= 2000),
   constraint calendar_events_valid_range check (ends_at > starts_at),
   constraint calendar_events_all_day_v1 check (all_day = false),
@@ -108,9 +108,9 @@ begin
 end;
 $$;
 
--- Validate that PostgreSQL recognizes the timezone name on every event
--- insert/update. This catalog can contain aliases; canonical IANA allow-list
--- enforcement remains an application/contract requirement.
+-- Validate exact membership in PostgreSQL's supported timezone catalog.
+-- V1 intentionally accepts recognized aliases; canonical-only IANA identity
+-- is not claimed. Browser and database timezone catalogs may differ.
 create or replace function public.validate_sierra_calendar_event_timezone()
 returns trigger
 language plpgsql
