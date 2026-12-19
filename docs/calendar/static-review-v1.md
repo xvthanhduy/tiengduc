@@ -85,3 +85,15 @@ Source inspection confirms:
 - The backup key preserves the first existing backup and is not yet a versioned recovery archive.
 
 JavaScript and test-file syntax checks pass after these changes. Automated test execution and browser recovery scenarios remain **NOT RUN**. Recovery backup behaviour under real quota pressure, browser privacy modes, and storage exceptions requires runtime evidence.
+
+
+## 9. JSON export and restore — source review
+
+Source inspection confirms:
+- Export produces a versioned JSON envelope (`sierra-calendar-export`, version 1) containing the current event list.
+- Import rejects files larger than 1 MB, unsupported envelope versions, more than 500 events, invalid event records, and duplicate IDs.
+- Import requires explicit confirmation and checks the last-known LocalStorage snapshot before applying a restore.
+- The current raw primary-key snapshot is written to a separate pre-restore key before the primary key is replaced; if snapshot creation fails, restore is blocked.
+- The damaged-data recovery key remains separate and is not silently overwritten by export/restore.
+
+These are source-level findings only. The download, file picker, confirmation flow, browser storage exceptions, and cross-tab restore conflict have not been executed. Automated test assertions were added but have not been run. The pre-restore snapshot is a safety copy, not a transactional rollback guarantee. Runtime cases CAL-RT-029 through CAL-RT-034 remain pending.
