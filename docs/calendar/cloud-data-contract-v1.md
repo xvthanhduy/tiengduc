@@ -59,7 +59,7 @@ The current frontend allows exactly the five categories above. SQL's extra `heal
 | `id` | UUID | Immutable secure UUID v4 |
 | `user_id` | UUID | Verified session only |
 | `title` | string | Adapter MUST normalize leading/trailing ECMAScript whitespace (the exact D01 code-point set in §2.4); database rejects values changed by the same explicit PostgreSQL trim set; stored value is canonical, 1–180 characters |
-| `source` | string | Default `Einstufungstest`; adapter trims; stored value MUST be non-empty and 1–80 characters after trimming |
+| `source` | string | Default `Einstufungstest`; adapter applies the exact D01 trim set in §2.4; stored value MUST be non-empty and 1–80 characters after trimming |
 | `starting_level` | enum/null | `A1`, `A2`, `B1`, `B2`, `C1`, `C2`, or null |
 | `target` | string/null | Adapter applies the exact D01 ECMAScript whitespace trim set in §2.4; stored non-null value MUST be canonical and 1–80 characters; preserve the normalized source value |
 | `plan_data` | JSON object | Versioned, normalized snapshot described below; max 65,536 UTF-8 bytes |
@@ -102,7 +102,7 @@ The adapter MUST use explicit mapping functions; it MUST NOT spread arbitrary Gu
 |---|---|---|
 | `id` | `id` | Existing Guest ID is not reused as Cloud UUID; use import manifest mapping |
 | active session user ID | `user_id` | Read from verified session immediately before operation |
-| `title` | `title` | Trim and validate |
+| `title` | `title` | Apply D01 edge trimming and validate |
 | `description` | `description` | Null/missing becomes empty string; max 2,000 |
 | `startsAt` | `starts_at` | Parse valid instant; serialize UTC ISO string |
 | `endsAt` | `ends_at` | Parse valid instant; serialize UTC ISO string |
