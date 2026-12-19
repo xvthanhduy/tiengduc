@@ -17,7 +17,13 @@
   function loadEvents() {
     try {
       const value = JSON.parse(localStorage.getItem(KEY) || "[]");
-      return Array.isArray(value) ? value.filter(validEvent) : [];
+      if (!Array.isArray(value)) return [];
+      const seen = new Set();
+      return value.filter(item => {
+        if (!validEvent(item) || seen.has(item.id)) return false;
+        seen.add(item.id);
+        return true;
+      });
     } catch (_) { return []; }
   }
   function loadPlans() {
@@ -42,10 +48,15 @@
       '<p class="sierra-cal-plan-source">'+escapeHtml(typeof plan.source==="string"&&plan.source.trim()?plan.source:"Einstufungstest")+' · Đã lưu '+escapeHtml(safeFormatDate(plan.createdAt,{dateStyle:"medium"}))+'</p></div></article>';
   }
   function validEvent(e) {
-    return e && typeof e.id === "string" && typeof e.title === "string" &&
+    const categories = ["study", "personal", "exam", "work", "other"];
+    return !!e && typeof e === "object" && !Array.isArray(e) &&
+      typeof e.id === "string" && e.id.trim().length > 0 && e.id.length <= 128 &&
+      typeof e.title === "string" && e.title.trim().length > 0 && e.title.length <= 180 &&
       typeof e.startsAt === "string" && typeof e.endsAt === "string" &&
       !Number.isNaN(Date.parse(e.startsAt)) && !Number.isNaN(Date.parse(e.endsAt)) &&
-      Date.parse(e.endsAt) > Date.parse(e.startsAt);
+      Date.parse(e.endsAt) > Date.parse(e.startsAt) &&
+      (e.category == null || categories.includes(e.category)) &&
+      (e.description == null || (typeof e.description === "string" && e.description.length <= 2000));
   }
   function persist() {
     try {
@@ -173,7 +184,12 @@
     const del=event.target.closest("[data-delete]");
     if(del) {
       const item=events.find(e=>e.id===del.dataset.delete);
-      if(item && window.confirm('Xóa sự kiện "'+item.title+'"?')) { events=events.filter(e=>e.id!==item.id); if(persist())render(); }
+      if(item && window.confirm('Xóa sự kiện "'+item.title+'"?')) {
+        const previous = events;
+        events = events.filter(e => e.id !== item.id);
+        if (persist()) render();
+        else events = previous;
+      }
     }
   });
   list.addEventListener("submit", event => {
@@ -187,8 +203,10 @@
     const id=form.dataset.editId;
     const old=id?events.find(e=>e.id===id):null;
     const item={id:id||("evt-"+(window.crypto&&typeof window.crypto.randomUUID==="function"?window.crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2))),title,startsAt:start.toISOString(),endsAt:end.toISOString(),description:String(data.get("description")||"").trim(),category:String(data.get("category")||"personal"),updatedAt:new Date().toISOString(),createdAt:old?old.createdAt:new Date().toISOString()};
-    events=id?events.map(e=>e.id===id?item:e):events.concat(item);
-    if(persist()) render();
+    const previous = events;
+    events = id ? events.map(e => e.id === id ? item : e) : events.concat(item);
+    if (persist()) render();
+    else events = previous;
   });
   toggle.addEventListener("click",()=>root.hidden?open():shut());
   close.addEventListener("click",shut);
