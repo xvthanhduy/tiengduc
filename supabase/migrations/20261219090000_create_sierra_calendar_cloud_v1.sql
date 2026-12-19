@@ -1,6 +1,8 @@
 -- SIERRA Calendar Cloud V1
--- Adds member-owned learning plans and personal calendar events.
--- Apply only to a Supabase development branch first; do not run directly in production.
+-- Draft aligned to docs/calendar/cloud-data-contract-v1.md (C3).
+-- Documentation/source change only: do NOT apply to Production.
+-- Validate PostgreSQL version and execute only in an explicitly approved safe
+-- development database after independent review.
 
 begin;
 
@@ -12,11 +14,15 @@ create table if not exists public.learning_plans (
   starting_level text,
   target text,
   plan_data jsonb not null,
+  version bigint not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint learning_plans_title_length check (char_length(btrim(title)) between 1 and 180),
   constraint learning_plans_source_length check (char_length(source) between 1 and 80),
+  constraint learning_plans_target_length check (target is null or char_length(btrim(target)) <= 80),
   constraint learning_plans_data_object check (jsonb_typeof(plan_data) = 'object'),
+  constraint learning_plans_data_size check (octet_length(plan_data::text) <= 65536),
+  constraint learning_plans_version_positive check (version >= 1),
   constraint learning_plans_starting_level check (
     starting_level is null or starting_level in ('A1','A2','B1','B2','C1','C2')
   ),
@@ -31,22 +37,25 @@ create table if not exists public.calendar_events (
   starts_at timestamptz not null,
   ends_at timestamptz not null,
   all_day boolean not null default false,
-  timezone text not null default 'Asia/Ho_Chi_Minh',
+  timezone text not null,
   category text not null default 'personal',
   color text not null default 'blue',
   learning_plan_id uuid,
+  version bigint not null default 1,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint calendar_events_title_length check (char_length(btrim(title)) between 1 and 180),
-  constraint calendar_events_description_length check (char_length(description) <= 5000),
+  constraint calendar_events_description_length check (char_length(description) <= 2000),
   constraint calendar_events_valid_range check (ends_at > starts_at),
+  constraint calendar_events_all_day_v1 check (all_day = false),
   constraint calendar_events_timezone_length check (char_length(timezone) between 1 and 64),
   constraint calendar_events_category check (
-    category in ('personal','study','exam','work','health','other')
+    category in ('personal','study','exam','work','other')
   ),
   constraint calendar_events_color check (
     color in ('blue','green','violet','amber','rose','slate')
   ),
+  constraint calendar_events_version_positive check (version >= 1),
   constraint calendar_events_learning_plan_owner_fk
     foreign key (learning_plan_id, user_id)
     references public.learning_plans (id, user_id)
@@ -63,28 +72,63 @@ create index if not exists calendar_events_learning_plan_idx
   on public.calendar_events (learning_plan_id)
   where learning_plan_id is not null;
 
-create or replace function public.set_sierra_calendar_updated_at()
+-- Server-owned version and updated_at. Client-supplied values are ignored:
+-- INSERT always starts at 1; UPDATE always increments OLD.version exactly once.
+create or replace function public.set_sierra_calendar_version()
 returns trigger
 language plpgsql
 set search_path = ''
 as $$
 begin
-  new.updated_at := now();
+  if tg_op = 'INSERT' then
+    new.version := 1;
+    new.created_at := now();
+  else
+    new.version := old.version + 1;
+    new.created_at := old.created_at;
+  end if;
+  new.updated_at := clock_timestamp();
   return new;
 end;
 $$;
 
-revoke all on function public.set_sierra_calendar_updated_at() from public, anon, authenticated;
+-- Validate against PostgreSQL's own installed timezone catalog on every
+-- event insert/update. Application-side Intl validation remains additional.
+create or replace function public.validate_sierra_calendar_event_timezone()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1
+    from pg_catalog.pg_timezone_names tz
+    where tz.name = new.timezone
+  ) then
+    raise exception 'Unsupported IANA timezone identifier'
+      using errcode = '22023';
+  end if;
+  return new;
+end;
+$$;
 
-drop trigger if exists learning_plans_set_updated_at on public.learning_plans;
-create trigger learning_plans_set_updated_at
-  before update on public.learning_plans
-  for each row execute function public.set_sierra_calendar_updated_at();
+revoke all on function public.set_sierra_calendar_version() from public, anon, authenticated;
+revoke all on function public.validate_sierra_calendar_event_timezone() from public, anon, authenticated;
 
-drop trigger if exists calendar_events_set_updated_at on public.calendar_events;
-create trigger calendar_events_set_updated_at
-  before update on public.calendar_events
-  for each row execute function public.set_sierra_calendar_updated_at();
+drop trigger if exists learning_plans_set_version on public.learning_plans;
+create trigger learning_plans_set_version
+  before insert or update on public.learning_plans
+  for each row execute function public.set_sierra_calendar_version();
+
+drop trigger if exists calendar_events_set_version on public.calendar_events;
+create trigger calendar_events_set_version
+  before insert or update on public.calendar_events
+  for each row execute function public.set_sierra_calendar_version();
+
+drop trigger if exists calendar_events_validate_timezone on public.calendar_events;
+create trigger calendar_events_validate_timezone
+  before insert or update of timezone on public.calendar_events
+  for each row execute function public.validate_sierra_calendar_event_timezone();
 
 alter table public.learning_plans enable row level security;
 alter table public.calendar_events enable row level security;
@@ -131,7 +175,10 @@ create policy "Members can delete own calendar events"
   on public.calendar_events for delete to authenticated
   using (auth.uid() = user_id);
 
-grant select, insert, update, delete on public.learning_plans to authenticated;
-grant select, insert, update, delete on public.calendar_events to authenticated;
+-- Table privileges are separate from RLS. Remove inherited broad access first.
+revoke all on table public.learning_plans from public, anon;
+revoke all on table public.calendar_events from public, anon;
+grant select, insert, update, delete on table public.learning_plans to authenticated;
+grant select, insert, update, delete on table public.calendar_events to authenticated;
 
 commit;
