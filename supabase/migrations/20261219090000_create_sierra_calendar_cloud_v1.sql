@@ -127,7 +127,7 @@ create trigger calendar_events_set_version
 
 drop trigger if exists calendar_events_validate_timezone on public.calendar_events;
 create trigger calendar_events_validate_timezone
-  before insert or update of timezone on public.calendar_events
+  before insert or update on public.calendar_events
   for each row execute function public.validate_sierra_calendar_event_timezone();
 
 alter table public.learning_plans enable row level security;
