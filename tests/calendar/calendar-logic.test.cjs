@@ -159,7 +159,7 @@ test("import validation rejects more than 500 events", () => {
   assert.equal(validateImportPayload({format:"sierra-calendar-export",version:1,events}), null);
 });
 test("source requires a rollback snapshot before replacing stored events", () => {
-  assert.match(source, /localStorage\\.setItem\\(ROLLBACK_KEY, rollback\\)/);
-  assert.match(source, /if \\(!window\\.confirm\\(/);
-  assert.match(source, /MAX_IMPORT_BYTES = 1024 \\* 1024/);
+  assert.match(source, /localStorage\.setItem\(ROLLBACK_KEY, rollback\)/);
+  assert.match(source, /if \(!window\.confirm\(/);
+  assert.match(source, /MAX_IMPORT_BYTES = 1024 \* 1024/);
 });
