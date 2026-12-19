@@ -49,6 +49,12 @@ Do not report a test as PASS unless the action was executed and its observed res
 | CAL-RT-026 | Backup write denied | Make recovery-key setItem throw while source data is malformed | Calendar blocks writes and retains the original damaged value | Pending |
 | CAL-RT-027 | Recovery read denied | Make getItem throw for the Calendar key | Calendar blocks writes and reports that storage cannot be read | Pending |
 | CAL-RT-028 | Recovery after reload | Corrupt data, reload, confirm backup key exists, then add a new event | Original raw payload remains in recovery key while the new valid list is stored | Pending |
+| CAL-RT-029 | Export JSON | Create several events, export, open the downloaded JSON | Versioned envelope is valid JSON and contains the current event list | Pending |
+| CAL-RT-030 | Reject invalid import | Import malformed JSON, wrong version, invalid event, duplicate ID, or >500 events | Import is rejected; current Calendar data remains unchanged | Pending |
+| CAL-RT-031 | Cancel restore | Select a valid export and cancel confirmation | Current Calendar data remains unchanged; no restore is applied | Pending |
+| CAL-RT-032 | Restore snapshot | Import a valid export and confirm | Current raw snapshot is stored under the pre-restore key before replacement; imported events appear | Pending |
+| CAL-RT-033 | Rollback snapshot write denied | Make LocalStorage setItem throw for the pre-restore key | Restore is blocked; primary Calendar key remains unchanged | Pending |
+| CAL-RT-034 | Import storage failure/conflict | Simulate primary-key write failure, or change Calendar data in another tab before restore | Import does not overwrite stale/newer data; user receives a visible status | Pending |
 
 ## 3. Data isolation / account state
 
@@ -111,3 +117,10 @@ The loader now attempts a non-destructive backup of the original raw Calendar pa
 If the recovery backup cannot be written, or the main storage key cannot be read, Calendar blocks writes rather than silently replacing the only available source data. A recovery notice is shown in the Calendar status area.
 
 The recovery backup key currently preserves the first available backup; it is not a versioned archive. Runtime cases CAL-RT-023 through CAL-RT-028 remain pending.
+
+
+## 9. JSON export and restore additions
+
+The Calendar now offers a versioned JSON export (format `sierra-calendar-export`, version `1`) and import validation. Import is limited to 1 MB and 500 events; every event must pass the existing event validator and IDs must be unique. A native confirmation is required before replacement. Before writing imported events, the current raw primary-key snapshot is stored under `sierra_personal_calendar_events_v1_pre_restore_snapshot`. If that snapshot cannot be written, restore is blocked. A detected stale-tab snapshot also blocks restore and refreshes the visible Calendar state.
+
+The recovery backup for damaged data remains separate and is not included in the JSON export. The rollback snapshot is a local browser safety copy, not a guaranteed transactional rollback mechanism. CAL-RT-029 through CAL-RT-034 are pending browser execution; export/download, file picker, storage failure and cross-tab behaviour have not been runtime-verified.
