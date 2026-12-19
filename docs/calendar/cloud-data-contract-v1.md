@@ -1,202 +1,244 @@
 # SIERRA Calendar V1 — Cloud Data Contract
 
-**Status:** PROPOSED — contract for review; not implementation authorization  
+**Status:** REVISED — C3 contract revision, pending independent approval  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
-**Scope:** data shape, identity, ownership, synchronization and import semantics  
-**Production database:** unchanged; migration remains unapplied
+**Scope:** canonical DTOs, identity, Guest import, ownership, synchronization and iframe boundary  
+**Production database:** unchanged; SQL migration remains draft and unapplied
 
-## 1. Contract goals and non-goals
+## 1. Purpose and implementation gate
 
-This document defines the boundary between the Calendar UI, browser-local Guest data, the existing Supabase client/session, and the proposed member-owned tables.
+This contract defines the boundary between the Calendar UI, Guest LocalStorage, the existing Supabase session/client, and proposed Member-owned tables.
 
-It does not implement the Cloud adapter, change SQL, apply a migration, or authorize Production work. The existing UI remains LocalStorage-only until the contract, schema and adapter are reviewed together.
+It is a design contract, not implementation authorization. It does not change JavaScript, SQL, database state, `main`, or deployment. Cloud adapter work remains blocked until an independent review approves this revision and the SQL draft is aligned.
 
-Normative terms **MUST**, **MUST NOT**, **SHOULD** and **MAY** describe the proposed V1 contract.
+Normative terms **MUST**, **MUST NOT**, **SHOULD** and **MAY** are requirements for V1.
 
-## 2. Canonical records
+## 2. Canonical Member data model
 
-### 2.1 Calendar event
+Database columns use snake_case. Browser Guest records remain in their existing camelCase shape and are not silently rewritten to match Cloud.
 
-The database record is the canonical Member representation:
+### 2.1 Calendar event — canonical Cloud row
 
-| Field | Type | Rule |
+| Field | Type | Rule / authority |
 |---|---|---|
-| `id` | UUID | Client-generated UUID v4 before insert; immutable |
-| `user_id` | UUID | Derived from the verified Supabase session; never trusted from form/import payload |
-| `title` | string | Trimmed, 1–180 characters |
-| `description` | string | String, default empty; maximum **2,000** characters in V1 |
-| `starts_at` | RFC 3339 timestamp | Required instant; normalized to UTC for storage |
-| `ends_at` | RFC 3339 timestamp | Required; strictly later than `starts_at` |
-| `all_day` | boolean | Default false |
-| `timezone` | IANA timezone | Default `Asia/Ho_Chi_Minh`; 1–64 characters and validated against supported IANA identifiers |
+| `id` | UUID | Immutable UUID v4 generated securely before Cloud insert |
+| `user_id` | UUID | Derived only from the verified active Supabase session; never accepted from payload |
+| `title` | string | Trimmed, 1–180 Unicode characters |
+| `description` | string | Non-null, default `""`, max 2,000 characters |
+| `starts_at` | timestamptz | Required instant; client sends ISO-8601 UTC |
+| `ends_at` | timestamptz | Required instant; strictly greater than `starts_at` |
+| `all_day` | boolean | V1 MUST be false; all-day editor is deferred |
+| `timezone` | IANA name | Required, captured from browser at event creation; max 64 characters |
 | `category` | enum string | `study`, `personal`, `exam`, `work`, `other` |
-| `color` | enum string | `blue`, `green`, `violet`, `amber`, `rose`, `slate` |
-| `learning_plan_id` | UUID or null | Optional reference to a plan owned by the same user |
-| `created_at` | timestamp | Server-generated; client read-only |
-| `updated_at` | timestamp | Server-maintained; client read-only concurrency token |
+| `color` | enum string | `blue`, `green`, `violet`, `amber`, `rose`, `slate`; V1 default `blue` |
+| `learning_plan_id` | UUID/null | Optional reference to a plan owned by the same user |
+| `version` | bigint | Server-managed optimistic concurrency token; starts at 1 and increments on every update |
+| `created_at` | timestamptz | Server-generated, read-only to client |
+| `updated_at` | timestamptz | Server-generated, read-only to client; display/audit field, not the concurrency token |
 
-The current frontend validator allows categories `study/personal/exam/work/other`, while the draft SQL also allows `health`. V1 resolves this by **not allowing `health`** until the UI explicitly supports it. The draft SQL must be aligned before implementation.
+The current frontend allows exactly the five categories above. SQL's extra `health` value is excluded until the UI deliberately supports it. Both frontend and SQL MUST enforce the 2,000-character description limit.
 
-The current frontend description limit is 2,000 while draft SQL allows 5,000. V1 contract sets **2,000** at both boundaries. This is a contract decision; it does not silently modify the draft migration.
+### 2.2 Learning plan — canonical Cloud row
 
-### 2.2 Learning plan
-
-One row represents one saved plan, not a dated appointment.
-
-| Field | Type | Rule |
+| Field | Type | Rule / authority |
 |---|---|---|
-| `id` | UUID | Client-generated UUID v4 before insert; immutable |
-| `user_id` | UUID | Derived from verified session only |
+| `id` | UUID | Immutable secure UUID v4 |
+| `user_id` | UUID | Verified session only |
 | `title` | string | Trimmed, 1–180 characters |
-| `source` | string | Default `Einstufungstest`; maximum 80 characters |
+| `source` | string | Default `Einstufungstest`, 1–80 characters |
 | `starting_level` | enum/null | `A1`, `A2`, `B1`, `B2`, `C1`, `C2`, or null |
-| `target` | string/null | Bounded validated text; preserve the user's original target |
-| `plan_data` | JSON object | Validated snapshot of supported plan fields |
-| `created_at` | timestamp | Server-generated; client read-only |
-| `updated_at` | timestamp | Server-maintained; client read-only |
+| `target` | string/null | Trimmed, max 80 characters; preserve source value |
+| `plan_data` | JSON object | Versioned, normalized snapshot described below; max 65,536 UTF-8 bytes |
+| `version` | bigint | Server-managed; starts at 1 and increments on every update |
+| `created_at` | timestamptz | Server-generated, read-only |
+| `updated_at` | timestamptz | Server-generated, read-only |
 
-The plan snapshot may contain `weeklyPlan`, `weeklySchedule`, `successMetrics` or `progressMetrics`, language and source metadata. Unknown fields must not be treated as trusted instructions or rendered as HTML. Preserve supported source data without inventing missing values.
+### 2.3 Learning plan JSON schema — `plan_data.schema_version = 1`
 
-A weekly suggestion is not a scheduled event. Calendar MUST NOT turn weekday/duration suggestions into dated appointments unless the user explicitly chooses a date and time in a separate action.
+The existing Einstufungstest save flow stores a plan record with `headline`, `startingLevel`, `target`, `weeklyPlan`, `weeklySchedule`, `successMetrics`, `language`, and `source`. The rendered plan also reads `summary` or `overview`, `rationale`, `schedule`, `progressMetrics`, and `note`. The Cloud adapter MUST normalize aliases and validate the following supported snapshot:
 
-### 2.3 Timestamp and all-day semantics
+| Property | Type / bounds |
+|---|---|
+| `schema_version` | integer exactly 1 |
+| `headline` | string, max 180 |
+| `summary` | string, max 2,000; normalized from `summary` or `overview` |
+| `rationale` | string, max 2,000 |
+| `startingLevel` | allowed level enum or null; row-level `starting_level` mirrors it |
+| `target` | string, max 80; row-level `target` mirrors it |
+| `weeklyPlan` | array, 0–12 items |
+| `weeklySchedule` | array, 0–24 items; normalized from `weeklySchedule` or legacy `schedule` |
+| `successMetrics` | array of strings, 0–30; normalized from `successMetrics` or legacy `progressMetrics` |
+| `note` | string, max 2,000 |
+| `language` | string, max 16; current source uses `vi` |
+| `source` | string, max 80; current source uses `Einstufungstest` |
 
-- Store instants as PostgreSQL `timestamptz` in UTC; the database retains an instant, not the original wall-clock string.
-- Preserve the IANA `timezone` separately for display and local editing.
-- When editing, convert the selected local wall time using the record timezone; do not append a fixed UTC offset.
-- For V1, `all_day=true` still uses a start/end instant pair with `ends_at > starts_at`. UI must define a consistent exclusive-end convention before shipping all-day editing. Until then, do not infer all-day duration from a date string.
-- Invalid or unsupported timezone identifiers are rejected before write.
+Each `weeklyPlan` item is a plain object with only supported optional fields: `week`, `title`, `focus`, `goal`, `topic`, `objective`, `goalDescription`, `milestone`, `assessment`, `expectedOutcome` (strings max 500), and `activities` (array max 40). Legacy `tasks` or `practice` is normalized to `activities`. Each activity is normalized to a string max 500; for legacy activity objects, choose the first non-empty string among `activity`, `task`, `description`, otherwise reject that item rather than stringify arbitrary objects.
 
-## 3. Identifier compatibility and legacy Guest data
+Each `weeklySchedule` item is a plain object with `day` or `period` (string max 80), `duration` (string max 80), `activities` (array of at most 20 strings, max 300 each), and `note` (string max 500).
 
-### 3.1 Current incompatibility
+Unknown keys are not copied into the canonical V1 snapshot. Invalid item shapes, exceeded bounds, non-finite/non-JSON values, nesting deeper than 6, or total serialized size over 65,536 UTF-8 bytes cause validation failure with a user-visible import/save error. No HTML is trusted or rendered; all text remains escaped.
 
-The existing browser implementation creates event IDs in the form `evt-<UUID>` and accepts general non-empty strings up to 128 characters. The draft SQL requires a native UUID primary key. These formats are not interchangeable.
+A weekly suggestion is not a dated appointment. Calendar MUST NOT generate dated events from weekly plan suggestions unless the user explicitly selects a date/time in a separate action.
 
-Cloud adapter MUST accept only canonical UUIDs for database IDs. It MUST NOT strip the `evt-` prefix and assume the result is valid without validating it.
+## 3. DTO mapping and authority
 
-### 3.2 Safe Guest import mapping
+The adapter MUST use explicit mapping functions; it MUST NOT spread arbitrary Guest objects into Supabase inserts.
 
-Guest records remain in LocalStorage under `sierra_personal_calendar_events_v1`. Guest data is never rewritten merely because the user signs in.
+| Guest/UI field | Cloud field | Mapping / authority |
+|---|---|---|
+| `id` | `id` | Existing Guest ID is not reused as Cloud UUID; use import manifest mapping |
+| active session user ID | `user_id` | Read from verified session immediately before operation |
+| `title` | `title` | Trim and validate |
+| `description` | `description` | Null/missing becomes empty string; max 2,000 |
+| `startsAt` | `starts_at` | Parse valid instant; serialize UTC ISO string |
+| `endsAt` | `ends_at` | Parse valid instant; serialize UTC ISO string |
+| — | `all_day` | Always false in V1 |
+| — / captured browser zone | `timezone` | Capture `Intl.DateTimeFormat().resolvedOptions().timeZone` at creation; validate before write |
+| `category` | `category` | Allow-list only; default `personal` |
+| — | `color` | Default `blue`; no user color control in V1 |
+| `learningPlanId` if present | `learning_plan_id` | UUID only; must reference same-owner plan |
+| `createdAt` | `created_at` | Never sent on insert/update; server authoritative |
+| `updatedAt` | `updated_at` | Never sent on insert/update; server authoritative |
+| Cloud `version` | UI concurrency metadata | Retain exact integer/string representation returned by Postgres; never user-editable |
 
-When the user explicitly selects **Import Guest Calendar**:
+For Learning Plans, map `title` from `title` or normalized `headline`; `startingLevel` → `starting_level`; `target` → `target`; supported normalized snapshot → `plan_data`. `createdAt` from Guest is source metadata only and MUST NOT replace server `created_at`. Store the source creation timestamp inside optional validated plan metadata only if needed; do not pretend it is the Cloud row creation time.
 
-1. Read and validate the current Guest snapshot; preserve the raw snapshot unchanged.
-2. Show the number of valid events/plans and explain that a copy will be imported to the signed-in account.
-3. For each legacy event ID, create a UUID v4 mapping. Persist the mapping locally **before** attempting the Cloud insert.
-4. Keep a durable local import manifest keyed by the authenticated user ID and source record ID. Reuse the same mapped UUID on retries so an interrupted import is idempotent.
-5. Insert only records that pass the V1 contract. Report rejected records individually; do not silently omit them.
-6. Mark each manifest entry imported only after the server confirms the inserted/verified row.
-7. Do not delete, rename, or mutate the original Guest events after import. The Guest copy remains available independently.
-8. If the user cancels, no Cloud write occurs.
+Cloud reads are mapped back into a dedicated Member view model. Do not mutate the Guest LocalStorage object to make it look like a Cloud row.
 
-The manifest is a retry aid, not proof of server state. On retry, query by the mapped primary key under the current user's RLS scope; if present and owned by that user, reconcile as already imported. If absent, retry the insert. If a row exists but its content/owner does not match expectations, stop and report a conflict; never overwrite it.
+## 4. Timezone and all-day policy
 
-Plan records follow the same explicit-import and durable-ID-mapping principle. The current `personalStudyCalendar_v1` key may contain records with no stable UUID; generate and persist a mapping before import. Do not infer that a plan belongs to a Member solely because it is visible in the browser.
+- At event creation, capture the browser's IANA timezone using `Intl.DateTimeFormat().resolvedOptions().timeZone`; validate it against supported IANA names before write.
+- The current editor's `datetime-local` values are interpreted in the browser's current timezone. The captured timezone must describe that same interpretation. If the browser timezone cannot be determined or validated, block Member save and explain why.
+- Store instants as UTC `timestamptz`; preserve the IANA name for later local display/editing.
+- When editing a Member event, convert its instant to wall time in the event's stored timezone. Do not reinterpret it using a different browser timezone.
+- For a legacy Guest event imported later, the original creation timezone is unknown. The import preview MUST state that limitation and ask the user to confirm the timezone to associate with those legacy events. Use that confirmed zone for the imported records; do not silently assume Vietnam.
+- **All-day events are deferred in V1.** UI cannot create/edit them; Cloud writes set `all_day=false`. The field remains reserved for a future revision. No exclusive-end semantics are claimed in V1.
 
-### 3.3 UUID generation
+## 5. UUIDs and safe Guest import
 
-Use `crypto.randomUUID()` where available. If secure UUID generation is unavailable, Cloud create/import is blocked with a clear error; do not fall back to `Math.random()` or a timestamp-derived identifier.
+### 5.1 Cloud identity
 
-## 4. Ownership and security boundary
+Use `crypto.randomUUID()` for every new Cloud event/plan ID and every legacy-ID mapping. If secure UUID generation is unavailable, block the Cloud create/import operation. Never use the current Guest fallback (`Date.now()` + `Math.random()`) for Cloud IDs.
 
-- The top-level website's existing `window.__tdaiSupabaseClient` is the only Supabase client Calendar may use.
-- Obtain the current authenticated session from that client immediately before member operations. Do not accept `user_id` from UI state, LocalStorage, postMessage payloads, URL parameters, or imported JSON.
-- The adapter sets `user_id` from the verified session for inserts. RLS remains the final authorization boundary.
-- All Member queries and mutations run as the authenticated user under RLS. No service-role key or privileged server secret may be present in browser code.
-- Both `learning_plans` and `calendar_events` require RLS for SELECT, INSERT, UPDATE and DELETE, with ownership bound to `auth.uid() = user_id`.
-- Review table grants explicitly: revoke table privileges from `PUBLIC` and `anon` as appropriate, then grant only required operations to `authenticated`. RLS and SQL privileges are separate controls.
-- The composite plan reference must prevent an event from linking to another user's plan.
-- Errors returned to the UI must not expose tokens, secrets, raw authorization headers or unnecessary personal data.
+### 5.2 Guest source data
 
-## 5. Account state machine
+- Event source key: `sierra_personal_calendar_events_v1`.
+- Learning-plan source key: `personalStudyCalendar_v1`.
+- Signing in MUST NOT rewrite, upload or merge either source.
+- Guest JSON export/restore is a separate local backup feature; it is not Member import.
 
-The adapter exposes exactly one active data mode:
+### 5.3 Import manifest
+
+Manifest key pattern: `sierra_calendar_cloud_import_v1:<user_uuid>`. One manifest is scoped to one authenticated user; never reuse it for another user.
+
+Envelope:
+
+```json
+{
+  "schema_version": 1,
+  "user_id": "verified-session-user-uuid",
+  "updated_at": "ISO-8601 timestamp",
+  "entries": [
+    {
+      "record_type": "event",
+      "source_key": "sierra_personal_calendar_events_v1",
+      "source_id": "legacy-guest-id",
+      "cloud_id": "stable-uuid-v4",
+      "status": "mapped",
+      "source_fingerprint": "sha256-of-canonical-source-record",
+      "last_error_code": null,
+      "updated_at": "ISO-8601 timestamp"
+    }
+  ]
+}
+```
+
+Allowed `record_type`: `event`, `learning_plan`. Allowed `status`: `mapped`, `pending`, `imported`, `conflict`, `rejected`. `source_key` MUST match the corresponding fixed key above. `source_id` is a bounded string (1–128); `cloud_id` must be a canonical UUID. Fingerprint is SHA-256 of a stable canonical serialization of the validated source record. Never store access/refresh tokens, email, or other session secrets in the manifest. Error details are sanitized stable codes, not raw server responses.
+
+Import state transitions:
+
+1. User explicitly selects **Import Guest Calendar** and confirms the target Member account and the timezone for legacy events.
+2. Read source snapshot without modifying it. Validate records; show valid/rejected counts and preview.
+3. For each valid source record, create mapping and persist manifest entry with status `mapped` **before any Cloud request**. If manifest cannot be read/written, abort import before Cloud writes.
+4. Re-read source record and verify its fingerprint still matches. If it changed, stop that entry and require a fresh preview.
+5. Set `pending`, persist, then query the mapped Cloud UUID under the active user's RLS scope.
+6. If an existing row matches expected normalized content and current user ownership, mark `imported`. If it differs, mark `conflict`; never overwrite.
+7. If absent, insert using the stable mapped UUID. Mark `imported` only after the server returns and the row validates.
+8. On ambiguous timeout, retain `pending`; on retry query the same UUID before inserting again.
+9. Mark invalid source entries `rejected` with a sanitized reason code. User may review/correct and restart preview.
+10. Preserve Guest source records and manifest after import. Cancellation causes no Cloud writes.
+
+If manifest storage is unavailable, Cloud import is blocked; there is no in-memory-only fallback. The manifest is a retry aid, not authorization; RLS and the verified session remain authoritative.
+
+## 6. Ownership and security boundary
+
+- Use only the existing top-level `window.__tdaiSupabaseClient`; never create a second Supabase client.
+- Verify `auth.getSession()` immediately before Member operations and confirm the session user ID still equals the active account generation.
+- Derive `user_id` from the verified session. Never accept it from LocalStorage, iframe messages, URL parameters, or imported JSON.
+- All Member operations run under the user's authenticated JWT and RLS. No service-role key or privileged server secret may exist in browser code.
+- Both tables require RLS SELECT/INSERT/UPDATE/DELETE policies bound to `auth.uid() = user_id`.
+- SQL privileges are separate from RLS: explicitly revoke table privileges from `PUBLIC` and `anon`, then grant only required operations to `authenticated`.
+- Composite foreign key `(learning_plan_id,user_id)` must enforce same-owner plan linkage.
+- Database must validate timezone against its supported timezone catalog, not only string length. The exact SQL mechanism must be confirmed on the target PostgreSQL version.
+- Do not expose tokens, authorization headers or unnecessary personal data in UI errors/logs.
+
+## 7. Account state machine
 
 | State | Meaning | Allowed writes |
 |---|---|---|
-| `guest-local` | No authenticated Member session; Guest LocalStorage is active | Local Guest writes only |
-| `member-loading` | Session exists; Member data is being fetched | None |
-| `member-cloud` | Member Cloud snapshot loaded and usable | Targeted Cloud writes only |
-| `member-error` | Member session exists but Cloud state cannot be trusted/loaded | None |
-| `account-switching` | Sign-in, sign-out or user identity transition is in progress | None |
+| `guest-local` | No authenticated Member session; Guest LocalStorage active | Guest LocalStorage only |
+| `member-loading` | Authenticated session exists; Member data loading | None |
+| `member-cloud` | Cloud snapshot loaded and validated | Targeted Cloud writes only |
+| `member-error` | Member Cloud state cannot be trusted/loaded | None |
+| `account-switching` | Sign-in, sign-out or account identity transition | None |
 
-Transitions:
+On every `tdai-member-state` event, treat the event only as a signal and verify the real session with the shared client. Increment an operation generation token. Clear previous account events, plans, selections, pending editor state and account-scoped caches before loading another user. Apply asynchronous results only when both generation token and session user ID still match.
 
-1. Listen to the existing `tdai-member-state` event and verify the actual session with the shared client; the event is a signal, not an authorization token.
-2. On every transition, increment an operation generation/switch token.
-3. Immediately clear the previous account's in-memory events, plans, selection, pending editor data and account-scoped caches before loading another identity.
-4. Enter `account-switching`, then either `guest-local` or `member-loading`.
-5. Apply async results only if the generation token and authenticated user ID still match the active operation.
-6. Enter `member-cloud` only after the initial Cloud read succeeds and the result is validated.
-7. On read/write failure, enter or remain `member-error`; show an actionable error and retry/sign-out options.
+A signed-in Member MUST NOT silently fall back to Guest storage when Cloud fails. Disable Member create/edit/delete/import while loading, in error, or switching. Enter `member-cloud` only after initial Cloud reads and validation succeed. Show retry/sign-out options on failure. Do not label stale data as synchronized.
 
-**Critical rule:** a signed-in Member MUST NOT silently fall back to Guest LocalStorage when Cloud fails. That could make unsynced local changes appear to be saved to the account. While in `member-loading`, `member-error` or `account-switching`, disable create/edit/delete/import writes. Read-only stale data may be shown only if clearly labelled stale and must not be mistaken for current synced data.
+## 8. Cloud synchronization and concurrency
 
-## 6. Synchronization operations
+### 8.1 Initial read
 
-### 6.1 Initial load
+Fetch only the active user's rows under RLS; validate every row before exposing it. Never merge Guest records into Member results. An empty Cloud result is not permission to import Guest data.
 
-- Fetch only the active user's rows through RLS.
-- Validate every returned record before putting it in application state.
-- Do not merge Guest data into the Member result.
-- Do not treat an empty Cloud result as permission to upload local data.
+### 8.2 Create
 
-### 6.2 Create
+Generate stable UUID, verify session, derive `user_id`, insert one row and request server representation. Show success only after the returned row validates. If response is ambiguous, retain the same UUID and reconcile by querying it before retrying.
 
-- Generate the UUID before sending.
-- Derive `user_id` from the verified session.
-- Insert one record; request the server representation.
-- Show “Saved to account” only after the server confirms the row and the returned row passes validation.
-- If the response is ambiguous (e.g. network timeout), retain the same ID and reconcile by querying it before retrying.
+### 8.3 Update — compare-and-swap
 
-### 6.3 Update
+V1 concurrency token is integer `version`, not `updated_at`.
 
-Use targeted update by both `id` and the previously read `updated_at` value. Request the updated row.
+- Read and retain the exact server `version`.
+- Update by both `id` and old `version`; request the updated row.
+- Database trigger increments version exactly once on successful update and updates `updated_at`.
+- Exactly one returned row with version = old version + 1: accept.
+- Zero returned rows: stale version, missing row or RLS-filtered row; reload and ask user to review. Never blind retry.
+- Any unexpected version jump or multiple rows: stop and report invariant failure.
+- Delete filters by both `id` and old `version`, requests returned ID, and treats zero rows as conflict/missing—not success.
 
-- Exactly one returned row: validate and accept the server version.
-- Zero returned rows: treat as stale-write conflict or missing/unauthorized row; reload and ask the user to review. Do not retry with a blind overwrite.
-- Multiple rows: invariant violation; stop and report.
-- Network/permission failure: retain no false success state; offer retry after refreshing session/data.
+The SQL revision must implement a non-null positive `bigint version default 1` and a trigger that increments it on every update. The chosen PostgREST mutation must be integration-tested to prove zero-row detection and server-returned versions. If the client API cannot provide this guarantee, use a narrowly scoped server-side compare-and-swap RPC in a separately reviewed design; do not fall back to blind updates.
 
-### 6.4 Delete
+### 8.4 Retry/offline
 
-Use targeted delete by `id` and the previously read `updated_at` value (or an equivalent server-enforced version condition). Confirm success from the server response. A zero-row result is a conflict/missing-row outcome, not a successful deletion.
+No background write queue in V1. Failed writes remain unsaved until explicit retry and server confirmation. Retry create with the same ID after reconciliation. Retry update/delete only after reloading and re-evaluating the version. Never claim synced/saved/deleted before server confirmation.
 
-### 6.5 Concurrency token
+## 9. Learning Plan iframe bridge
 
-V1 uses server-maintained `updated_at` as the optimistic concurrency token. The adapter must retain the exact value returned by Postgres and send it unchanged in the conditional mutation.
+Einstufungstest runs inside iframe `id="website"`; Calendar and the shared Supabase client live in the top-level shell.
 
-Before implementation, verify that the chosen Supabase/PostgREST update/delete query can reliably return and condition on the exact timestamp representation. If timestamp precision or API semantics make this unreliable, introduce an integer `version` column in a separately reviewed schema revision; do not silently weaken conflict detection.
+- Sender uses `window.parent.postMessage(message, exactOrigin)`, never wildcard `*`.
+- Receiver requires `event.origin === window.location.origin` and `event.source === document.getElementById("website").contentWindow`.
+- Validate fixed channel, version, message type, request ID and the complete normalized plan schema.
+- Reject `user_id`, role, entitlement, table names, arbitrary SQL and arbitrary action names in payloads.
+- Top-level receiver verifies session and account generation and performs the insert using the shared client.
+- Reply only to the exact validated origin with the matching request ID. Success follows server confirmation only.
+- Reject replay/duplicate request IDs within the active page session or reconcile idempotently using a stable plan ID.
+- Preserve existing Guest save behaviour. Member Cloud failure leaves a recoverable local draft and shows failure, not success.
 
-## 7. Offline, retries and status language
-
-- No background write queue in V1.
-- A failed write remains unsaved until explicitly retried and confirmed.
-- Retry create with the same UUID; reconcile first to avoid duplicates.
-- Retry update/delete only after reloading current server state and re-evaluating the conflict.
-- Do not claim “synced”, “saved to account” or “deleted” until server confirmation.
-- Local Guest persistence errors must remain distinguishable from Member Cloud errors.
-- A Member may sign out and return to Guest mode, but the UI must clearly state that Guest data is a separate browser-local collection.
-
-## 8. Learning-plan bridge from iframe
-
-The Einstufungstest page runs inside iframe `id="website"`; Calendar and the shared Supabase client live in the top-level shell.
-
-The bridge uses a narrow same-origin `postMessage` contract:
-
-- Sender uses `window.parent.postMessage(message, exactOrigin)`; never use wildcard `*`.
-- Receiver checks `event.origin === window.location.origin`.
-- Receiver checks `event.source === document.getElementById("website").contentWindow`.
-- Receiver validates a fixed message type/version and validates the complete payload and field bounds.
-- Do not accept `user_id`, role, entitlement, table name, arbitrary SQL, or arbitrary action names from the iframe.
-- The top-level page verifies the active Supabase session and performs the Cloud insert through the shared client.
-- Reply to the iframe using the exact validated origin and a request correlation ID; success is returned only after server confirmation.
-- Reject messages from any other frame/window or origin.
-- Preserve the existing Guest plan-save behavior. For a Member, Cloud failure must leave a recoverable local draft and display failure, not a false success.
-
-Proposed message envelope:
+Proposed envelope (illustrative only; not implemented):
 
 ```json
 {
@@ -209,53 +251,54 @@ Proposed message envelope:
     "source": "Einstufungstest",
     "startingLevel": "B1",
     "target": "C1",
-    "planData": {}
+    "planData": { "schema_version": 1 }
   }
 }
 ```
 
-This is an illustrative envelope, not an implemented API. The receiver must define and enforce the allowed `planData` schema before release.
+## 10. SQL alignment requirements before adapter implementation
 
-## 9. SQL alignment gate
+The draft migration MUST be revised in a separate, reviewed change to:
 
-Before a Cloud adapter is implemented, the draft migration must be reconciled with this contract:
+1. Align event description maximum to 2,000.
+2. Remove `health` from event category constraint unless UI scope is separately expanded.
+3. Add `version bigint not null default 1 check (version >= 1)` to both tables.
+4. Update trigger logic so INSERT initializes version to 1 and UPDATE increments old version by exactly 1 while setting `updated_at`.
+5. Add target length constraint (max 80) and plan_data byte-size constraint (max 65,536), plus practical JSON schema validation at the application boundary.
+6. Add timezone validity enforcement using the target PostgreSQL timezone catalog.
+7. Explicitly revoke table privileges from `PUBLIC` and `anon`, then grant only required CRUD to `authenticated`.
+8. Keep RLS policies and same-owner composite FK; verify column-specific `ON DELETE SET NULL` on the target engine.
+9. Keep `all_day` false-only for V1 or remove the column until a later feature; no all-day UI is authorized by this contract.
+10. Test the version compare-and-swap path through the actual Supabase/PostgREST client.
 
-1. Keep UUID primary keys and implement safe legacy ID mapping as specified above.
-2. Align event category allow-list to `study/personal/exam/work/other` (or separately approve and implement UI support for `health`).
-3. Align description maximum to 2,000 characters in both frontend and SQL.
-4. Add/verify server-side constraints for color, timezone validity strategy, plan target/source bounds and JSON shape.
-5. Review explicit grants/revokes separately from RLS policies.
-6. Verify PostgreSQL support and exact semantics for the composite FK's column-specific `ON DELETE SET NULL (learning_plan_id)`.
-7. Verify timestamp-based compare-and-swap semantics through the actual Supabase/PostgREST client; add a version column if necessary.
-8. Confirm trigger function privileges and search path are safe.
-9. Test with two authenticated users and an anonymous session before any Production consideration.
+No SQL changes or database execution are part of C3.
 
-No SQL changes or database execution are part of this contract authoring step.
+## 11. Acceptance gates
 
-## 10. Acceptance gates for the future adapter
-
-| ID | Acceptance condition | Evidence required |
+| ID | Condition | Evidence |
 |---|---|---|
-| CDC-01 | Guest records remain unchanged after sign-in | Before/after LocalStorage snapshots |
-| CDC-02 | Guest import requires explicit confirmation | Browser recording/test |
-| CDC-03 | Legacy IDs map to stable UUIDs across retry | Import manifest + repeated import test |
-| CDC-04 | Member A cannot read/update/delete Member B rows | Two-user RLS integration test |
-| CDC-05 | Anonymous session cannot access private rows | Anonymous integration test |
-| CDC-06 | Account switch clears previous in-memory data | Runtime test across two users |
-| CDC-07 | Cloud failure never falls back to Guest writes | Network failure runtime test |
-| CDC-08 | Create success appears only after server confirmation | Network/API evidence |
-| CDC-09 | Stale update/delete is detected without overwrite | Concurrent-client integration test |
-| CDC-10 | Iframe bridge rejects wrong origin/source/schema | Security-focused message tests |
-| CDC-11 | Existing Dock and Sticky Notes remain functional | Browser regression QA |
-| CDC-12 | All-day and timezone behaviour is consistent | DST and timezone runtime cases |
+| CDC-01 | Sign-in leaves Guest source snapshots unchanged | Before/after LocalStorage hashes |
+| CDC-02 | Guest import requires explicit confirmation and timezone confirmation | Browser test |
+| CDC-03 | Manifest persists stable mappings before network calls and resumes after interruption | Retry/failure integration test |
+| CDC-04 | Import is idempotent and never overwrites mismatched existing Cloud rows | Repeated import/conflict test |
+| CDC-05 | Member A cannot read/mutate Member B rows | Two-user RLS test |
+| CDC-06 | Anonymous session cannot access private rows | Anonymous RLS test |
+| CDC-07 | Account switch clears old in-memory data and rejects stale async results | Runtime account-switch test |
+| CDC-08 | Cloud failure never falls back to Guest writes | Network failure test |
+| CDC-09 | Create/update/delete success requires server confirmation | API/browser evidence |
+| CDC-10 | Stale version update/delete is rejected without overwrite | Concurrent-client test |
+| CDC-11 | Iframe bridge rejects wrong origin/source/schema/replay | Security message tests |
+| CDC-12 | Timezone display/edit preserves wall-time intent across zones and DST | Timezone/DST tests |
+| CDC-13 | All-day events cannot be created in V1 | UI/API validation test |
+| CDC-14 | Existing Dock and Sticky Notes remain functional | Browser regression QA |
 
-## 11. Current status and next gate
+## 12. Current status
 
-- Cloud Data Contract: **PROPOSED — authored for independent review**.
-- Calendar UI: LocalStorage-only; no Cloud adapter.
-- SQL migration: draft only; not applied.
-- Automated Node tests: execution evidence not available in this review.
-- Browser Runtime QA: not run; all documented runtime cases remain pending.
+- Cloud Data Contract: **REVISED by C3; pending independent approval**.
+- Current Calendar UI: LocalStorage-only; no Cloud adapter.
+- SQL migration: draft only; not changed or applied in C3.
+- Node automated tests: no new execution evidence.
+- Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
 
-Next gate is an independent consistency review of this contract against the full migration and frontend data model. Only after that review should the migration draft be revised; adapter implementation remains a separate gated step.
+Next gate: independent review of this revised contract, followed by a separate SQL-draft alignment change. Cloud adapter implementation remains blocked until both gates are complete.
