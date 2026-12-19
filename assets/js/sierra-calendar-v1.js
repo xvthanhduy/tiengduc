@@ -308,7 +308,7 @@
     if (action) {
       if (action.dataset.action==="prev") cursor=new Date(cursor.getFullYear(),cursor.getMonth()-1,1);
       if (action.dataset.action==="next") cursor=new Date(cursor.getFullYear(),cursor.getMonth()+1,1);
-      if (action.dataset.action==="today") cursor=new Date().setDate(1); cursor=new Date(cursor);
+      if (action.dataset.action==="today") cursor=new Date(new Date().getFullYear(),new Date().getMonth(),1);
       if (action.dataset.action==="add") showForm(localDate(new Date()));
       if (action.dataset.action==="export") exportEvents();
       if (action.dataset.action==="import") { const picker=list.querySelector("#sierraCalendarImportFile"); if(picker)picker.click(); }
