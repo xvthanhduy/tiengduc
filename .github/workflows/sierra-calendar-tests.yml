@@ -25,3 +25,5 @@ jobs:
           node-version: 22
       - name: Run Calendar logic tests
         run: node --test tests/calendar/calendar-logic.test.cjs
+      - name: Run D01 whitespace conformance tests
+        run: node --test tests/calendar/d01-whitespace-conformance.test.cjs
