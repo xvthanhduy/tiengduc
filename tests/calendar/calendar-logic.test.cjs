@@ -50,7 +50,7 @@ test("validEvent accepts a well-formed event with end after start", () => {
 });
 
 test("validEvent rejects missing fields and invalid timestamps", () => {
-  assert.equal(validEvent(null), null);
+  assert.equal(validEvent(null), false);
   assert.equal(validEvent({ id: "evt-1" }), false);
   assert.equal(validEvent({
     id: "evt-1", title: "Bad date",
