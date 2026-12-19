@@ -4743,7 +4743,7 @@ aiRenderHistory();
       button.addEventListener("click", () => {
         const item = words.find(entry => entry.id === button.dataset.speakWord);
         if (!item) return;
-        const isVerb = /động từ|\\bverb\\b/i.test(String(item.partOfSpeech || ""));
+        const isVerb = /động từ|verb/i.test(String(item.partOfSpeech || ""));
         const spokenForms = isVerb
           ? [item.word, item.praeteritum, item.perfekt].filter(value => String(value || "").trim())
           : [item.word];
