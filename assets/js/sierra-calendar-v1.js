@@ -9,6 +9,9 @@
 
   const KEY = "sierra_personal_calendar_events_v1";
   const PLAN_KEY = "personalStudyCalendar_v1";
+  const RECOVERY_KEY = KEY + "_recovery_backup";
+  let recoveryBackupSafe = true;
+  let recoveryNotice = "";
   const today = new Date();
   let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
   let lastPersistedSnapshot = readEventsSnapshot();
@@ -19,17 +22,54 @@
     try { return localStorage.getItem(KEY) || "[]"; }
     catch (_) { return null; }
   }
-  function loadEvents() {
+  function backupDamagedSnapshot(raw) {
     try {
-      const value = JSON.parse(localStorage.getItem(KEY) || "[]");
-      if (!Array.isArray(value)) return [];
-      const seen = new Set();
-      return value.filter(item => {
-        if (!validEvent(item) || seen.has(item.id)) return false;
-        seen.add(item.id);
-        return true;
-      });
-    } catch (_) { return []; }
+      const existing = localStorage.getItem(RECOVERY_KEY);
+      if (existing !== null) return true;
+      localStorage.setItem(RECOVERY_KEY, raw);
+      return true;
+    } catch (_) {
+      recoveryBackupSafe = false;
+      recoveryNotice = "Dữ liệu lịch có dấu hiệu hỏng nhưng chưa thể sao lưu an toàn. SIERRA tạm khóa thao tác ghi để tránh mất dữ liệu.";
+      return false;
+    }
+  }
+  function loadEvents() {
+    const raw = readEventsSnapshot();
+    if (raw === null) {
+      recoveryBackupSafe = false;
+      recoveryNotice = "Không thể đọc bộ nhớ trình duyệt. SIERRA tạm khóa thao tác ghi để bảo vệ dữ liệu.";
+      return [];
+    }
+    let value;
+    try { value = JSON.parse(raw); }
+    catch (_) {
+      backupDamagedSnapshot(raw);
+      recoveryNotice = recoveryBackupSafe
+        ? "Phát hiện dữ liệu lịch không đọc được. SIERRA đã giữ bản sao phục hồi và tạm hiển thị lịch trống."
+        : recoveryNotice;
+      return [];
+    }
+    if (!Array.isArray(value)) {
+      backupDamagedSnapshot(raw);
+      recoveryNotice = recoveryBackupSafe
+        ? "Dữ liệu lịch không đúng cấu trúc. SIERRA đã giữ bản sao phục hồi và tạm hiển thị lịch trống."
+        : recoveryNotice;
+      return [];
+    }
+    const seen = new Set();
+    const valid = value.filter(item => {
+      if (!validEvent(item) || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+    if (valid.length !== value.length) {
+      backupDamagedSnapshot(raw);
+      recoveryNotice = recoveryBackupSafe
+        ? "Một số mục lịch không hợp lệ hoặc trùng ID. SIERRA đã giữ bản sao dữ liệu gốc trước khi lọc."
+        : recoveryNotice;
+    }
+    return valid;
   }
   function loadPlans() {
     try {
@@ -64,7 +104,15 @@
       (e.description == null || (typeof e.description === "string" && e.description.length <= 2000));
   }
   function persist() {
+    if (!recoveryBackupSafe) {
+      setStatus(recoveryNotice || "Không thể xác nhận bản sao an toàn. Thao tác lưu đã bị khóa.", true);
+      return "error";
+    }
     const currentSnapshot = readEventsSnapshot();
+    if (currentSnapshot === null) {
+      setStatus("Không thể đọc bộ nhớ trình duyệt. Thao tác lưu đã bị khóa để tránh ghi đè dữ liệu.", true);
+      return "error";
+    }
     if (lastPersistedSnapshot !== null && currentSnapshot !== lastPersistedSnapshot) {
       events = loadEvents();
       lastPersistedSnapshot = currentSnapshot;
@@ -150,7 +198,7 @@
       calendarBody+
       '<div class="sierra-cal-section-head"><h3>Lộ trình học tập</h3></div>'+
       '<div class="sierra-cal-plans">'+(savedPlans.length?savedPlans.map(planCard).join(""):'<div class="sierra-cal-empty">Lộ trình đã lưu từ Einstufungstest sẽ xuất hiện tại đây.</div>')+'</div>'+
-      '<div class="sierra-cal-status" data-calendar-status>Dữ liệu được lưu cục bộ trên trình duyệt này'+(savedPlans.length?' · '+savedPlans.length+' lộ trình học đã lưu':'')+'</div>'+
+      '<div class="sierra-cal-status'+(recoveryNotice?' is-error':'')+'" data-calendar-status>'+escapeHtml(recoveryNotice || "Dữ liệu được lưu cục bộ trên trình duyệt này")+(savedPlans.length?' · '+savedPlans.length+' lộ trình học đã lưu':'')+'</div>'+
       '<form class="sierra-cal-form" id="sierraCalendarForm" hidden>'+
       '<h3 id="sierraCalendarFormTitle">Tạo sự kiện</h3><label>Tên sự kiện<input name="title" maxlength="180" required placeholder="Ví dụ: Luyện nghe tiếng Đức"></label>'+
       '<div class="sierra-cal-form-row"><label>Bắt đầu<input name="startsAt" type="datetime-local" required></label><label>Kết thúc<input name="endsAt" type="datetime-local" required></label></div>'+
