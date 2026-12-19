@@ -357,7 +357,23 @@
     if (result === "saved" || result === "conflict") render();
     else events = previous;
   });
-  toggle.addEventListener("click",()=>root.hidden?open():shut());
+  // Delegate in capture phase so the Calendar control remains reliable even
+  // when the floating dock's hover/close handlers are active.
+  document.addEventListener("click", event => {
+    const trigger = event.target && event.target.closest
+      ? event.target.closest("#personalCalendarToggle")
+      : null;
+    if (!trigger) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (root.hidden) {
+      open();
+      if (typeof window.closeFloatingDock === "function") window.closeFloatingDock();
+    } else {
+      shut();
+      if (typeof window.closeFloatingDock === "function") window.closeFloatingDock();
+    }
+  }, true);
   close.addEventListener("click",shut);
   document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!root.hidden)shut();});
   window.addEventListener("storage", event => {
