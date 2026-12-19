@@ -2252,7 +2252,10 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-item-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .my-vocab-word-line{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;row-gap:4px}
 .my-vocab-word{font-size:15px;font-weight:750;overflow-wrap:anywhere}
-.my-vocab-verb-forms{font-size:12px;font-weight:650;color:#52657d;white-space:nowrap}
+.my-vocab-verb-forms{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#52657d;white-space:nowrap}
+.my-vocab-verb-form{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.my-vocab-audio-inline{width:20px;height:20px;font-size:10px}
+.my-vocab-audio-inline:disabled{opacity:.35;cursor:not-allowed}
 .my-vocab-pos{display:inline-block;margin-top:5px;padding:3px 7px;border-radius:99px;background:#edf4ff;color:#326eb9;font-size:10px;font-weight:700}
 .my-vocab-meaning{margin-top:7px;font-size:12px;color:#3478d4;font-weight:650}
 .my-vocab-example-line{display:flex;align-items:flex-start;gap:6px;margin-top:6px}
@@ -4728,7 +4731,7 @@ aiRenderHistory();
     list.innerHTML = words.slice().reverse().map(item => `
       <article class="my-vocab-item">
         <div class="my-vocab-item-top">
-          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div>${/động từ|\bverb\b/i.test(String(item.partOfSpeech || "")) ? `<span class="my-vocab-verb-forms">– ${escapeHTML(item.praeteritum || "—")} – ${escapeHTML(item.perfekt || "—")}</span>` : ""}<button class="my-vocab-audio" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Phát âm từ ${escapeHTML(item.word)}" title="Nghe từ">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
+          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div>${/động từ|\bverb\b/i.test(String(item.partOfSpeech || "")) ? `<span class="my-vocab-verb-forms">– ${escapeHTML(item.praeteritum || "—")} – ${escapeHTML(item.perfekt || "—")}</span>` : ""}<button class="my-vocab-audio my-vocab-audio-inline" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Nghe ${escapeHTML(item.word)} và các dạng động từ" title="Nghe các dạng động từ">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
           <button class="my-vocab-delete" type="button" data-delete-word="${escapeHTML(item.id)}" title="Xóa từ này">×</button>
         </div>
         <div class="my-vocab-meaning">${escapeHTML(item.meaning || "")}</div>
@@ -4740,7 +4743,13 @@ aiRenderHistory();
       button.addEventListener("click", () => {
         const item = words.find(entry => entry.id === button.dataset.speakWord);
         if (!item) return;
-        speakGerman(item.word, button);
+        const isVerb = /động từ|verb/i.test(String(item.partOfSpeech || ""));
+        const spokenForms = isVerb
+          ? [item.word, item.praeteritum, item.perfekt].filter(value => String(value || "").trim())
+          : [item.word];
+        const textToSpeak = spokenForms.join(", ");
+        if (!textToSpeak) return;
+        speakGerman(textToSpeak, button);
       });
     });
     list.querySelectorAll("[data-delete-word]").forEach(button => {
