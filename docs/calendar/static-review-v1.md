@@ -1,0 +1,51 @@
+# SIERRA Calendar V1 — Static Security & Integration Review
+
+Review date: 2026-12-19  
+Target branch: `feature/sierra-calendar-cloud-v1`  
+Reviewed files: `assets/js/sierra-calendar-v1.js`, `index.html`  
+Review type: source-level checks only; not a browser execution report.
+
+## 1. Static checks executed
+
+| Check | Result | Evidence |
+|---|---|---|
+| Calendar JavaScript parses in the available JavaScript runtime | PASS | `new Function(source)` completed without syntax error |
+| No dynamic `eval()` or `new Function()` in shipped Calendar source | PASS | Source pattern scan |
+| HTML escaping helper exists | PASS | `escapeHtml()` present |
+| Event LocalStorage read is guarded | PASS | JSON read is inside try/catch |
+| Event LocalStorage write is guarded | PASS | setItem is inside try/catch |
+| Start/end ordering is validated | PASS | Submit handler rejects end <= start |
+| Delete requires confirmation | PASS | `window.confirm()` present |
+| Agenda excludes events whose end is in the past | PASS | Agenda filter compares `endsAt` with current time |
+| Learning plan title is escaped before rendering | PASS | `planCard()` uses `escapeHtml()` |
+| Calendar script is loaded by top-level index | PASS | Script tag present |
+| Existing Calendar and Sticky Notes Dock IDs remain | PASS | Both IDs present in index |
+| Supabase writes in Calendar adapter | NOT PRESENT BY DESIGN | No `.from(...)` calls; cloud adapter is deferred |
+
+## 2. Execution environment limitation
+
+- No browser/preview session was available to this review.
+- Repository has no `.github/workflows` directory on the reviewed branch; no CI workflow was found at that path.
+- GitHub Actions push-run lookup for the QA protocol commit returned an empty list.
+- An attempt to retrieve the source directly into the local container failed because outbound DNS/network access was unavailable.
+- Consequently, no DOM interaction, rendering, storage persistence, responsive layout, or Sticky Notes runtime regression has been executed.
+
+## 3. Findings and boundaries
+
+1. The current build is LocalStorage-only. Member cloud sync and cross-device persistence must not be represented as implemented.
+2. Agenda is a compact upcoming-event list, not a full day/week calendar grid.
+3. Learning Plan Cards render saved plan summaries. They do not convert suggested weekdays into confirmed appointments.
+4. Static escaping and guarded storage patterns are present, but XSS resistance and storage-failure UX still require runtime tests.
+5. Browser timezone and date-boundary behaviour remain unverified, especially events near midnight and DST transitions in non-Vietnam timezones.
+
+## 4. Required runtime evidence
+
+Continue with `runtime-qa-v1.md`. Record browser/version, OS, viewport, origin, auth state, timezone and tested commit SHA. Attach screenshots or reproducible console/network evidence for failures. Do not convert any pending case into PASS based on source inspection alone.
+
+## 5. Review conclusion
+
+**Static source review: PASS for the checks listed above.**  
+**Runtime QA: NOT RUN.**  
+**Release readiness: NOT ESTABLISHED.**
+
+No production database, main branch, PR, deployment, or Supabase migration was changed by this review.
