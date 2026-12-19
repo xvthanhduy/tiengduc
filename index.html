@@ -2250,12 +2250,11 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .my-vocab-item {padding:12px;border:1px solid #e0e7f0;border-radius:10px;background:#fff;min-width:0}
 .my-vocab-item-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-.my-vocab-word-line{display:flex;align-items:center;gap:6px;min-width:0}
+.my-vocab-word-line{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;row-gap:4px}
 .my-vocab-word{font-size:15px;font-weight:750;overflow-wrap:anywhere}
+.my-vocab-verb-forms{font-size:12px;font-weight:650;color:#52657d;white-space:nowrap}
 .my-vocab-pos{display:inline-block;margin-top:5px;padding:3px 7px;border-radius:99px;background:#edf4ff;color:#326eb9;font-size:10px;font-weight:700}
 .my-vocab-meaning{margin-top:7px;font-size:12px;color:#3478d4;font-weight:650}
-.my-vocab-perfekt{margin-top:6px;font-size:11px;line-height:1.45;color:#334155}
-.my-vocab-perfekt strong{color:#52657d;font-weight:700}
 .my-vocab-example-line{display:flex;align-items:flex-start;gap:6px;margin-top:6px}
 .my-vocab-example{margin:0;font-size:11px;line-height:1.5;color:#64748b;font-style:italic}
 .my-vocab-audio{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:12px;line-height:1;cursor:pointer}
@@ -4509,6 +4508,7 @@ aiRenderHistory();
       part_of_speech: String(item.partOfSpeech || ""),
       article: String(item.article || ""),
       plural: String(item.plural || ""),
+      praeteritum: String(item.praeteritum || ""),
       perfekt: String(item.perfekt || ""),
       meaning: String(item.meaning || ""),
       example: String(item.example || ""),
@@ -4524,6 +4524,7 @@ aiRenderHistory();
       partOfSpeech: row.part_of_speech || "",
       article: row.article || "",
       plural: row.plural || "",
+      praeteritum: row.praeteritum || "",
       perfekt: row.perfekt || "",
       meaning: row.meaning || "",
       example: row.example || "",
@@ -4546,7 +4547,7 @@ aiRenderHistory();
     const client = window.__tdaiSupabaseClient;
     if (!client) throw new Error("Supabase chưa sẵn sàng.");
     const { data, error } = await client.from("user_vocabulary")
-      .select("id, word, part_of_speech, article, plural, perfekt, meaning, example, example_meaning, note, image_asset_id, created_at")
+      .select("id, word, part_of_speech, article, plural, praeteritum, perfekt, meaning, example, example_meaning, note, image_asset_id, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -4727,20 +4728,19 @@ aiRenderHistory();
     list.innerHTML = words.slice().reverse().map(item => `
       <article class="my-vocab-item">
         <div class="my-vocab-item-top">
-          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div><button class="my-vocab-audio" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Phát âm từ ${escapeHTML(item.word)}" title="Nghe từ">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span>${item.perfekt ? `<div class="my-vocab-perfekt"><strong>Perfekt:</strong> ${escapeHTML(item.perfekt)}</div>` : ""}</div>
+          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div>${/động từ|\bverb\b/i.test(String(item.partOfSpeech || "")) ? `<span class="my-vocab-verb-forms">– ${escapeHTML(item.praeteritum || "—")} – ${escapeHTML(item.perfekt || "—")}</span>` : ""}<button class="my-vocab-audio" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Phát âm từ ${escapeHTML(item.word)}" title="Nghe từ">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
           <button class="my-vocab-delete" type="button" data-delete-word="${escapeHTML(item.id)}" title="Xóa từ này">×</button>
         </div>
         <div class="my-vocab-meaning">${escapeHTML(item.meaning || "")}</div>
-        ${item.example ? `<div class="my-vocab-example-line"><div class="my-vocab-example">${escapeHTML(item.example)}</div><button class="my-vocab-audio" type="button" data-speak-example="${escapeHTML(item.id)}" aria-label="Phát âm câu ví dụ của ${escapeHTML(item.word)}" title="Nghe câu ví dụ">🔊</button></div>` : ""}
+        ${item.example ? `<div class="my-vocab-example">${escapeHTML(item.example)}</div>` : ""}
         ${item.plural ? `<div class="my-vocab-example">Plural: ${escapeHTML(item.plural)}</div>` : ""}
         ${item.note ? `<details class="my-vocab-note-popover"><summary>✦ Ghi chú & phân biệt cách dùng</summary><div class="my-vocab-usage"><strong>Ghi chú & phân biệt cách dùng</strong><div>${escapeHTML(item.note).replace(/\n/g, "<br>")}</div></div></details>` : ""}
       </article>`).join("");
-    list.querySelectorAll("[data-speak-word], [data-speak-example]").forEach(button => {
+    list.querySelectorAll("[data-speak-word]").forEach(button => {
       button.addEventListener("click", () => {
-        const itemId = button.dataset.speakWord || button.dataset.speakExample;
-        const item = words.find(entry => entry.id === itemId);
+        const item = words.find(entry => entry.id === button.dataset.speakWord);
         if (!item) return;
-        speakGerman(button.dataset.speakWord ? item.word : item.example, button);
+        speakGerman(item.word, button);
       });
     });
     list.querySelectorAll("[data-delete-word]").forEach(button => {
@@ -4780,14 +4780,18 @@ aiRenderHistory();
     if (!word) throw new Error("Cậu chưa chọn từ tiếng Đức để phân tích.");
     const reply = await askAI(`Phân tích từ/cụm từ tiếng Đức sau: "${word}".
 Trả về DUY NHẤT một đối tượng JSON, không markdown, theo cấu trúc:
-{"word":"từ chuẩn có mạo từ nếu là danh từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"der/die/das hoặc chuỗi rỗng","plural":"dạng số nhiều nếu là danh từ, nếu không để chuỗi rỗng","perfekt":"dạng Perfekt đầy đủ cho động từ, gồm trợ động từ hat/ist và Partizip II; từ không phải động từ để chuỗi rỗng","meaning":"nghĩa tiếng Việt ngắn gọn","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần","usageComparison":"giải thích thật đơn giản bằng tiếng Việt, như đang hướng dẫn người mới học: tối đa 2 từ gần nghĩa thật sự cần thiết; mỗi từ chỉ 1-2 câu ngắn, nói rõ nghĩa dễ hiểu và khi nào nên dùng; cho mỗi từ một ví dụ tiếng Đức tự nhiên kèm nghĩa Việt; cuối cùng thêm một mẹo nhớ ngắn. Nêu từ nào tự nhiên hơn trong hoàn cảnh cụ thể nếu có căn cứ, không khẳng định chung chung và không bịa tần suất. Không dùng thuật ngữ ngôn ngữ học, không viết đoạn văn dài, không tạo câu ví dụ gượng ép. Nếu không có từ gần nghĩa hữu ích thì nói rõ, không cố liệt kê."}.
-Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung cấp trường perfekt ở ngôi thứ ba số ít, theo cấu trúc trợ động từ hat/ist + Partizip II (ví dụ: gehen → ist gegangen; essen → hat gegessen). Chọn đúng haben hoặc sein theo cách dùng chuẩn của động từ. Với động từ phản thân hoặc động từ tách được, giữ đầy đủ thành phần cần thiết trong dạng Perfekt. Không dùng Präteritum thay cho Perfekt. Nếu từ không phải động từ, để perfekt là chuỗi rỗng. Với từ gần nghĩa, phân biệt sắc thái và ngữ cảnh thực tế, không chỉ liệt kê bản dịch. Ví dụ: detailliert nhấn mạnh thông tin có nhiều chi tiết/cụ thể (detaillierte Analyse/Beschreibung), còn ausgiebig nhấn mạnh hoạt động diễn ra lâu, nhiều hoặc sâu rộng (ausgiebig diskutieren/frühstücken). Không khẳng định từ nào luôn phổ biến nhất nếu điều đó phụ thuộc ngữ cảnh. Không tự bịa thông tin.`);
+{"word":"từ chuẩn có mạo từ nếu là danh từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"der/die/das hoặc chuỗi rỗng","plural":"dạng số nhiều nếu là danh từ, nếu không để chuỗi rỗng","praeteritum":"dạng Präteritum ngôi thứ ba số ít của động từ; từ không phải động từ để chuỗi rỗng","perfekt":"dạng Perfekt đầy đủ ở ngôi thứ ba số ít cho động từ, gồm trợ động từ hat/ist và Partizip II; từ không phải động từ để chuỗi rỗng","meaning":"nghĩa tiếng Việt ngắn gọn","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần","usageComparison":"giải thích thật đơn giản bằng tiếng Việt, như đang hướng dẫn người mới học: tối đa 2 từ gần nghĩa thật sự cần thiết; mỗi từ chỉ 1-2 câu ngắn, nói rõ nghĩa dễ hiểu và khi nào nên dùng; cho mỗi từ một ví dụ tiếng Đức tự nhiên kèm nghĩa Việt; cuối cùng thêm một mẹo nhớ ngắn. Nêu từ nào tự nhiên hơn trong hoàn cảnh cụ thể nếu có căn cứ, không khẳng định chung chung và không bịa tần suất. Không dùng thuật ngữ ngôn ngữ học, không viết đoạn văn dài, không tạo câu ví dụ gượng ép. Nếu không có từ gần nghĩa hữu ích thì nói rõ, không cố liệt kê."}.
+Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung cấp cả hai trường praeteritum và perfekt ở ngôi thứ ba số ít: Präteritum là dạng động từ đơn (ví dụ: gehen → ging; essen → aß), còn Perfekt có trợ động từ hat/ist + Partizip II (ví dụ: gehen → ist gegangen; essen → hat gegessen). Với động từ tách được hoặc phản thân, ghi đầy đủ vị trí thành phần (ví dụ: aufstehen → stand auf; sich freuen → freute sich). Chọn đúng haben hoặc sein theo cách dùng chuẩn của động từ. Không được để trống hai dạng này đối với động từ. Nếu từ không phải động từ, để praeteritum và perfekt là chuỗi rỗng. Với từ gần nghĩa, phân biệt sắc thái và ngữ cảnh thực tế, không chỉ liệt kê bản dịch. Ví dụ: detailliert nhấn mạnh thông tin có nhiều chi tiết/cụ thể (detaillierte Analyse/Beschreibung), còn ausgiebig nhấn mạnh hoạt động diễn ra lâu, nhiều hoặc sâu rộng (ausgiebig diskutieren/frühstücken). Không khẳng định từ nào luôn phổ biến nhất nếu điều đó phụ thuộc ngữ cảnh. Không tự bịa thông tin.`);
     const data = parseAIJson(reply);
     if (!data.word || !data.partOfSpeech || !data.meaning) {
       throw new Error("Thiếu trường thông tin. Cậu thử lại nhé.");
     }
     const isVerb = /động từ|\bverb\b/i.test(String(data.partOfSpeech));
+    const praeteritum = String(data.praeteritum || "").trim();
     const perfekt = String(data.perfekt || "").trim();
+    if (isVerb && !praeteritum) {
+      throw new Error("AI chưa trả về dạng Präteritum cho động từ. Cậu thử lại nhé.");
+    }
     if (isVerb && !/^(hat|ist)\s+\S+/i.test(perfekt)) {
       throw new Error("AI chưa trả về dạng Perfekt hợp lệ cho động từ. Cậu thử lại nhé.");
     }
@@ -4802,6 +4806,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung 
       partOfSpeech: String(data.partOfSpeech),
       article: String(data.article || ""),
       plural: String(data.plural || ""),
+      praeteritum: isVerb ? praeteritum : "",
       perfekt: isVerb ? perfekt : "",
       meaning: String(data.meaning),
       example: String(data.example || ""),
