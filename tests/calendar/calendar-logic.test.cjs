@@ -84,6 +84,23 @@ test("validEvent accepts legacy events without category and rejects unknown cate
   assert.equal(validEvent({ ...base, category: "unexpected-css-class" }), false);
 });
 
+test("source preserves malformed raw Calendar data before allowing replacement", () => {
+  assert.match(source, /function backupDamagedSnapshot\(raw\)/);
+  assert.match(source, /localStorage\.setItem\(RECOVERY_KEY, raw\)/);
+  assert.match(source, /Dữ liệu lịch không đọc được/);
+});
+
+test("source blocks writes when a safe recovery backup cannot be guaranteed", () => {
+  assert.match(source, /recoveryBackupSafe = false/);
+  assert.match(source, /if \(!recoveryBackupSafe\)/);
+  assert.match(source, /currentSnapshot === null/);
+});
+
+test("source retains valid records while backing up a partially damaged array", () => {
+  assert.match(source, /if \(valid\.length !== value\.length\)/);
+  assert.match(source, /backupDamagedSnapshot\(raw\)/);
+});
+
 test("source detects stale cross-tab snapshots before overwriting", () => {
   assert.match(source, /function readEventsSnapshot\(\)/);
   assert.match(source, /currentSnapshot !== lastPersistedSnapshot/);
