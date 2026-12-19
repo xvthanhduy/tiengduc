@@ -29,7 +29,7 @@ Database columns use snake_case. Browser Guest records remain in their existing 
 | `starts_at` | timestamptz | Required instant; client sends ISO-8601 UTC |
 | `ends_at` | timestamptz | Required instant; strictly greater than `starts_at` |
 | `all_day` | boolean | V1 MUST be false; all-day editor is deferred |
-| `timezone` | IANA name | Required, captured from browser at event creation; max 64 characters |
+| `timezone` | PostgreSQL-supported timezone identifier | Required, captured from browser at event creation; max 64 characters |
 | `category` | enum string | `study`, `personal`, `exam`, `work`, `other` |
 | `color` | enum string | `blue`, `green`, `violet`, `amber`, `rose`, `slate`; V1 default `blue` |
 | `learning_plan_id` | UUID/null | Optional reference to a plan owned by the same user |
@@ -110,7 +110,7 @@ Cloud reads are mapped back into a dedicated Member view model. Do not mutate th
 
 - At event creation, capture the browser timezone using `Intl.DateTimeFormat().resolvedOptions().timeZone`; validate the exact identifier against PostgreSQL's supported timezone catalog before write. V1 accepts any exact catalog entry, including recognized aliases; the contract does not claim canonical-only IANA validation.
 - The current editor's `datetime-local` values are interpreted in the browser's current timezone. The captured timezone must describe that same interpretation. If the browser timezone cannot be determined or validated, block Member save and explain why.
-- Store instants as UTC `timestamptz`; preserve the IANA name for later local display/editing.
+- Store instants as UTC `timestamptz`; preserve the validated timezone identifier for later local display/editing.
 - When editing a Member event, convert its instant to wall time in the event's stored timezone. Do not reinterpret it using a different browser timezone.
 - For a legacy Guest event imported later, the original creation timezone is unknown. The import preview MUST state that limitation and ask the user to confirm the timezone to associate with those legacy events. Use that confirmed zone for the imported records; do not silently assume Vietnam.
 - **All-day events are deferred in V1.** UI cannot create/edit them; Cloud writes set `all_day=false`. The field remains reserved for a future revision. No exclusive-end semantics are claimed in V1.
