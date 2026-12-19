@@ -49,3 +49,15 @@ Continue with `runtime-qa-v1.md`. Record browser/version, OS, viewport, origin, 
 **Release readiness: NOT ESTABLISHED.**
 
 No production database, main branch, PR, deployment, or Supabase migration was changed by this review.
+
+## 6. Data integrity hardening — source review
+
+Additional changes reviewed after the initial static review:
+
+- Event records now require non-empty IDs (maximum 128 characters) and non-empty titles (maximum 180 characters).
+- Optional descriptions must be strings and are limited to 2,000 characters.
+- Event categories are restricted to `study`, `personal`, `exam`, `work`, or `other`; legacy records with no category remain accepted.
+- Event loading discards malformed records and keeps only the first valid record for each ID.
+- Create/edit/delete handlers restore the previous in-memory event array if LocalStorage persistence fails.
+
+Source-level syntax checks were repeated after these changes and passed. Automated test execution remains **NOT RUN**; the added assertions are not runtime evidence. A quota/security exception from LocalStorage and rollback behaviour still require execution in a real browser or a dedicated mocked integration harness.
