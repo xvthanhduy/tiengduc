@@ -65,3 +65,20 @@ Runtime QA can be marked complete only when:
 5. A reviewer confirms the results.
 
 Current overall status: **NOT RUN — execution evidence required**.
+
+## 6. Automated logic tests
+
+A Node built-in test file has been added at:
+`tests/calendar/calendar-logic.test.cjs`
+
+Run from the repository root with:
+`node --test tests/calendar/calendar-logic.test.cjs`
+
+Coverage currently targets the shipped pure helper functions:
+- Event shape and timestamp validation.
+- Rejection of zero-length and reversed event intervals.
+- HTML escaping of markup-significant characters.
+- Safe formatting of missing, invalid, and valid plan dates.
+- Source guards for malformed plan arrays and metric values.
+
+Execution status: **NOT RUN IN THIS environment**. The test file is committed, but no Node execution output is available. Do not mark these tests PASS until the command is run and its output is recorded. These tests do not replace browser Runtime QA, LocalStorage integration tests, or Dock/Sticky Notes regression checks.
