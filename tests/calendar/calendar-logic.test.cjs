@@ -19,12 +19,27 @@ function extractFunction(name) {
   let depth = 0;
   let quote = null;
   let escaped = false;
+  let regex = false;
+  let regexClass = false;
   for (let i = braceStart; i < source.length; i++) {
     const ch = source[i];
+    if (regex) {
+      if (escaped) escaped = false;
+      else if (ch === "\\\\") escaped = true;
+      else if (ch === "[") regexClass = true;
+      else if (ch === "]") regexClass = false;
+      else if (ch === "/" && !regexClass) regex = false;
+      continue;
+    }
     if (quote) {
       if (escaped) escaped = false;
-      else if (ch === "\\") escaped = true;
+      else if (ch === "\\\\") escaped = true;
       else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "/" && source.slice(braceStart, i).trimEnd().endsWith("(")) {
+      regex = true;
+      regexClass = false;
       continue;
     }
     if (ch === "\"" || ch === "'" || ch === "`") { quote = ch; continue; }
