@@ -2265,18 +2265,22 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-audio:hover,.my-vocab-audio.is-speaking{background:#edf4ff;border-color:#8eb4e5}
 .my-vocab-audio:focus-visible{outline:2px solid #3478d4;outline-offset:2px}
 .my-vocab-note-popover{position:relative;margin-top:9px}.my-vocab-note-popover summary{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer;list-style:none}.my-vocab-note-popover summary::-webkit-details-marker{display:none}
-.my-vocab-declension-popover .my-vocab-usage{left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 42px));max-height:min(420px,65vh);padding:12px}
-.my-vocab-declension-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.my-vocab-declension-column{min-width:0}
-.my-vocab-declension-heading{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px;color:#34445a;font-size:14px;font-weight:800}
-.my-vocab-declension-heading .my-vocab-audio{width:24px;height:24px}
-.my-vocab-case-table{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12px}
-.my-vocab-case-table th{width:88px;padding:4px 5px;color:#64748b;font-style:italic;font-weight:500;text-align:left;white-space:nowrap}
-.my-vocab-case-table td{padding:3px 5px;background:#f4f7fb;color:#34445a;font-weight:650;overflow-wrap:anywhere}
-.my-vocab-declension-empty{padding:8px 5px;color:#64748b;font-size:11px;line-height:1.5}
+.my-vocab-declension-popover .my-vocab-usage{position:static;left:auto;transform:none;display:block;width:100%;max-height:none;box-sizing:border-box;overflow:visible;padding:12px 0 2px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.my-vocab-case-table-wrap{width:100%;min-width:0}
+.my-vocab-case-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 5px;font-size:12px}
+.my-vocab-case-form-col{width:38%}
+.my-vocab-case-label-col{width:24%}
+.my-vocab-case-heading{padding:0 3px 7px;background:transparent;color:#34445a;font-size:14px;font-weight:800;text-align:center}
+.my-vocab-case-heading-content{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.my-vocab-case-heading .my-vocab-audio{width:24px;height:24px}
+.my-vocab-case-axis-heading{padding:0;background:transparent}
+.my-vocab-case-form{padding:7px 9px;background:#f4f7fb;color:#34445a;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+.my-vocab-case-form:first-child{text-align:left}
+.my-vocab-case-label{padding:7px 3px;color:#64748b;font-style:italic;font-weight:600;text-align:center;white-space:nowrap}
+.my-vocab-declension-dash{color:#94a3b8}
+.my-vocab-declension-empty{padding:8px 5px;color:#64748b;font-size:11px;line-height:1.5;text-align:center}
 .my-vocab-declension-state{padding:8px 5px;color:#64748b;font-size:11px}
-.my-vocab-declension-extra-note{margin-top:9px;padding-top:8px;border-top:1px solid #e7edf5;color:#64748b;font-size:11px;line-height:1.6}
-@media(max-width:420px){.my-vocab-declension-grid{gap:7px}.my-vocab-declension-heading{font-size:12px}.my-vocab-case-table{font-size:10px}.my-vocab-case-table th{width:76px;padding:4px 2px}.my-vocab-case-table td{padding:4px 3px}}
+@media(max-width:420px){.my-vocab-case-table{font-size:10px}.my-vocab-case-form{padding:6px 4px}.my-vocab-case-label{padding:6px 2px;font-size:10px}.my-vocab-case-heading{font-size:12px}.my-vocab-case-heading .my-vocab-audio{width:22px;height:22px}}
 .my-vocab-note-popover summary:hover{background:#edf4ff;border-color:#b9d1f0}.my-vocab-usage{position:absolute;top:calc(100% + 7px);left:0;z-index:30;width:min(340px,calc(100vw - 64px));max-height: min(300px,55vh);overflow:auto;padding:11px 12px;border:1px solid #dce7f7;border-left:3px solid #3478d4;border-radius:9px;background:#fff;color:#34445a;font-size:11px;line-height:1.65;overflow-wrap:anywhere;box-shadow:0 12px 32px rgba(25,52,88,.18)}.my-vocab-usage strong{display:block;margin-bottom:5px;color:#245da8;font-size:10px;letter-spacing:.02em}
 .my-vocab-delete{border:0;background:transparent;color:#9aa5b3;cursor:pointer;font-size:15px}
 .my-vocab-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
@@ -4782,23 +4786,6 @@ aiRenderHistory();
     if (hasPlural) plural = normalizeColumn(value.plural, "Plural");
     return { singular, plural };
   }
-  function renderNounDeclensionColumn(title, forms, columnKey) {
-    if (!forms) {
-      return `<section class="my-vocab-declension-column">
-        <div class="my-vocab-declension-heading">${title}</div>
-        <div class="my-vocab-declension-empty">Danh từ này không có dạng số nhiều thông dụng.</div>
-      </section>`;
-    }
-    return `<section class="my-vocab-declension-column">
-      <div class="my-vocab-declension-heading">
-        <span>${title}</span>
-        <button class="my-vocab-audio" type="button" data-speak-noun-case="${columnKey}" aria-label="Nghe toàn bộ các dạng ${title}" title="Nghe Nominativ, Genitiv, Dativ và Akkusativ">🔊</button>
-      </div>
-      <table class="my-vocab-case-table"><tbody>${NOUN_CASES.map(item => `
-        <tr><th scope="row">${item.label}</th><td>${escapeHTML(forms[item.key])}</td></tr>
-      `).join("")}</tbody></table>
-    </section>`;
-  }
   function renderNounDeclensionPanel(item, panel) {
     if (!item.nounDeclension) {
       panel.innerHTML = '<div class="my-vocab-declension-state">Mở mục này để SIERRA bổ sung bảng biến cách cho danh từ.</div>';
@@ -4806,11 +4793,40 @@ aiRenderHistory();
     }
     const value = item.nounDeclension;
     panel.innerHTML = `
-      <div class="my-vocab-declension-grid">
-        ${renderNounDeclensionColumn("Singular", value.singular, "singular")}
-        ${renderNounDeclensionColumn("Plural", value.plural, "plural")}
+      <div class="my-vocab-case-table-wrap">
+        <table class="my-vocab-case-table">
+          <colgroup>
+            <col class="my-vocab-case-form-col" style="width:38%">
+            <col class="my-vocab-case-label-col" style="width:24%">
+            <col class="my-vocab-case-form-col" style="width:38%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" class="my-vocab-case-heading">
+                <div class="my-vocab-case-heading-content">
+                  <span>Singular</span>
+                  <button class="my-vocab-audio" type="button" data-speak-noun-case="singular" aria-label="Nghe toàn bộ các dạng Singular" title="Nghe đủ bốn cách số ít">🔊</button>
+                </div>
+              </th>
+              <th scope="col" class="my-vocab-case-axis-heading"></th>
+              <th scope="col" class="my-vocab-case-heading">
+                <div class="my-vocab-case-heading-content">
+                  <span>Plural</span>
+                  ${value.plural ? '<button class="my-vocab-audio" type="button" data-speak-noun-case="plural" aria-label="Nghe toàn bộ các dạng Plural" title="Nghe đủ bốn cách số nhiều">🔊</button>' : ""}
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody>${NOUN_CASES.map(entry => `
+            <tr>
+              <td class="my-vocab-case-form">${escapeHTML(value.singular[entry.key])}</td>
+              <th scope="row" class="my-vocab-case-label">${entry.label}</th>
+              <td class="my-vocab-case-form">${value.plural ? escapeHTML(value.plural[entry.key]) : '<span class="my-vocab-declension-dash">—</span>'}</td>
+            </tr>
+          `).join("")}</tbody>
+        </table>
+        ${!value.plural ? '<div class="my-vocab-declension-empty">Danh từ này không có dạng số nhiều thông dụng.</div>' : ""}
       </div>
-      ${item.note ? `<div class="my-vocab-declension-extra-note"><strong>Ghi chú:</strong><br>${escapeHTML(item.note).replace(/\\n/g, "<br>")}</div>` : ""}
     `;
     panel.querySelectorAll("[data-speak-noun-case]").forEach(button => {
       button.addEventListener("click", () => {
@@ -4821,6 +4837,7 @@ aiRenderHistory();
       });
     });
   }
+
   async function analyzeNounDeclension(item) {
     const storedWord = String(item.word || "").trim();
     const storedArticle = String(item.article || "").trim();
