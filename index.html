@@ -2268,13 +2268,14 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-declension-popover .my-vocab-usage{position:static;left:auto;transform:none;display:block;width:100%;max-height:none;box-sizing:border-box;overflow:visible;padding:12px 0 2px;border:0;border-radius:0;background:transparent;box-shadow:none}
 .my-vocab-case-table-wrap{width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
 .my-vocab-case-table{width:100%;min-width:460px;table-layout:fixed;border-collapse:separate;border-spacing:0 5px;font-size:11px}
-.my-vocab-case-form-col{width:20%}
-.my-vocab-case-label-col{width:20%}
-.my-vocab-case-heading{padding:0 3px 7px;background:transparent;color:#34445a;font-size:10px;font-weight:800;text-align:center;white-space:nowrap}
+.my-vocab-case-label-col{width:24%}
+.my-vocab-case-form-col{width:38%}
+.my-vocab-case-heading{padding:0 3px 7px;background:transparent;color:#34445a;font-size:14px;font-weight:800;text-align:center;white-space:nowrap}
+.my-vocab-case-heading-content{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.my-vocab-case-heading .my-vocab-audio{width:24px;height:24px}
 .my-vocab-case-axis-heading{padding:0;background:transparent}
-.my-vocab-case-row-heading{padding:7px 5px;color:#34445a;font-size:11px;font-weight:800;text-align:left;white-space:nowrap}
-.my-vocab-case-row-heading .my-vocab-audio{width:22px;height:22px;margin-left:3px;vertical-align:middle}
-.my-vocab-case-form{padding:7px 6px;background:#f4f7fb;color:#34445a;font-weight:650;line-height:1.35;overflow-wrap:anywhere;text-align:center}
+.my-vocab-case-form{padding:7px 9px;background:#f4f7fb;color:#34445a;font-weight:650;line-height:1.35;overflow-wrap:anywhere;text-align:left}
+.my-vocab-case-row-heading{padding:7px 7px;color:#64748b;font-size:12px;font-style:italic;font-weight:650;text-align:left;white-space:nowrap}
 .my-vocab-declension-dash{color:#94a3b8}
 .my-vocab-declension-empty{padding:8px 5px;color:#64748b;font-size:11px;line-height:1.5;text-align:center}
 .my-vocab-declension-state{padding:8px 5px;color:#64748b;font-size:11px}
@@ -4797,40 +4798,34 @@ aiRenderHistory();
       <div class="my-vocab-case-table-wrap">
         <table class="my-vocab-case-table">
           <colgroup>
-            <col class="my-vocab-case-form-col" style="width:20%">
-            <col class="my-vocab-case-label-col" style="width:20%">
-            <col class="my-vocab-case-label-col" style="width:20%">
-            <col class="my-vocab-case-label-col" style="width:20%">
-            <col class="my-vocab-case-label-col" style="width:20%">
+            <col class="my-vocab-case-label-col" style="width:24%">
+            <col class="my-vocab-case-form-col" style="width:38%">
+            <col class="my-vocab-case-form-col" style="width:38%">
           </colgroup>
           <thead>
             <tr>
               <th scope="col" class="my-vocab-case-axis-heading"></th>
-              ${NOUN_CASES.map(entry => `
-                <th scope="col" class="my-vocab-case-heading">${entry.label}</th>
-              `).join("")}
+              <th scope="col" class="my-vocab-case-heading">
+                <div class="my-vocab-case-heading-content">
+                  <span>Singular</span>
+                  <button class="my-vocab-audio" type="button" data-speak-noun-case="singular" aria-label="Nghe toàn bộ các dạng Singular" title="Nghe đủ bốn cách số ít">🔊</button>
+                </div>
+              </th>
+              <th scope="col" class="my-vocab-case-heading">
+                <div class="my-vocab-case-heading-content">
+                  <span>Plural</span>
+                  ${value.plural ? '<button class="my-vocab-audio" type="button" data-speak-noun-case="plural" aria-label="Nghe toàn bộ các dạng Plural" title="Nghe đủ bốn cách số nhiều">🔊</button>' : ""}
+                </div>
+              </th>
             </tr>
           </thead>
-          <tbody>
+          <tbody>${NOUN_CASES.map(entry => `
             <tr>
-              <th scope="row" class="my-vocab-case-row-heading">
-                <span>Singular</span>
-                <button class="my-vocab-audio" type="button" data-speak-noun-case="singular" aria-label="Nghe toàn bộ các dạng Singular" title="Nghe đủ bốn cách số ít">🔊</button>
-              </th>
-              ${NOUN_CASES.map(entry => `
-                <td class="my-vocab-case-form">${renderCaseCell(value.singular, entry.key)}</td>
-              `).join("")}
+              <th scope="row" class="my-vocab-case-row-heading">${entry.label}</th>
+              <td class="my-vocab-case-form">${renderCaseCell(value.singular, entry.key)}</td>
+              <td class="my-vocab-case-form">${renderCaseCell(value.plural, entry.key)}</td>
             </tr>
-            <tr>
-              <th scope="row" class="my-vocab-case-row-heading">
-                <span>Plural</span>
-                ${value.plural ? '<button class="my-vocab-audio" type="button" data-speak-noun-case="plural" aria-label="Nghe toàn bộ các dạng Plural" title="Nghe đủ bốn cách số nhiều">🔊</button>' : ""}
-              </th>
-              ${NOUN_CASES.map(entry => `
-                <td class="my-vocab-case-form">${renderCaseCell(value.plural, entry.key)}</td>
-              `).join("")}
-            </tr>
-          </tbody>
+          `).join("")}</tbody>
         </table>
         ${!value.plural ? '<div class="my-vocab-declension-empty">Danh từ này không có dạng số nhiều thông dụng.</div>' : ""}
       </div>
