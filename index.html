@@ -4839,6 +4839,9 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung 
     let plural = String(data.plural || "").trim();
     if (isNoun) {
       const embeddedArticle = normalizedWord.match(/^(der|die|das)\s+/i);
+      if (embeddedArticle && article && embeddedArticle[1].toLowerCase() !== article) {
+        throw new Error("Mạo từ trong kết quả AI chưa thống nhất. Cậu thử lại nhé.");
+      }
       if (!article && embeddedArticle) article = embeddedArticle[1].toLowerCase();
       normalizedWord = normalizedWord.replace(/^(der|die|das)\s+/i, "").trim();
       if (!["der", "die", "das"].includes(article)) {
