@@ -1,0 +1,80 @@
+# SIERRA Calendar — End-of-Day Checkpoint
+
+**Date:** 2026-12-20  
+**Workstream:** SIERRA Calendar — Cloud V1  
+**Repository:** `xvthanhduy/tiengduc`  
+**Branch:** `feature/sierra-calendar-cloud-v1`  
+**Supabase project:** `gzfomoeyeqaeaubwmbmd` (**Development only**)  
+**Overall status:** IN PROGRESS
+
+## 1. Today's progress
+
+### D02 — JSONB schema version constraint
+- D02 forward migration was applied to the approved Development project using the verified migration blob `8133f4230cc2d88fca681af1a88700c91e157515`.
+- Post-apply checks confirmed exactly one canonical constraint, validated successfully, with the intended `COALESCE(..., FALSE)` guard.
+- No invalid rows, persistent test rows, or duplicate `_v2_check` constraint were found.
+- Truth-table checks confirmed that only the intended numeric value `1` is accepted; missing, null, strings, other types and other values are rejected.
+- Evidence/report: C27, commit `a640e05e2e6f1f19458a9090ece6a3152c50d3fb`, blob `a8375102144a65686310821d777479135adf3946`.
+
+### D03 — Timezone contract
+- C28 identified timezone semantics requiring further validation; its verdict was PARTIAL PASS.
+- C29 independent review found the C28 contract not ready (FAIL), including cross-zone edit drift, DST overlap ambiguity, precision loss, identifier compatibility and missing gap/overlap policy.
+- C30 produced an amendment design; D03 remained open.
+- Owner approved two decisions:
+  - Event timezone is immutable in V1 at both Adapter and DB layers; DB must reject direct authenticated API changes.
+  - Browser/OS test matrix: Chrome on Windows/macOS, Edge on Windows, Firefox on Windows/macOS, Safari on macOS/iOS.
+- C31 amended the canonical contract only. Contract blob is `fc3408856c5e34ccd484792c9ff03c789272bae3`; commit `a6fafea8e6cab7b9081edbe65632f8b333705ba7`.
+- C32 independent Claude re-review returned **PASS WITH CONDITIONS** for static D03 contract readiness. Exact target blob and repository state were verified. No BLOCKER or HIGH findings were reported; 10 MEDIUM and 6 LOW findings remain.
+- C32 confirms the former major C29 contract defects were addressed, but D03 is still OPEN and Cloud Adapter remains BLOCKED.
+
+## 2. Open C32 conditions
+
+1. **C-1 — Contract amendment (C33):** define changed-vs-unchanged editor fields; omit unchanged timestamps from UPDATE payloads to preserve PostgreSQL microseconds; define create-editor timezone switching; require explicit-offset/Z timestamps for Guest import; persist the confirmed import timezone for retries; correct the applied-migration status wording; incorporate applicable LOW clarifications.
+2. **C-2 — Owner decision F-09:** decide fallback behavior when the browser-detected timezone is rejected by Development. Assistant recommendation is Option A: require a Timezone Fallback Picker, populated only with identifiers verified against Development; never silently substitute UTC or another zone.
+3. **C-3 — Read-side resilience:** define behavior for stored timezone identifiers no longer supported by the runtime, so one event cannot invalidate an entire snapshot.
+4. **C-4 — D03 test plan:** create a versioned test plan with named target locations (at least Vietnam, Germany and US Eastern), test IDs, platform selection and timezone database/version evidence policy.
+5. **C-5 — DB enforcement:** separately design and independently review a forward-only SQL migration for timezone immutability, INSERT-scoped timezone membership validation, distinct SQLSTATE/message and the exact immutability invariant. Then run Development runtime tests IM-01…IM-12.
+6. **C-6 — Runtime evidence:** execute TZ-01…TZ-10 and CDC-12 on the approved browser/OS matrix.
+
+## 3. Current decisions and boundaries
+
+- D02 is APPLIED and its canonical constraint is VALIDATED on Development.
+- D03 static contract review: PASS WITH CONDITIONS; D03 overall remains OPEN.
+- Cloud Adapter: BLOCKED pending all required contract, owner-decision, SQL-review and runtime-evidence gates.
+- The only pending owner decision explicitly awaiting response is C32 F-09 / Timezone Fallback Picker.
+- No Cloud Adapter implementation, new SQL migration, DB schema/row change, Production access, PR, merge or deployment was performed as part of the C31/C32 review work.
+- No `db push` or `migration repair`; do not edit already-applied migration history.
+- Preserve Guest LocalStorage separation from Member Cloud data, existing Supabase client reuse, Floating Dock and Sticky Notes.
+- Do not claim full schema no-change audit without complete before/after snapshots.
+- Do not self-approve owner decisions or claim PASS without evidence.
+
+## 4. Resume plan — next session
+
+**First action:** obtain the owner's explicit decision on F-09. Recommended: approve Option A, mandatory fallback picker when automatic timezone detection is rejected by Development.
+
+After that decision:
+1. Prepare C33 contract amendment only; do not implement SQL or Cloud Adapter in the same step.
+2. Verify the exact amended contract blob and perform an independent review.
+3. Address the remaining C32 conditions in separately scoped, evidence-backed work packages.
+4. Keep D03 OPEN and Cloud Adapter BLOCKED until all required gates are satisfied.
+
+## 5. Resume command
+
+```text
+SIERRA CALENDAR — RESUME FROM EOD CHECKPOINT 2026-12-20
+
+Resume the SIERRA Calendar Cloud V1 work from the End-of-Day Checkpoint dated 2026-12-20 on branch feature/sierra-calendar-cloud-v1.
+
+First, restate the current verified state and open gates:
+- D02 is applied and verified on Development.
+- C31 canonical timezone contract blob: fc3408856c5e34ccd484792c9ff03c789272bae3.
+- C32 independent review: PASS WITH CONDITIONS; D03 remains OPEN.
+- Cloud Adapter remains BLOCKED.
+- Owner decision F-09 (Timezone Fallback Picker) is still pending.
+
+Do not assume F-09 has been approved. Ask for the owner's decision before preparing C33. Recommendation: Option A — require an explicit Timezone Fallback Picker when the automatically detected timezone is rejected by Development; never silently substitute another timezone.
+
+Continue with C33 contract amendment only after that decision. Preserve all SIERRA Calendar governance boundaries: Development only; no Production access; no Cloud Adapter implementation; no SQL/DB changes; no db push or migration repair; no PR/merge/deploy; no Codex unless newly authorized. Do not edit applied migration history. Do not claim PASS without evidence.
+```
+
+**Checkpoint state:** IN PROGRESS — awaiting owner decision F-09.
