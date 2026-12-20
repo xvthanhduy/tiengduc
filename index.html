@@ -2264,7 +2264,20 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-audio{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:12px;line-height:1;cursor:pointer}
 .my-vocab-audio:hover,.my-vocab-audio.is-speaking{background:#edf4ff;border-color:#8eb4e5}
 .my-vocab-audio:focus-visible{outline:2px solid #3478d4;outline-offset:2px}
-.my-vocab-note-popover{position:relative;margin-top:9px}.my-vocab-note-popover summary{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer;list-style:none}.my-vocab-note-popover summary::-webkit-details-marker{display:none}.my-vocab-note-popover summary:hover{background:#edf4ff;border-color:#b9d1f0}.my-vocab-usage{position:absolute;top:calc(100% + 7px);left:0;z-index:30;width:min(340px,calc(100vw - 64px));max-height: min(300px,55vh);overflow:auto;padding:11px 12px;border:1px solid #dce7f7;border-left:3px solid #3478d4;border-radius:9px;background:#fff;color:#34445a;font-size:11px;line-height:1.65;overflow-wrap:anywhere;box-shadow:0 12px 32px rgba(25,52,88,.18)}.my-vocab-usage strong{display:block;margin-bottom:5px;color:#245da8;font-size:10px;letter-spacing:.02em}
+.my-vocab-note-popover{position:relative;margin-top:9px}.my-vocab-note-popover summary{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer;list-style:none}.my-vocab-note-popover summary::-webkit-details-marker{display:none}
+.my-vocab-declension-popover .my-vocab-usage{left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 42px));max-height:min(420px,65vh);padding:12px}
+.my-vocab-declension-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.my-vocab-declension-column{min-width:0}
+.my-vocab-declension-heading{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px;color:#34445a;font-size:14px;font-weight:800}
+.my-vocab-declension-heading .my-vocab-audio{width:24px;height:24px}
+.my-vocab-case-table{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:12px}
+.my-vocab-case-table th{width:88px;padding:4px 5px;color:#64748b;font-style:italic;font-weight:500;text-align:left;white-space:nowrap}
+.my-vocab-case-table td{padding:3px 5px;background:#f4f7fb;color:#34445a;font-weight:650;overflow-wrap:anywhere}
+.my-vocab-declension-empty{padding:8px 5px;color:#64748b;font-size:11px;line-height:1.5}
+.my-vocab-declension-state{padding:8px 5px;color:#64748b;font-size:11px}
+.my-vocab-declension-extra-note{margin-top:9px;padding-top:8px;border-top:1px solid #e7edf5;color:#64748b;font-size:11px;line-height:1.6}
+@media(max-width:420px){.my-vocab-declension-grid{gap:7px}.my-vocab-declension-heading{font-size:12px}.my-vocab-case-table{font-size:10px}.my-vocab-case-table th{width:76px;padding:4px 2px}.my-vocab-case-table td{padding:4px 3px}}
+.my-vocab-note-popover summary:hover{background:#edf4ff;border-color:#b9d1f0}.my-vocab-usage{position:absolute;top:calc(100% + 7px);left:0;z-index:30;width:min(340px,calc(100vw - 64px));max-height: min(300px,55vh);overflow:auto;padding:11px 12px;border:1px solid #dce7f7;border-left:3px solid #3478d4;border-radius:9px;background:#fff;color:#34445a;font-size:11px;line-height:1.65;overflow-wrap:anywhere;box-shadow:0 12px 32px rgba(25,52,88,.18)}.my-vocab-usage strong{display:block;margin-bottom:5px;color:#245da8;font-size:10px;letter-spacing:.02em}
 .my-vocab-delete{border:0;background:transparent;color:#9aa5b3;cursor:pointer;font-size:15px}
 .my-vocab-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
 .my-vocab-tab{padding:8px 12px;border:1px solid #d9e2ee;border-radius:8px;background:#fff;color:#53657b;font-size:11px;font-weight:700;cursor:pointer}
@@ -4514,6 +4527,7 @@ aiRenderHistory();
       plural: String(item.plural || ""),
       praeteritum: String(item.praeteritum || ""),
       perfekt: String(item.perfekt || ""),
+      noun_declension: item.nounDeclension || null,
       meaning: String(item.meaning || ""),
       example: String(item.example || ""),
       example_meaning: String(item.exampleMeaning || ""),
@@ -4530,6 +4544,7 @@ aiRenderHistory();
       plural: row.plural || "",
       praeteritum: row.praeteritum || "",
       perfekt: row.perfekt || "",
+      nounDeclension: row.noun_declension || null,
       meaning: row.meaning || "",
       example: row.example || "",
       exampleMeaning: row.example_meaning || "",
@@ -4551,7 +4566,7 @@ aiRenderHistory();
     const client = window.__tdaiSupabaseClient;
     if (!client) throw new Error("Supabase chưa sẵn sàng.");
     const { data, error } = await client.from("user_vocabulary")
-      .select("id, word, part_of_speech, article, plural, praeteritum, perfekt, meaning, example, example_meaning, note, image_asset_id, created_at")
+      .select("id, word, part_of_speech, article, plural, praeteritum, perfekt, noun_declension, meaning, example, example_meaning, note, image_asset_id, created_at")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
     if (error) throw error;
@@ -4740,6 +4755,159 @@ aiRenderHistory();
     const pluralLemma = rawPlural.replace(/^(der|die|das)\s+/i, "").trim();
     return pluralLemma ? "die " + pluralLemma : "";
   }
+  const NOUN_CASES = [
+    { key: "nominativ", label: "Nominativ" },
+    { key: "genitiv", label: "Genitiv" },
+    { key: "dativ", label: "Dativ" },
+    { key: "akkusativ", label: "Akkusativ" }
+  ];
+  function normalizeNounDeclension(value, hasPlural) {
+    if (!value || typeof value !== "object" || !value.singular) {
+      throw new Error("AI chưa trả về bảng biến cách số ít cho danh từ.");
+    }
+    const normalizeColumn = (column, label) => {
+      if (!column || typeof column !== "object") {
+        throw new Error("AI chưa trả về đủ dạng " + label + ".");
+      }
+      const result = {};
+      for (const item of NOUN_CASES) {
+        const form = String(column[item.key] || "").trim();
+        if (!form) throw new Error("Thiếu dạng " + item.label + " trong cột " + label + ".");
+        result[item.key] = form;
+      }
+      return result;
+    };
+    const singular = normalizeColumn(value.singular, "Singular");
+    let plural = null;
+    if (hasPlural) plural = normalizeColumn(value.plural, "Plural");
+    return { singular, plural };
+  }
+  function renderNounDeclensionColumn(title, forms, columnKey) {
+    if (!forms) {
+      return `<section class="my-vocab-declension-column">
+        <div class="my-vocab-declension-heading">${title}</div>
+        <div class="my-vocab-declension-empty">Danh từ này không có dạng số nhiều thông dụng.</div>
+      </section>`;
+    }
+    return `<section class="my-vocab-declension-column">
+      <div class="my-vocab-declension-heading">
+        <span>${title}</span>
+        <button class="my-vocab-audio" type="button" data-speak-noun-case="${columnKey}" aria-label="Nghe toàn bộ các dạng ${title}" title="Nghe Nominativ, Genitiv, Dativ và Akkusativ">🔊</button>
+      </div>
+      <table class="my-vocab-case-table"><tbody>${NOUN_CASES.map(item => `
+        <tr><th scope="row">${item.label}</th><td>${escapeHTML(forms[item.key])}</td></tr>
+      `).join("")}</tbody></table>
+    </section>`;
+  }
+  function renderNounDeclensionPanel(item, panel) {
+    if (!item.nounDeclension) {
+      panel.innerHTML = '<div class="my-vocab-declension-state">Mở mục này để SIERRA bổ sung bảng biến cách cho danh từ.</div>';
+      return;
+    }
+    const value = item.nounDeclension;
+    panel.innerHTML = `
+      <div class="my-vocab-declension-grid">
+        ${renderNounDeclensionColumn("Singular", value.singular, "singular")}
+        ${renderNounDeclensionColumn("Plural", value.plural, "plural")}
+      </div>
+      ${item.note ? `<div class="my-vocab-declension-extra-note"><strong>Ghi chú:</strong><br>${escapeHTML(item.note).replace(/\\n/g, "<br>")}</div>` : ""}
+    `;
+    panel.querySelectorAll("[data-speak-noun-case]").forEach(button => {
+      button.addEventListener("click", () => {
+        const forms = item.nounDeclension && item.nounDeclension[button.dataset.speakNounCase];
+        if (!forms) return;
+        const textToSpeak = NOUN_CASES.map(entry => forms[entry.key]).filter(Boolean).join(", ");
+        if (textToSpeak) speakGerman(textToSpeak, button);
+      });
+    });
+  }
+  async function analyzeNounDeclension(item) {
+    const storedWord = String(item.word || "").trim();
+    const storedArticle = String(item.article || "").trim();
+    const storedPlural = String(item.plural || "").trim();
+    const reply = await askAI(`Chuẩn hóa dữ liệu của một danh từ tiếng Đức cũ và tạo bảng biến cách.
+Dữ liệu đang lưu:
+word: "${storedWord}"
+article: "${storedArticle}"
+plural: "${storedPlural}"
+Lưu ý: dữ liệu cũ có thể chứa mạo từ ngay trong word, và đôi khi word đang là dạng số nhiều chứ không phải số ít.
+Trả về DUY NHẤT một JSON object, không markdown:
+{"word":"lemma số ít, không kèm mạo từ","article":"der/die/das","plural":"lemma số nhiều không kèm mạo từ hoặc chuỗi rỗng nếu không có số nhiều thông dụng","nounDeclension":{"singular":{"nominativ":"...","genitiv":"...","dativ":"...","akkusativ":"..."},"plural":{"nominativ":"...","genitiv":"...","dativ":"...","akkusativ":"..."}}}
+Nếu không có dạng số nhiều thông dụng, đặt plural là chuỗi rỗng và nounDeclension.plural là null.
+Quy tắc:
+- Xác định dạng số ít chuẩn. Nếu word đang ở số nhiều (ví dụ Varianten, Dreiecke), chuyển về lemma số ít tương ứng (Variante, Dreieck).
+- Giữ đúng mạo từ xác định der/die/das; không coi die của danh từ giống cái số ít là dấu hiệu chắc chắn của số nhiều.
+- Kiểm tra dạng plural đã lưu; nếu nó có mạo từ, bỏ mạo từ khỏi trường plural.
+- Mỗi giá trị trong nounDeclension phải là cụm danh từ đầy đủ gồm mạo từ xác định và dạng danh từ đúng cách.
+- Singular: Nom., Gen., Dat., Akk. theo giống và quy tắc danh từ chuẩn; chú ý Genitiv -s/-es, danh từ giống đực yếu (N-Deklination) và các trường hợp bất quy tắc.
+- Plural: Nom. dùng die; Gen. dùng der; Dat. dùng den và thêm -n vào danh từ khi quy tắc yêu cầu; Akk. dùng die.
+- Không suy đoán theo mẫu nếu danh từ có ngoại lệ. Không tạo dạng số nhiều giả.
+- Chỉ trả về các dạng chuẩn, không giải thích thêm.`);
+    const data = parseAIJson(reply);
+    let word = String(data.word || "").trim();
+    let article = String(data.article || "").trim().toLowerCase();
+    let plural = String(data.plural || "").trim();
+    const embeddedArticle = word.match(/^(der|die|das)\\s+/i);
+    if (embeddedArticle && article && embeddedArticle[1].toLowerCase() !== article) {
+      throw new Error("AI trả về mạo từ không thống nhất cho danh từ cũ.");
+    }
+    if (!article && embeddedArticle) article = embeddedArticle[1].toLowerCase();
+    word = word.replace(/^(der|die|das)\\s+/i, "").trim();
+    plural = plural.replace(/^(der|die|das)\\s+/i, "").trim();
+    if (!word || !["der", "die", "das"].includes(article)) {
+      throw new Error("AI chưa chuẩn hóa được dạng số ít và mạo từ của danh từ.");
+    }
+    const nounDeclension = normalizeNounDeclension(data.nounDeclension, Boolean(plural));
+    return { word, article, plural, nounDeclension };
+  }
+  async function ensureNounDeclension(item, details) {
+    const panel = details.querySelector(".my-vocab-declension-panel");
+    if (!panel || item.nounDeclension || details.dataset.loading === "true") return;
+    if (vocabUserId && !vocabCloudReady) {
+      panel.innerHTML = '<div class="my-vocab-declension-state">Cloud chưa sẵn sàng. Cậu tải lại sổ từ vựng rồi thử lại nhé.</div>';
+      return;
+    }
+    details.dataset.loading = "true";
+    panel.innerHTML = '<div class="my-vocab-declension-state">SIERRA đang tạo bảng biến cách…</div>';
+    const requestUserId = vocabUserId;
+    const requestToken = vocabSwitchToken;
+    try {
+      const enriched = await analyzeNounDeclension(item);
+      if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) return;
+      if (requestUserId) {
+        const client = window.__tdaiSupabaseClient;
+        const { error } = await client.from("user_vocabulary")
+          .update({
+            word: enriched.word,
+            article: enriched.article,
+            plural: enriched.plural,
+            noun_declension: enriched.nounDeclension
+          })
+          .eq("id", item.id)
+          .eq("user_id", requestUserId);
+        if (error) throw error;
+      }
+      if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) return;
+      item.word = enriched.word;
+      item.article = enriched.article;
+      item.plural = enriched.plural;
+      item.nounDeclension = enriched.nounDeclension;
+      saveWords();
+      renderWordList();
+      const list = $("myVocabList");
+      const refreshedDetails = Array.from(list.querySelectorAll("[data-noun-declension]"))
+        .find(node => node.dataset.nounDeclension === String(item.id));
+      if (refreshedDetails) {
+        refreshedDetails.open = true;
+        renderNounDeclensionPanel(item, refreshedDetails.querySelector(".my-vocab-declension-panel"));
+      }
+    } catch (error) {
+      panel.innerHTML = '<div class="my-vocab-declension-state">Chưa tạo được bảng biến cách: ' + escapeHTML(error.message || "Lỗi kết nối") + '.</div>';
+    } finally {
+      details.dataset.loading = "false";
+    }
+  }
+
   function renderWordList() {
     const list = $("myVocabList");
     if (!words.length) {
@@ -4770,9 +4938,19 @@ aiRenderHistory();
         </div>
         <div class="my-vocab-meaning">${escapeHTML(item.meaning || "")}</div>
         ${item.example ? `<div class="my-vocab-example">${escapeHTML(item.example)}</div>` : ""}
-        ${item.note ? `<details class="my-vocab-note-popover"><summary>✦ Ghi chú & phân biệt cách dùng</summary><div class="my-vocab-usage"><strong>Ghi chú & phân biệt cách dùng</strong><div>${escapeHTML(item.note).replace(/\n/g, "<br>")}</div></div></details>` : ""}
+        ${isNoun
+          ? `<details class="my-vocab-note-popover my-vocab-declension-popover" data-noun-declension="${escapeHTML(item.id)}"><summary>✦ Các biến thể khác</summary><div class="my-vocab-usage my-vocab-declension-panel"></div></details>`
+          : (item.note ? `<details class="my-vocab-note-popover"><summary>✦ Ghi chú & phân biệt cách dùng</summary><div class="my-vocab-usage"><strong>Ghi chú & phân biệt cách dùng</strong><div>${escapeHTML(item.note).replace(/\\n/g, "<br>")}</div></div></details>` : "")}
       </article>`;
     }).join("");
+    list.querySelectorAll("[data-noun-declension]").forEach(details => {
+      const item = words.find(entry => entry.id === details.dataset.nounDeclension);
+      const panel = details.querySelector(".my-vocab-declension-panel");
+      if (item && panel && item.nounDeclension) renderNounDeclensionPanel(item, panel);
+      details.addEventListener("toggle", () => {
+        if (details.open && item) ensureNounDeclension(item, details);
+      });
+    });
     list.querySelectorAll("[data-speak-word]").forEach(button => {
       button.addEventListener("click", () => {
         const item = words.find(entry => entry.id === button.dataset.speakWord);
@@ -4826,8 +5004,8 @@ aiRenderHistory();
     if (!word) throw new Error("Cậu chưa chọn từ tiếng Đức để phân tích.");
     const reply = await askAI(`Phân tích từ/cụm từ tiếng Đức sau: "${word}".
 Trả về DUY NHẤT một đối tượng JSON, không markdown, theo cấu trúc:
-{"word":"dạng từ chuẩn; nếu là danh từ chỉ ghi danh từ không kèm mạo từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"mạo từ der/die/das bắt buộc nếu là danh từ; từ không phải danh từ để chuỗi rỗng","plural":"dạng số nhiều của danh từ, không kèm mạo từ; nếu danh từ không có dạng số nhiều thông dụng thì chuỗi rỗng; từ không phải danh từ để chuỗi rỗng","praeteritum":"dạng Präteritum ngôi thứ ba số ít của động từ; từ không phải động từ để chuỗi rỗng","perfekt":"dạng Perfekt đầy đủ ở ngôi thứ ba số ít cho động từ, gồm trợ động từ hat/ist và Partizip II; từ không phải động từ để chuỗi rỗng","meaning":"nghĩa tiếng Việt chính; thêm các nghĩa phổ biến khác nếu có, phân tách bằng dấu chấm phẩy; không bịa nghĩa hiếm","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần","usageComparison":"giải thích thật đơn giản bằng tiếng Việt, như đang hướng dẫn người mới học: tối đa 2 từ gần nghĩa thật sự cần thiết; mỗi từ chỉ 1-2 câu ngắn, nói rõ nghĩa dễ hiểu và khi nào nên dùng; cho mỗi từ một ví dụ tiếng Đức tự nhiên kèm nghĩa Việt; cuối cùng thêm một mẹo nhớ ngắn. Nêu từ nào tự nhiên hơn trong hoàn cảnh cụ thể nếu có căn cứ, không khẳng định chung chung và không bịa tần suất. Không dùng thuật ngữ ngôn ngữ học, không viết đoạn văn dài, không tạo câu ví dụ gượng ép. Nếu không có từ gần nghĩa hữu ích thì nói rõ, không cố liệt kê."}.
-Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung cấp cả hai trường praeteritum và perfekt ở ngôi thứ ba số ít: Präteritum là dạng động từ đơn (ví dụ: gehen → ging; essen → aß), còn Perfekt có trợ động từ hat/ist + Partizip II (ví dụ: gehen → ist gegangen; essen → hat gegessen). Với động từ tách được hoặc phản thân, ghi đầy đủ vị trí thành phần (ví dụ: aufstehen → stand auf; sich freuen → freute sich). Chọn đúng haben hoặc sein theo cách dùng chuẩn của động từ. Không được để trống hai dạng này đối với động từ. Nếu từ không phải động từ, để praeteritum và perfekt là chuỗi rỗng. Nếu là danh từ, word chỉ chứa danh từ ở dạng số ít, không kèm mạo từ; article bắt buộc là der/die/das; plural chỉ chứa dạng số nhiều không kèm mạo từ (ví dụ: Fahrrad / das / Fahrräder). Chỉ để plural rỗng khi danh từ thực sự không có dạng số nhiều thông dụng. Nghĩa tiếng Việt ghi nghĩa chính và các nghĩa phổ biến khác nếu có, phân tách bằng dấu chấm phẩy. Nếu từ không phải danh từ, article và plural để chuỗi rỗng. Với từ gần nghĩa, phân biệt sắc thái và ngữ cảnh thực tế, không chỉ liệt kê bản dịch. Ví dụ: detailliert nhấn mạnh thông tin có nhiều chi tiết/cụ thể (detaillierte Analyse/Beschreibung), còn ausgiebig nhấn mạnh hoạt động diễn ra lâu, nhiều hoặc sâu rộng (ausgiebig diskutieren/frühstücken). Không khẳng định từ nào luôn phổ biến nhất nếu điều đó phụ thuộc ngữ cảnh. Không tự bịa thông tin.`);
+{"word":"dạng từ chuẩn; nếu là danh từ chỉ ghi danh từ không kèm mạo từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"mạo từ der/die/das bắt buộc nếu là danh từ; từ không phải danh từ để chuỗi rỗng","plural":"dạng số nhiều của danh từ, không kèm mạo từ; nếu danh từ không có dạng số nhiều thông dụng thì chuỗi rỗng; từ không phải danh từ để chuỗi rỗng","nounDeclension":{"singular":{"nominativ":"...","genitiv":"...","dativ":"...","akkusativ":"..."},"plural":{"nominativ":"...","genitiv":"...","dativ":"...","akkusativ":"..."}},"praeteritum":"dạng Präteritum ngôi thứ ba số ít của động từ; từ không phải động từ để chuỗi rỗng","perfekt":"dạng Perfekt đầy đủ ở ngôi thứ ba số ít cho động từ, gồm trợ động từ hat/ist và Partizip II; từ không phải động từ để chuỗi rỗng","meaning":"nghĩa tiếng Việt chính; thêm các nghĩa phổ biến khác nếu có, phân tách bằng dấu chấm phẩy; không bịa nghĩa hiếm","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần","usageComparison":"giải thích thật đơn giản bằng tiếng Việt, như đang hướng dẫn người mới học: tối đa 2 từ gần nghĩa thật sự cần thiết; mỗi từ chỉ 1-2 câu ngắn, nói rõ nghĩa dễ hiểu và khi nào nên dùng; cho mỗi từ một ví dụ tiếng Đức tự nhiên kèm nghĩa Việt; cuối cùng thêm một mẹo nhớ ngắn. Nêu từ nào tự nhiên hơn trong hoàn cảnh cụ thể nếu có căn cứ, không khẳng định chung chung và không bịa tần suất. Không dùng thuật ngữ ngôn ngữ học, không viết đoạn văn dài, không tạo câu ví dụ gượng ép. Nếu không có từ gần nghĩa hữu ích thì nói rõ, không cố liệt kê."}.
+Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung cấp cả hai trường praeteritum và perfekt ở ngôi thứ ba số ít: Präteritum là dạng động từ đơn (ví dụ: gehen → ging; essen → aß), còn Perfekt có trợ động từ hat/ist + Partizip II (ví dụ: gehen → ist gegangen; essen → hat gegessen). Với động từ tách được hoặc phản thân, ghi đầy đủ vị trí thành phần (ví dụ: aufstehen → stand auf; sich freuen → freute sich). Chọn đúng haben hoặc sein theo cách dùng chuẩn của động từ. Không được để trống hai dạng này đối với động từ. Nếu từ không phải động từ, để praeteritum và perfekt là chuỗi rỗng. Nếu là danh từ, word chỉ chứa danh từ ở dạng số ít, không kèm mạo từ; article bắt buộc là der/die/das; plural chỉ chứa dạng số nhiều không kèm mạo từ (ví dụ: Fahrrad / das / Fahrräder). Chỉ để plural rỗng khi danh từ thực sự không có dạng số nhiều thông dụng. Nghĩa tiếng Việt ghi nghĩa chính và các nghĩa phổ biến khác nếu có, phân tách bằng dấu chấm phẩy. Nếu từ không phải danh từ, article và plural để chuỗi rỗng. Đồng thời nounDeclension phải chứa bảng biến cách đầy đủ cho Singular và Plural: mỗi bên gồm nominativ, genitiv, dativ, akkusativ; mọi giá trị là cụm danh từ đầy đủ kèm mạo từ xác định đúng cách. Plural là null chỉ khi danh từ không có dạng số nhiều thông dụng. Chú ý Genitiv -s/-es, danh từ giống đực yếu, biến đổi thân từ và Dativ Plural -n; không tự suy đoán theo mẫu khi có ngoại lệ. Với từ gần nghĩa, phân biệt sắc thái và ngữ cảnh thực tế, không chỉ liệt kê bản dịch. Ví dụ: detailliert nhấn mạnh thông tin có nhiều chi tiết/cụ thể (detaillierte Analyse/Beschreibung), còn ausgiebig nhấn mạnh hoạt động diễn ra lâu, nhiều hoặc sâu rộng (ausgiebig diskutieren/frühstücken). Không khẳng định từ nào luôn phổ biến nhất nếu điều đó phụ thuộc ngữ cảnh. Không tự bịa thông tin.`);
     const data = parseAIJson(reply);
     if (!data.word || !data.partOfSpeech || !data.meaning) {
       throw new Error("Thiếu trường thông tin. Cậu thử lại nhé.");
@@ -4868,6 +5046,7 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung 
       partOfSpeech: String(data.partOfSpeech),
       article: isNoun ? article : String(data.article || ""),
       plural: isNoun ? plural : String(data.plural || ""),
+      nounDeclension: isNoun ? normalizeNounDeclension(data.nounDeclension, Boolean(plural)) : null,
       praeteritum: isVerb ? praeteritum : "",
       perfekt: isVerb ? perfekt : "",
       meaning: String(data.meaning),
