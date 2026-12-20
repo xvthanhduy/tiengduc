@@ -4911,6 +4911,7 @@ Quy tắc:
     const dialog = $("myVocabNounDeclensionDialog");
     if (!dialog) return;
     bindNounDeclensionDialog();
+    dialog.dataset.activeWordId = String(item.id);
     updateNounDeclensionDialogTitle(item, dialog);
     const panel = dialog.querySelector(".my-vocab-declension-panel");
     if (!panel) return;
@@ -4921,18 +4922,21 @@ Quy tắc:
     if (item.nounDeclension) {
       renderNounDeclensionPanel(item, panel);
     } else {
+      panel.innerHTML = '<div class="my-vocab-declension-state">SIERRA đang tạo bảng biến cách…</div>';
       ensureNounDeclension(item, dialog);
     }
   }
   async function ensureNounDeclension(item, dialog) {
     const panel = dialog.querySelector(".my-vocab-declension-panel");
-    if (!panel || item.nounDeclension || dialog.dataset.loading === "true") return;
+    const wordId = String(item.id);
+    if (!panel || item.nounDeclension || dialog.dataset.loadingWordId === wordId) return;
     if (vocabUserId && !vocabCloudReady) {
-      panel.innerHTML = '<div class="my-vocab-declension-state">Cloud chưa sẵn sàng. Cậu tải lại sổ từ vựng rồi thử lại nhé.</div>';
+      if (dialog.dataset.activeWordId === wordId) {
+        panel.innerHTML = '<div class="my-vocab-declension-state">Cloud chưa sẵn sàng. Cậu tải lại sổ từ vựng rồi thử lại nhé.</div>';
+      }
       return;
     }
-    dialog.dataset.loading = "true";
-    panel.innerHTML = '<div class="my-vocab-declension-state">SIERRA đang tạo bảng biến cách…</div>';
+    dialog.dataset.loadingWordId = wordId;
     const requestUserId = vocabUserId;
     const requestToken = vocabSwitchToken;
     try {
@@ -4958,12 +4962,18 @@ Quy tắc:
       item.nounDeclension = enriched.nounDeclension;
       saveWords();
       renderWordList();
-      updateNounDeclensionDialogTitle(item, dialog);
-      renderNounDeclensionPanel(item, panel);
+      if (dialog.dataset.activeWordId === wordId) {
+        updateNounDeclensionDialogTitle(item, dialog);
+        renderNounDeclensionPanel(item, panel);
+      }
     } catch (error) {
-      panel.innerHTML = '<div class="my-vocab-declension-state">Chưa tạo được bảng biến cách: ' + escapeHTML(error.message || "Lỗi kết nối") + '.</div>';
+      if (dialog.dataset.activeWordId === wordId) {
+        panel.innerHTML = '<div class="my-vocab-declension-state">Chưa tạo được bảng biến cách: ' + escapeHTML(error.message || "Lỗi kết nối") + '.</div>';
+      }
     } finally {
-      dialog.dataset.loading = "false";
+      if (dialog.dataset.loadingWordId === wordId) {
+        dialog.dataset.loadingWordId = "";
+      }
     }
   }
 
