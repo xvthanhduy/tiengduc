@@ -2253,6 +2253,7 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-word-line{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;row-gap:4px}
 .my-vocab-word{font-size:15px;font-weight:750;overflow-wrap:anywhere}
 .my-vocab-verb-forms{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#52657d;white-space:nowrap}
+.my-vocab-noun-forms{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#52657d;white-space:nowrap}
 .my-vocab-verb-form{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .my-vocab-audio-inline{width:20px;height:20px;font-size:10px}
 .my-vocab-audio-inline:disabled{opacity:.35;cursor:not-allowed}
@@ -4722,31 +4723,67 @@ aiRenderHistory();
     button.setAttribute("aria-pressed", "true");
     synthesis.speak(utterance);
   }
+  function isVocabularyNoun(item) {
+    return /danh từ|\bnoun\b/i.test(String(item && item.partOfSpeech || ""));
+  }
+  function getNounSingularForm(item) {
+    const rawWord = String(item && item.word || "").trim();
+    const embeddedArticle = rawWord.match(/^(der|die|das)\s+/i);
+    const article = String(item && item.article || (embeddedArticle && embeddedArticle[1]) || "").trim().toLowerCase();
+    const lemma = rawWord.replace(/^(der|die|das)\s+/i, "").trim();
+    return ["der", "die", "das"].includes(article) && lemma
+      ? article + " " + lemma
+      : rawWord;
+  }
+  function getNounPluralForm(item) {
+    const rawPlural = String(item && item.plural || "").trim();
+    const pluralLemma = rawPlural.replace(/^(der|die|das)\s+/i, "").trim();
+    return pluralLemma ? "die " + pluralLemma : "";
+  }
   function renderWordList() {
     const list = $("myVocabList");
     if (!words.length) {
       list.innerHTML = '<div class="my-vocab-empty" style="grid-column:1/-1">Sổ từ vựng chưa có từ nào. Hãy thêm từ đầu tiên nhé!</div>';
       return;
     }
-    list.innerHTML = words.slice().reverse().map(item => `
+    list.innerHTML = words.slice().reverse().map(item => {
+      const isVerb = /động từ|\bverb\b/i.test(String(item.partOfSpeech || ""));
+      const isNoun = isVocabularyNoun(item);
+      const singularForm = isNoun ? getNounSingularForm(item) : String(item.word || "");
+      const pluralForm = isNoun ? getNounPluralForm(item) : "";
+      const formMarkup = isVerb
+        ? `<span class="my-vocab-verb-forms">– ${escapeHTML(item.praeteritum || "—")} – ${escapeHTML(item.perfekt || "—")}</span>`
+        : (isNoun && pluralForm
+          ? `<span class="my-vocab-noun-forms">– ${escapeHTML(pluralForm)}</span>`
+          : "");
+      const audioLabel = isNoun
+        ? (pluralForm ? "Nghe " + singularForm + " và " + pluralForm : "Nghe " + singularForm)
+        : (isVerb ? "Nghe " + item.word + " và các dạng động từ" : "Nghe " + item.word);
+      const audioTitle = isNoun
+        ? "Nghe dạng số ít và số nhiều"
+        : (isVerb ? "Nghe các dạng động từ" : "Nghe từ này");
+      return `
       <article class="my-vocab-item">
         <div class="my-vocab-item-top">
-          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(item.word)}</div>${/động từ|\bverb\b/i.test(String(item.partOfSpeech || "")) ? `<span class="my-vocab-verb-forms">– ${escapeHTML(item.praeteritum || "—")} – ${escapeHTML(item.perfekt || "—")}</span>` : ""}<button class="my-vocab-audio my-vocab-audio-inline" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="Nghe ${escapeHTML(item.word)} và các dạng động từ" title="Nghe các dạng động từ">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.article ? item.article + " · " : "")}${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
+          <div><div class="my-vocab-word-line"><div class="my-vocab-word">${escapeHTML(singularForm)}</div>${formMarkup}<button class="my-vocab-audio my-vocab-audio-inline" type="button" data-speak-word="${escapeHTML(item.id)}" aria-label="${escapeHTML(audioLabel)}" title="${escapeHTML(audioTitle)}">🔊</button></div><span class="my-vocab-pos">${escapeHTML(item.partOfSpeech || "Chưa phân loại")}</span></div>
           <button class="my-vocab-delete" type="button" data-delete-word="${escapeHTML(item.id)}" title="Xóa từ này">×</button>
         </div>
         <div class="my-vocab-meaning">${escapeHTML(item.meaning || "")}</div>
         ${item.example ? `<div class="my-vocab-example">${escapeHTML(item.example)}</div>` : ""}
-        ${item.plural ? `<div class="my-vocab-example">Plural: ${escapeHTML(item.plural)}</div>` : ""}
         ${item.note ? `<details class="my-vocab-note-popover"><summary>✦ Ghi chú & phân biệt cách dùng</summary><div class="my-vocab-usage"><strong>Ghi chú & phân biệt cách dùng</strong><div>${escapeHTML(item.note).replace(/\n/g, "<br>")}</div></div></details>` : ""}
-      </article>`).join("");
+      </article>`;
+    }).join("");
     list.querySelectorAll("[data-speak-word]").forEach(button => {
       button.addEventListener("click", () => {
         const item = words.find(entry => entry.id === button.dataset.speakWord);
         if (!item) return;
         const isVerb = /động từ|verb/i.test(String(item.partOfSpeech || ""));
+        const isNoun = isVocabularyNoun(item);
         const spokenForms = isVerb
           ? [item.word, item.praeteritum, item.perfekt].filter(value => String(value || "").trim())
-          : [item.word];
+          : (isNoun
+            ? [getNounSingularForm(item), getNounPluralForm(item)].filter(value => String(value || "").trim())
+            : [item.word]);
         const textToSpeak = spokenForms.join(", ");
         if (!textToSpeak) return;
         speakGerman(textToSpeak, button);
@@ -4789,13 +4826,26 @@ aiRenderHistory();
     if (!word) throw new Error("Cậu chưa chọn từ tiếng Đức để phân tích.");
     const reply = await askAI(`Phân tích từ/cụm từ tiếng Đức sau: "${word}".
 Trả về DUY NHẤT một đối tượng JSON, không markdown, theo cấu trúc:
-{"word":"từ chuẩn có mạo từ nếu là danh từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"der/die/das hoặc chuỗi rỗng","plural":"dạng số nhiều nếu là danh từ, nếu không để chuỗi rỗng","praeteritum":"dạng Präteritum ngôi thứ ba số ít của động từ; từ không phải động từ để chuỗi rỗng","perfekt":"dạng Perfekt đầy đủ ở ngôi thứ ba số ít cho động từ, gồm trợ động từ hat/ist và Partizip II; từ không phải động từ để chuỗi rỗng","meaning":"nghĩa tiếng Việt ngắn gọn","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần","usageComparison":"giải thích thật đơn giản bằng tiếng Việt, như đang hướng dẫn người mới học: tối đa 2 từ gần nghĩa thật sự cần thiết; mỗi từ chỉ 1-2 câu ngắn, nói rõ nghĩa dễ hiểu và khi nào nên dùng; cho mỗi từ một ví dụ tiếng Đức tự nhiên kèm nghĩa Việt; cuối cùng thêm một mẹo nhớ ngắn. Nêu từ nào tự nhiên hơn trong hoàn cảnh cụ thể nếu có căn cứ, không khẳng định chung chung và không bịa tần suất. Không dùng thuật ngữ ngôn ngữ học, không viết đoạn văn dài, không tạo câu ví dụ gượng ép. Nếu không có từ gần nghĩa hữu ích thì nói rõ, không cố liệt kê."}.
-Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung cấp cả hai trường praeteritum và perfekt ở ngôi thứ ba số ít: Präteritum là dạng động từ đơn (ví dụ: gehen → ging; essen → aß), còn Perfekt có trợ động từ hat/ist + Partizip II (ví dụ: gehen → ist gegangen; essen → hat gegessen). Với động từ tách được hoặc phản thân, ghi đầy đủ vị trí thành phần (ví dụ: aufstehen → stand auf; sich freuen → freute sich). Chọn đúng haben hoặc sein theo cách dùng chuẩn của động từ. Không được để trống hai dạng này đối với động từ. Nếu từ không phải động từ, để praeteritum và perfekt là chuỗi rỗng. Với từ gần nghĩa, phân biệt sắc thái và ngữ cảnh thực tế, không chỉ liệt kê bản dịch. Ví dụ: detailliert nhấn mạnh thông tin có nhiều chi tiết/cụ thể (detaillierte Analyse/Beschreibung), còn ausgiebig nhấn mạnh hoạt động diễn ra lâu, nhiều hoặc sâu rộng (ausgiebig diskutieren/frühstücken). Không khẳng định từ nào luôn phổ biến nhất nếu điều đó phụ thuộc ngữ cảnh. Không tự bịa thông tin.`);
+{"word":"dạng từ chuẩn; nếu là danh từ chỉ ghi danh từ không kèm mạo từ","partOfSpeech":"danh từ/động từ/tính từ/trạng từ/giới từ/liên từ/đại từ/cụm từ/khác","article":"mạo từ der/die/das bắt buộc nếu là danh từ; từ không phải danh từ để chuỗi rỗng","plural":"dạng số nhiều của danh từ, không kèm mạo từ; nếu danh từ không có dạng số nhiều thông dụng thì chuỗi rỗng; từ không phải danh từ để chuỗi rỗng","praeteritum":"dạng Präteritum ngôi thứ ba số ít của động từ; từ không phải động từ để chuỗi rỗng","perfekt":"dạng Perfekt đầy đủ ở ngôi thứ ba số ít cho động từ, gồm trợ động từ hat/ist và Partizip II; từ không phải động từ để chuỗi rỗng","meaning":"nghĩa tiếng Việt chính; thêm các nghĩa phổ biến khác nếu có, phân tách bằng dấu chấm phẩy; không bịa nghĩa hiếm","example":"một câu ví dụ tiếng Đức tự nhiên","exampleMeaning":"nghĩa tiếng Việt của câu ví dụ","note":"ghi chú ngữ pháp hữu ích ngắn gọn nếu cần","usageComparison":"giải thích thật đơn giản bằng tiếng Việt, như đang hướng dẫn người mới học: tối đa 2 từ gần nghĩa thật sự cần thiết; mỗi từ chỉ 1-2 câu ngắn, nói rõ nghĩa dễ hiểu và khi nào nên dùng; cho mỗi từ một ví dụ tiếng Đức tự nhiên kèm nghĩa Việt; cuối cùng thêm một mẹo nhớ ngắn. Nêu từ nào tự nhiên hơn trong hoàn cảnh cụ thể nếu có căn cứ, không khẳng định chung chung và không bịa tần suất. Không dùng thuật ngữ ngôn ngữ học, không viết đoạn văn dài, không tạo câu ví dụ gượng ép. Nếu không có từ gần nghĩa hữu ích thì nói rõ, không cố liệt kê."}.
+Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung cấp cả hai trường praeteritum và perfekt ở ngôi thứ ba số ít: Präteritum là dạng động từ đơn (ví dụ: gehen → ging; essen → aß), còn Perfekt có trợ động từ hat/ist + Partizip II (ví dụ: gehen → ist gegangen; essen → hat gegessen). Với động từ tách được hoặc phản thân, ghi đầy đủ vị trí thành phần (ví dụ: aufstehen → stand auf; sich freuen → freute sich). Chọn đúng haben hoặc sein theo cách dùng chuẩn của động từ. Không được để trống hai dạng này đối với động từ. Nếu từ không phải động từ, để praeteritum và perfekt là chuỗi rỗng. Nếu là danh từ, word chỉ chứa danh từ ở dạng số ít, không kèm mạo từ; article bắt buộc là der/die/das; plural chỉ chứa dạng số nhiều không kèm mạo từ (ví dụ: Fahrrad / das / Fahrräder). Chỉ để plural rỗng khi danh từ thực sự không có dạng số nhiều thông dụng. Nghĩa tiếng Việt ghi nghĩa chính và các nghĩa phổ biến khác nếu có, phân tách bằng dấu chấm phẩy. Nếu từ không phải danh từ, article và plural để chuỗi rỗng. Với từ gần nghĩa, phân biệt sắc thái và ngữ cảnh thực tế, không chỉ liệt kê bản dịch. Ví dụ: detailliert nhấn mạnh thông tin có nhiều chi tiết/cụ thể (detaillierte Analyse/Beschreibung), còn ausgiebig nhấn mạnh hoạt động diễn ra lâu, nhiều hoặc sâu rộng (ausgiebig diskutieren/frühstücken). Không khẳng định từ nào luôn phổ biến nhất nếu điều đó phụ thuộc ngữ cảnh. Không tự bịa thông tin.`);
     const data = parseAIJson(reply);
     if (!data.word || !data.partOfSpeech || !data.meaning) {
       throw new Error("Thiếu trường thông tin. Cậu thử lại nhé.");
     }
     const isVerb = /động từ|\bverb\b/i.test(String(data.partOfSpeech));
+    const isNoun = /danh từ|\bnoun\b/i.test(String(data.partOfSpeech));
+    let normalizedWord = String(data.word).trim();
+    let article = String(data.article || "").trim().toLowerCase();
+    let plural = String(data.plural || "").trim();
+    if (isNoun) {
+      const embeddedArticle = normalizedWord.match(/^(der|die|das)\s+/i);
+      if (!article && embeddedArticle) article = embeddedArticle[1].toLowerCase();
+      normalizedWord = normalizedWord.replace(/^(der|die|das)\s+/i, "").trim();
+      if (!["der", "die", "das"].includes(article)) {
+        throw new Error("AI chưa xác định đúng mạo từ der/die/das cho danh từ. Cậu thử lại nhé.");
+      }
+      plural = plural.replace(/^(der|die|das)\s+/i, "").trim();
+    }
     const praeteritum = String(data.praeteritum || "").trim();
     const perfekt = String(data.perfekt || "").trim();
     if (isVerb && !praeteritum) {
@@ -4811,10 +4861,10 @@ Nếu là động từ, ghi dạng nguyên mẫu ở word và bắt buộc cung 
             const r = Math.random() * 16 | 0;
             return (ch === "x" ? r : (r & 0x3 | 0x8)).toString(16);
           }),
-      word: String(data.word).trim(),
+      word: normalizedWord,
       partOfSpeech: String(data.partOfSpeech),
-      article: String(data.article || ""),
-      plural: String(data.plural || ""),
+      article: isNoun ? article : String(data.article || ""),
+      plural: isNoun ? plural : String(data.plural || ""),
       praeteritum: isVerb ? praeteritum : "",
       perfekt: isVerb ? perfekt : "",
       meaning: String(data.meaning),
