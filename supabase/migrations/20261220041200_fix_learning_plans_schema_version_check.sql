@@ -5,6 +5,10 @@
 
 begin;
 
+-- Bound the wait for the ACCESS EXCLUSIVE lock below. On timeout the
+-- transaction aborts (SQLSTATE 55P03) and no change is committed.
+set local lock_timeout = '5s';
+
 lock table public.learning_plans in access exclusive mode;
 
 do $$
