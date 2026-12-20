@@ -4822,23 +4822,43 @@ aiRenderHistory();
     });
   }
   async function analyzeNounDeclension(item) {
-    const singular = getNounSingularForm(item);
-    const plural = getNounPluralForm(item);
-    const reply = await askAI(`Tạo bảng biến cách chuẩn cho danh từ tiếng Đức sau:
-Số ít: "${singular}"
-Dạng số nhiều đã lưu: "${plural || "(không có dạng số nhiều thông dụng)"}"
+    const storedWord = String(item.word || "").trim();
+    const storedArticle = String(item.article || "").trim();
+    const storedPlural = String(item.plural || "").trim();
+    const reply = await askAI(`Chuẩn hóa dữ liệu của một danh từ tiếng Đức cũ và tạo bảng biến cách.
+Dữ liệu đang lưu:
+word: "${storedWord}"
+article: "${storedArticle}"
+plural: "${storedPlural}"
+Lưu ý: dữ liệu cũ có thể chứa mạo từ ngay trong word, và đôi khi word đang là dạng số nhiều chứ không phải số ít.
 Trả về DUY NHẤT một JSON object, không markdown:
-{"singular":{"nominativ":"...","genitiv":"...","dativ":"...","akkusativ":"..."},"plural":null}
-Nếu danh từ có dạng số nhiều thông dụng, plural phải là object đủ bốn khóa nominativ, genitiv, dativ, akkusativ.
-Quy tắc bắt buộc:
-- Mỗi giá trị phải là cụm danh từ đầy đủ gồm mạo từ xác định đúng cách và danh từ ở đúng dạng.
-- Singular: Nom., Gen., Dat., Akk. theo giống (der/die/das) và quy tắc danh từ chuẩn; chú ý Genitiv -s/-es, danh từ giống đực yếu (N-Deklination) và các trường hợp bất quy tắc.
+{"word":"lemma số ít, không kèm mạo từ","article":"der/die/das","plural":"lemma số nhiều không kèm mạo từ hoặc chuỗi rỗng nếu không có số nhiều thông dụng","nounDeclension":{"singular":{"nominativ":"...","genitiv":"...","dativ":"...","akkusativ":"..."},"plural":{"nominativ":"...","genitiv":"...","dativ":"...","akkusativ":"..."}}}
+Nếu không có dạng số nhiều thông dụng, đặt plural là chuỗi rỗng và nounDeclension.plural là null.
+Quy tắc:
+- Xác định dạng số ít chuẩn. Nếu word đang ở số nhiều (ví dụ Varianten, Dreiecke), chuyển về lemma số ít tương ứng (Variante, Dreieck).
+- Giữ đúng mạo từ xác định der/die/das; không coi die của danh từ giống cái số ít là dấu hiệu chắc chắn của số nhiều.
+- Kiểm tra dạng plural đã lưu; nếu nó có mạo từ, bỏ mạo từ khỏi trường plural.
+- Mỗi giá trị trong nounDeclension phải là cụm danh từ đầy đủ gồm mạo từ xác định và dạng danh từ đúng cách.
+- Singular: Nom., Gen., Dat., Akk. theo giống và quy tắc danh từ chuẩn; chú ý Genitiv -s/-es, danh từ giống đực yếu (N-Deklination) và các trường hợp bất quy tắc.
 - Plural: Nom. dùng die; Gen. dùng der; Dat. dùng den và thêm -n vào danh từ khi quy tắc yêu cầu; Akk. dùng die.
-- Không suy đoán theo mẫu nếu danh từ có ngoại lệ. Kiểm tra cả biến đổi thân từ và hậu tố.
-- Nếu không có dạng số nhiều thông dụng, đặt plural là null; không tạo dạng số nhiều giả.
+- Không suy đoán theo mẫu nếu danh từ có ngoại lệ. Không tạo dạng số nhiều giả.
 - Chỉ trả về các dạng chuẩn, không giải thích thêm.`);
     const data = parseAIJson(reply);
-    return normalizeNounDeclension(data, Boolean(plural));
+    let word = String(data.word || "").trim();
+    let article = String(data.article || "").trim().toLowerCase();
+    let plural = String(data.plural || "").trim();
+    const embeddedArticle = word.match(/^(der|die|das)\\s+/i);
+    if (embeddedArticle && article && embeddedArticle[1].toLowerCase() !== article) {
+      throw new Error("AI trả về mạo từ không thống nhất cho danh từ cũ.");
+    }
+    if (!article && embeddedArticle) article = embeddedArticle[1].toLowerCase();
+    word = word.replace(/^(der|die|das)\\s+/i, "").trim();
+    plural = plural.replace(/^(der|die|das)\\s+/i, "").trim();
+    if (!word || !["der", "die", "das"].includes(article)) {
+      throw new Error("AI chưa chuẩn hóa được dạng số ít và mạo từ của danh từ.");
+    }
+    const nounDeclension = normalizeNounDeclension(data.nounDeclension, Boolean(plural));
+    return { word, article, plural, nounDeclension };
   }
   async function ensureNounDeclension(item, details) {
     const panel = details.querySelector(".my-vocab-declension-panel");
@@ -4852,26 +4872,42 @@ Quy tắc bắt buộc:
     const requestUserId = vocabUserId;
     const requestToken = vocabSwitchToken;
     try {
-      const nounDeclension = await analyzeNounDeclension(item);
+      const enriched = await analyzeNounDeclension(item);
       if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) return;
       if (requestUserId) {
         const client = window.__tdaiSupabaseClient;
         const { error } = await client.from("user_vocabulary")
-          .update({ noun_declension: nounDeclension })
+          .update({
+            word: enriched.word,
+            article: enriched.article,
+            plural: enriched.plural,
+            noun_declension: enriched.nounDeclension
+          })
           .eq("id", item.id)
           .eq("user_id", requestUserId);
         if (error) throw error;
       }
       if (requestToken !== vocabSwitchToken || requestUserId !== vocabUserId) return;
-      item.nounDeclension = nounDeclension;
+      item.word = enriched.word;
+      item.article = enriched.article;
+      item.plural = enriched.plural;
+      item.nounDeclension = enriched.nounDeclension;
       saveWords();
-      renderNounDeclensionPanel(item, panel);
+      renderWordList();
+      const list = $("myVocabList");
+      const refreshedDetails = Array.from(list.querySelectorAll("[data-noun-declension]"))
+        .find(node => node.dataset.nounDeclension === String(item.id));
+      if (refreshedDetails) {
+        refreshedDetails.open = true;
+        renderNounDeclensionPanel(item, refreshedDetails.querySelector(".my-vocab-declension-panel"));
+      }
     } catch (error) {
       panel.innerHTML = '<div class="my-vocab-declension-state">Chưa tạo được bảng biến cách: ' + escapeHTML(error.message || "Lỗi kết nối") + '.</div>';
     } finally {
       details.dataset.loading = "false";
     }
   }
+
   function renderWordList() {
     const list = $("myVocabList");
     if (!words.length) {
