@@ -2265,7 +2265,19 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-audio:hover,.my-vocab-audio.is-speaking{background:#edf4ff;border-color:#8eb4e5}
 .my-vocab-audio:focus-visible{outline:2px solid #3478d4;outline-offset:2px}
 .my-vocab-note-popover{position:relative;margin-top:9px}.my-vocab-note-popover summary{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer;list-style:none}.my-vocab-note-popover summary::-webkit-details-marker{display:none}
-.my-vocab-declension-popover .my-vocab-usage{position:static;left:auto;transform:none;display:block;width:100%;max-height:none;box-sizing:border-box;overflow:visible;padding:12px 0 2px;border:0;border-radius:0;background:transparent;box-shadow:none}
+.my-vocab-declension-trigger{display:inline-flex;align-items:center;gap:5px;margin-top:9px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer}
+.my-vocab-declension-trigger:hover,.my-vocab-declension-trigger:focus-visible{background:#edf4ff;border-color:#b9d1f0}
+.my-vocab-declension-dialog{width:min(640px,calc(100vw - 28px));max-width:none;max-height:min(88vh,760px);margin:auto;padding:0;overflow:hidden;border:1px solid #dce5f0;border-radius:16px;background:#fff;color:#34445a;box-shadow:0 24px 80px rgba(16,35,62,.28)}
+.my-vocab-declension-dialog[open]{display:block}
+.my-vocab-declension-dialog::backdrop{background:rgba(15,27,44,.58);backdrop-filter:blur(3px)}
+.my-vocab-declension-dialog-inner{max-height:min(88vh,760px);overflow:auto}
+.my-vocab-declension-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 18px;border-bottom:1px solid #e7edf5}
+.my-vocab-declension-dialog-kicker{margin-bottom:4px;color:#6b7c91;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.my-vocab-declension-dialog-title{margin:0;color:#263b59;font-size:18px;font-weight:800;overflow-wrap:anywhere}
+.my-vocab-declension-dialog-close{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid #e0e7f0;border-radius:8px;background:#fff;color:#758399;font-size:20px;line-height:1;cursor:pointer}
+.my-vocab-declension-dialog-close:hover{background:#f4f7fb;color:#34445a}
+.my-vocab-declension-panel{padding:12px 16px 18px;overflow-x:auto}
+@media(max-width:480px){.my-vocab-declension-dialog{width:calc(100vw - 20px);max-height:90vh;border-radius:13px}.my-vocab-declension-dialog-inner{max-height:90vh}.my-vocab-declension-dialog-head{padding:13px 14px}.my-vocab-declension-dialog-title{font-size:16px}.my-vocab-declension-panel{padding:10px 10px 14px}}
 .my-vocab-case-table-wrap{width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
 .my-vocab-case-table{width:100%;min-width:460px;table-layout:fixed;border-collapse:separate;border-spacing:0 5px;font-size:11px}
 .my-vocab-case-label-col{width:24%}
@@ -4879,15 +4891,52 @@ Quy tắc:
     const nounDeclension = normalizeNounDeclension(data.nounDeclension, Boolean(plural));
     return { word, article, plural, nounDeclension };
   }
-  async function ensureNounDeclension(item, details) {
-    const panel = details.querySelector(".my-vocab-declension-panel");
-    if (!panel || item.nounDeclension || details.dataset.loading === "true") return;
+  function updateNounDeclensionDialogTitle(item, dialog) {
+    const title = dialog.querySelector("#myVocabNounDeclensionTitle");
+    if (!title) return;
+    const forms = [getNounSingularForm(item), getNounPluralForm(item)].filter(Boolean);
+    title.textContent = forms.join(" – ");
+  }
+  function bindNounDeclensionDialog() {
+    const dialog = $("myVocabNounDeclensionDialog");
+    if (!dialog || dialog.dataset.bound === "true") return;
+    dialog.dataset.bound = "true";
+    const closeButton = dialog.querySelector("[data-close-noun-declension]");
+    if (closeButton) closeButton.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
+  function openNounDeclensionDialog(item) {
+    const dialog = $("myVocabNounDeclensionDialog");
+    if (!dialog) return;
+    bindNounDeclensionDialog();
+    dialog.dataset.activeWordId = String(item.id);
+    updateNounDeclensionDialogTitle(item, dialog);
+    const panel = dialog.querySelector(".my-vocab-declension-panel");
+    if (!panel) return;
+    if (!dialog.open) {
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+    }
+    if (item.nounDeclension) {
+      renderNounDeclensionPanel(item, panel);
+    } else {
+      panel.innerHTML = '<div class="my-vocab-declension-state">SIERRA đang tạo bảng biến cách…</div>';
+      ensureNounDeclension(item, dialog);
+    }
+  }
+  async function ensureNounDeclension(item, dialog) {
+    const panel = dialog.querySelector(".my-vocab-declension-panel");
+    const wordId = String(item.id);
+    if (!panel || item.nounDeclension || dialog.dataset.loadingWordId === wordId) return;
     if (vocabUserId && !vocabCloudReady) {
-      panel.innerHTML = '<div class="my-vocab-declension-state">Cloud chưa sẵn sàng. Cậu tải lại sổ từ vựng rồi thử lại nhé.</div>';
+      if (dialog.dataset.activeWordId === wordId) {
+        panel.innerHTML = '<div class="my-vocab-declension-state">Cloud chưa sẵn sàng. Cậu tải lại sổ từ vựng rồi thử lại nhé.</div>';
+      }
       return;
     }
-    details.dataset.loading = "true";
-    panel.innerHTML = '<div class="my-vocab-declension-state">SIERRA đang tạo bảng biến cách…</div>';
+    dialog.dataset.loadingWordId = wordId;
     const requestUserId = vocabUserId;
     const requestToken = vocabSwitchToken;
     try {
@@ -4913,17 +4962,18 @@ Quy tắc:
       item.nounDeclension = enriched.nounDeclension;
       saveWords();
       renderWordList();
-      const list = $("myVocabList");
-      const refreshedDetails = Array.from(list.querySelectorAll("[data-noun-declension]"))
-        .find(node => node.dataset.nounDeclension === String(item.id));
-      if (refreshedDetails) {
-        refreshedDetails.open = true;
-        renderNounDeclensionPanel(item, refreshedDetails.querySelector(".my-vocab-declension-panel"));
+      if (dialog.dataset.activeWordId === wordId) {
+        updateNounDeclensionDialogTitle(item, dialog);
+        renderNounDeclensionPanel(item, panel);
       }
     } catch (error) {
-      panel.innerHTML = '<div class="my-vocab-declension-state">Chưa tạo được bảng biến cách: ' + escapeHTML(error.message || "Lỗi kết nối") + '.</div>';
+      if (dialog.dataset.activeWordId === wordId) {
+        panel.innerHTML = '<div class="my-vocab-declension-state">Chưa tạo được bảng biến cách: ' + escapeHTML(error.message || "Lỗi kết nối") + '.</div>';
+      }
     } finally {
-      details.dataset.loading = "false";
+      if (dialog.dataset.loadingWordId === wordId) {
+        dialog.dataset.loadingWordId = "";
+      }
     }
   }
 
@@ -4958,16 +5008,15 @@ Quy tắc:
         <div class="my-vocab-meaning">${escapeHTML(item.meaning || "")}</div>
         ${item.example ? `<div class="my-vocab-example">${escapeHTML(item.example)}</div>` : ""}
         ${isNoun
-          ? `<details class="my-vocab-note-popover my-vocab-declension-popover" data-noun-declension="${escapeHTML(item.id)}"><summary>✦ Các biến thể khác</summary><div class="my-vocab-usage my-vocab-declension-panel"></div></details>`
+          ? `<button class="my-vocab-declension-trigger" type="button" data-open-noun-declension="${escapeHTML(item.id)}">✦ Các biến thể khác</button>`
           : (item.note ? `<details class="my-vocab-note-popover"><summary>✦ Ghi chú & phân biệt cách dùng</summary><div class="my-vocab-usage"><strong>Ghi chú & phân biệt cách dùng</strong><div>${escapeHTML(item.note).replace(/\\n/g, "<br>")}</div></div></details>` : "")}
       </article>`;
     }).join("");
-    list.querySelectorAll("[data-noun-declension]").forEach(details => {
-      const item = words.find(entry => entry.id === details.dataset.nounDeclension);
-      const panel = details.querySelector(".my-vocab-declension-panel");
-      if (item && panel && item.nounDeclension) renderNounDeclensionPanel(item, panel);
-      details.addEventListener("toggle", () => {
-        if (details.open && item) ensureNounDeclension(item, details);
+    bindNounDeclensionDialog();
+    list.querySelectorAll("[data-open-noun-declension]").forEach(button => {
+      button.addEventListener("click", () => {
+        const item = words.find(entry => entry.id === button.dataset.openNounDeclension);
+        if (item) openNounDeclensionDialog(item);
       });
     });
     list.querySelectorAll("[data-speak-word]").forEach(button => {
@@ -6229,5 +6278,18 @@ Trình bày rõ theo các mục: KẾT QUẢ, PHÂN TÍCH, CÂU ĐỀ XUẤT (n�
 })();
 </script>
 
+
+<dialog id="myVocabNounDeclensionDialog" class="my-vocab-declension-dialog" aria-labelledby="myVocabNounDeclensionTitle">
+  <div class="my-vocab-declension-dialog-inner">
+    <header class="my-vocab-declension-dialog-head">
+      <div>
+        <div class="my-vocab-declension-dialog-kicker">Các biến thể khác</div>
+        <h2 id="myVocabNounDeclensionTitle" class="my-vocab-declension-dialog-title"></h2>
+      </div>
+      <button class="my-vocab-declension-dialog-close" type="button" data-close-noun-declension aria-label="Đóng cửa sổ">×</button>
+    </header>
+    <div class="my-vocab-declension-panel"></div>
+  </div>
+</dialog>
 </body>
 </html>
