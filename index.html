@@ -2276,7 +2276,7 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-declension-empty{padding:8px 5px;color:#64748b;font-size:11px;line-height:1.5}
 .my-vocab-declension-state{padding:8px 5px;color:#64748b;font-size:11px}
 .my-vocab-declension-extra-note{margin-top:9px;padding-top:8px;border-top:1px solid #e7edf5;color:#64748b;font-size:11px;line-height:1.6}
-@media(max-width:380px){.my-vocab-declension-grid{gap:7px}.my-vocab-declension-heading{font-size:12px}.my-vocab-case-table{font-size:10px}.my-vocab-case-table th{width:34px;padding:3px 2px}.my-vocab-case-table td{padding:3px 3px}}
+@media(max-width:420px){.my-vocab-declension-grid{gap:7px}.my-vocab-declension-heading{font-size:12px}.my-vocab-case-table{font-size:10px}.my-vocab-case-table th{width:72px;padding:4px 2px}.my-vocab-case-table td{padding:4px 3px}}
 .my-vocab-note-popover summary:hover{background:#edf4ff;border-color:#b9d1f0}.my-vocab-usage{position:absolute;top:calc(100% + 7px);left:0;z-index:30;width:min(340px,calc(100vw - 64px));max-height: min(300px,55vh);overflow:auto;padding:11px 12px;border:1px solid #dce7f7;border-left:3px solid #3478d4;border-radius:9px;background:#fff;color:#34445a;font-size:11px;line-height:1.65;overflow-wrap:anywhere;box-shadow:0 12px 32px rgba(25,52,88,.18)}.my-vocab-usage strong{display:block;margin-bottom:5px;color:#245da8;font-size:10px;letter-spacing:.02em}
 .my-vocab-delete{border:0;background:transparent;color:#9aa5b3;cursor:pointer;font-size:15px}
 .my-vocab-tabs{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}
@@ -4756,10 +4756,10 @@ aiRenderHistory();
     return pluralLemma ? "die " + pluralLemma : "";
   }
   const NOUN_CASES = [
-    { key: "nominativ", label: "Nom." },
-    { key: "genitiv", label: "Gen." },
-    { key: "dativ", label: "Dat." },
-    { key: "akkusativ", label: "Akk." }
+    { key: "nominativ", label: "Nominativ" },
+    { key: "genitiv", label: "Genitiv" },
+    { key: "dativ", label: "Dativ" },
+    { key: "akkusativ", label: "Akkusativ" }
   ];
   function normalizeNounDeclension(value, hasPlural) {
     if (!value || typeof value !== "object" || !value.singular) {
