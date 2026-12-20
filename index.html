@@ -2266,17 +2266,15 @@ html.app-dark .focus-timer-custom input {
 .my-vocab-audio:focus-visible{outline:2px solid #3478d4;outline-offset:2px}
 .my-vocab-note-popover{position:relative;margin-top:9px}.my-vocab-note-popover summary{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #dce7f7;border-radius:7px;background:#f7faff;color:#326eb9;font-size:10px;font-weight:700;cursor:pointer;list-style:none}.my-vocab-note-popover summary::-webkit-details-marker{display:none}
 .my-vocab-declension-popover .my-vocab-usage{position:static;left:auto;transform:none;display:block;width:100%;max-height:none;box-sizing:border-box;overflow:visible;padding:12px 0 2px;border:0;border-radius:0;background:transparent;box-shadow:none}
-.my-vocab-case-table-wrap{width:100%;min-width:0}
-.my-vocab-case-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 5px;font-size:12px}
-.my-vocab-case-form-col{width:38%}
-.my-vocab-case-label-col{width:24%}
-.my-vocab-case-heading{padding:0 3px 7px;background:transparent;color:#34445a;font-size:14px;font-weight:800;text-align:center}
-.my-vocab-case-heading-content{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-.my-vocab-case-heading .my-vocab-audio{width:24px;height:24px}
+.my-vocab-case-table-wrap{width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.my-vocab-case-table{width:100%;min-width:460px;table-layout:fixed;border-collapse:separate;border-spacing:0 5px;font-size:11px}
+.my-vocab-case-form-col{width:20%}
+.my-vocab-case-label-col{width:20%}
+.my-vocab-case-heading{padding:0 3px 7px;background:transparent;color:#34445a;font-size:10px;font-weight:800;text-align:center;white-space:nowrap}
 .my-vocab-case-axis-heading{padding:0;background:transparent}
-.my-vocab-case-form{padding:7px 9px;background:#f4f7fb;color:#34445a;font-weight:650;line-height:1.35;overflow-wrap:anywhere}
-.my-vocab-case-form:first-child{text-align:left}
-.my-vocab-case-label{padding:7px 3px;color:#64748b;font-style:italic;font-weight:600;text-align:center;white-space:nowrap}
+.my-vocab-case-row-heading{padding:7px 5px;color:#34445a;font-size:11px;font-weight:800;text-align:left;white-space:nowrap}
+.my-vocab-case-row-heading .my-vocab-audio{width:22px;height:22px;margin-left:3px;vertical-align:middle}
+.my-vocab-case-form{padding:7px 6px;background:#f4f7fb;color:#34445a;font-weight:650;line-height:1.35;overflow-wrap:anywhere;text-align:center}
 .my-vocab-declension-dash{color:#94a3b8}
 .my-vocab-declension-empty{padding:8px 5px;color:#64748b;font-size:11px;line-height:1.5;text-align:center}
 .my-vocab-declension-state{padding:8px 5px;color:#64748b;font-size:11px}
@@ -4792,38 +4790,47 @@ aiRenderHistory();
       return;
     }
     const value = item.nounDeclension;
+    const renderCaseCell = (forms, key) => forms
+      ? escapeHTML(forms[key])
+      : '<span class="my-vocab-declension-dash">—</span>';
     panel.innerHTML = `
       <div class="my-vocab-case-table-wrap">
         <table class="my-vocab-case-table">
           <colgroup>
-            <col class="my-vocab-case-form-col" style="width:38%">
-            <col class="my-vocab-case-label-col" style="width:24%">
-            <col class="my-vocab-case-form-col" style="width:38%">
+            <col class="my-vocab-case-form-col" style="width:20%">
+            <col class="my-vocab-case-label-col" style="width:20%">
+            <col class="my-vocab-case-label-col" style="width:20%">
+            <col class="my-vocab-case-label-col" style="width:20%">
+            <col class="my-vocab-case-label-col" style="width:20%">
           </colgroup>
           <thead>
             <tr>
-              <th scope="col" class="my-vocab-case-heading">
-                <div class="my-vocab-case-heading-content">
-                  <span>Singular</span>
-                  <button class="my-vocab-audio" type="button" data-speak-noun-case="singular" aria-label="Nghe toàn bộ các dạng Singular" title="Nghe đủ bốn cách số ít">🔊</button>
-                </div>
-              </th>
               <th scope="col" class="my-vocab-case-axis-heading"></th>
-              <th scope="col" class="my-vocab-case-heading">
-                <div class="my-vocab-case-heading-content">
-                  <span>Plural</span>
-                  ${value.plural ? '<button class="my-vocab-audio" type="button" data-speak-noun-case="plural" aria-label="Nghe toàn bộ các dạng Plural" title="Nghe đủ bốn cách số nhiều">🔊</button>' : ""}
-                </div>
-              </th>
+              ${NOUN_CASES.map(entry => `
+                <th scope="col" class="my-vocab-case-heading">${entry.label}</th>
+              `).join("")}
             </tr>
           </thead>
-          <tbody>${NOUN_CASES.map(entry => `
+          <tbody>
             <tr>
-              <td class="my-vocab-case-form">${escapeHTML(value.singular[entry.key])}</td>
-              <th scope="row" class="my-vocab-case-label">${entry.label}</th>
-              <td class="my-vocab-case-form">${value.plural ? escapeHTML(value.plural[entry.key]) : '<span class="my-vocab-declension-dash">—</span>'}</td>
+              <th scope="row" class="my-vocab-case-row-heading">
+                <span>Singular</span>
+                <button class="my-vocab-audio" type="button" data-speak-noun-case="singular" aria-label="Nghe toàn bộ các dạng Singular" title="Nghe đủ bốn cách số ít">🔊</button>
+              </th>
+              ${NOUN_CASES.map(entry => `
+                <td class="my-vocab-case-form">${renderCaseCell(value.singular, entry.key)}</td>
+              `).join("")}
             </tr>
-          `).join("")}</tbody>
+            <tr>
+              <th scope="row" class="my-vocab-case-row-heading">
+                <span>Plural</span>
+                ${value.plural ? '<button class="my-vocab-audio" type="button" data-speak-noun-case="plural" aria-label="Nghe toàn bộ các dạng Plural" title="Nghe đủ bốn cách số nhiều">🔊</button>' : ""}
+              </th>
+              ${NOUN_CASES.map(entry => `
+                <td class="my-vocab-case-form">${renderCaseCell(value.plural, entry.key)}</td>
+              `).join("")}
+            </tr>
+          </tbody>
         </table>
         ${!value.plural ? '<div class="my-vocab-declension-empty">Danh từ này không có dạng số nhiều thông dụng.</div>' : ""}
       </div>
