@@ -126,7 +126,7 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 
 ### Exact C37 document blobs (before checkpoint/prompt final binding)
 
-- Contract: `b6cac8d7c2ce38ca6ae423e7767a034ec35150e1`.
+- Contract: `c1bdd2dfe4140610e68f70968a696d31a38e0e73`.
 - D03 test plan: `d5be16981773bc3bd81067212d4ff0398b073358`.
 - Decision record: `a9b334b6558ef0d1c9e7ede896c5fbc6fc485072`.
 
