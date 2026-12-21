@@ -133,7 +133,7 @@ When the create editor's selected event zone is changed before the first save, t
 
 The adapter MUST use zone-explicit resolution logic for every changed wall-time field and classify the input as **unique**, **nonexistent**, or **ambiguous** in the event zone. It MUST NOT use implicit host-local parsing or conversion, including `new Date("YYYY-MM-DDTHH:mm")`, local `Date` getters/setters, or another mechanism that silently uses the viewer's host timezone.
 
-V1 editor input precision is one minute. A field is **unchanged** only when its current editor value is string-equal to the exact value rendered for that field when the editor opened, before any user or programmatic modification. Any different value is **changed** and MUST pass zone-explicit resolution. A field that is unchanged MUST NOT be resolved again. For an UPDATE, the adapter MUST omit each unchanged `starts_at` or `ends_at` field from the request payload; it MUST NOT parse, convert, or re-serialize the stored timestamp through JavaScript `Date`. This preserves the database instant exactly, including PostgreSQL microseconds. An unrelated title, description, category, or color edit MUST NOT change either event instant. An unrelated title, description, category, or color edit MUST NOT change either event instant.
+V1 editor input precision is one minute. A field is **unchanged** only when its current editor value is string-equal to the exact value rendered for that field when the editor opened, before any user or programmatic modification. Any different value is **changed** and MUST pass zone-explicit resolution. A field that is unchanged MUST NOT be resolved again. For an UPDATE, the adapter MUST omit each unchanged `starts_at` or `ends_at` field from the request payload; it MUST NOT parse, convert, or re-serialize the stored timestamp through JavaScript `Date`. This preserves the database instant exactly, including PostgreSQL microseconds. An unrelated title, description, category, or color edit MUST NOT change either event instant.
 
 The adapter MUST send explicit UTC instants using `Z`-suffixed ISO-8601 values. Project-authored client/server code MUST NOT send naive local timestamps or rely on session-timezone interpretation. Guest import offsets are normalized to the identical UTC instant ending in Z. This input-format requirement is enforced at the adapter and project-authored server-code boundaries; a timestamptz column cannot reliably distinguish a naive timestamp after PostgreSQL has parsed it. The database/API path MUST NOT infer an instant from a naive local timestamp or independently derive an instant using PostgreSQL `AT TIME ZONE timezone`.
 
@@ -145,7 +145,7 @@ A wall time that does not exist in the event zone MUST be rejected before any ne
 
 #### 4.2.2 Ambiguous local time (DST overlap)
 
-For new or changed wall-time input that maps to two instants, the UI MUST present both occurrences with their UTC offsets and require an explicit user choice before save. No occurrence is preselected for new ambiguous input.
+For new or changed wall-time input that maps to two instants, the UI MUST present both occurrences with their UTC offsets and require an explicit user choice before save. Neither occurrence may be preselected for new or changed ambiguous input. The UI MUST show both UTC offsets and resulting UTC instants, and MUST block Save/Enter until the user explicitly selects one.
 
 When editing an existing event whose stored instant identifies one of the two occurrences, the editor MUST preserve and display that occurrence. If the user does not change the time field, the original instant is retained without re-resolution. If the user changes the wall time to another ambiguous value, an explicit occurrence choice is required.
 
@@ -349,7 +349,7 @@ The draft migration MUST be revised in a separate, reviewed change to:
 11. Test the version compare-and-swap path through the actual Supabase/PostgREST client.
 12. Enforce V1 event-timezone immutability in the database: an UPDATE that changes `calendar_events.timezone` MUST be rejected, including direct authenticated API writes. The migration and trigger behavior require independent SQL review and Development runtime validation.
 
-No SQL changes or database execution are part of C3.
+Historical C3 note (superseded): no SQL changes or database execution were performed in that C3 documentation phase. This historical note does not waive the forward-only SQL design, review, authorization or Development validation required by §13.5.
 
 ## 11. Acceptance gates
 
@@ -400,12 +400,12 @@ This is a target support commitment, not evidence that the matrix has passed. Th
 - The initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward SQL migration for timezone immutability and INSERT-scoped timezone membership behavior remains to be designed, independently reviewed and runtime-validated; it has not been applied.
 - No Production database access or changes.
 - Node automated tests: no new execution evidence.
-- D03 timezone browser gates TZ-01…TZ-17: OPEN; no C31 browser tests were run.
-- Database timezone immutability enforcement: REQUIRED BY C31; SQL migration design/review and Development runtime validation remain pending.
+- D03 timezone browser gates TZ-01…TZ-17: OPEN; C31 produced no browser runtime evidence.
+- Database timezone immutability enforcement: required by current contract §13.5; SQL migration design/review and Development runtime validation remain pending.
 - Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
 
-Next gate: focused independent review of the C35 decision clarifications and test-plan policy. Gate A makes Adapter implementation eligible, but a separate Founder go-ahead is required after Gate A passes. Gate B remains required before Cloud Sync, merge, Production or release.
+Next gate: focused independent review of the exact C36 contract, test-plan and decision-record blobs. Gate A remains not passed; passing it creates eligibility only, and a separate Founder go-ahead is required before Adapter work. Gate A makes Adapter implementation eligible, but a separate Founder go-ahead is required after Gate A passes. Gate B remains required before Cloud Sync, merge, Production or release.
 
 
 ---
@@ -463,7 +463,7 @@ A separate forward-only migration remains NOT designed, independently reviewed o
 - **TZ-17:** No-op sends no request/version bump; viewer-zone refresh and escaped verbatim identifier verified.
 - **IM-01…IM-12:** Explicit tests for INSERT-only membership, byte-exact immutability, distinct error, trigger order, and unchanged row/version on rejection.
 
-**C34 status:** proposed; independent review pending. D03 remains OPEN. Cloud Adapter remains BLOCKED. No app code, SQL, database, Supabase settings, Production, PR, merge or deployment changes are authorized.
+**C34 historical status:** proposed at the time of that amendment; superseded by the C35 and C36 clarifications below. D03 remains OPEN. Cloud Adapter remains BLOCKED. No app code, SQL, database, Supabase settings, Production, PR, merge or deployment changes are authorized.
 
 
 ---
