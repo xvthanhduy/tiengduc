@@ -395,7 +395,7 @@ This is a target support commitment, not evidence that the matrix has passed. Th
 
 ## 12. Current status
 
-- Cloud Data Contract: **C35 proposed; focused independent review pending**.
+- Cloud Data Contract: **C36 documentation amendment proposed; independent review pending**.
 - Current Calendar UI: LocalStorage-only; no Cloud Adapter.
 - The initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward SQL migration for timezone immutability and INSERT-scoped timezone membership behavior remains to be designed, independently reviewed and runtime-validated; it has not been applied.
 - No Production database access or changes.
