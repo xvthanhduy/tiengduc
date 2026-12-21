@@ -1,6 +1,6 @@
 # SIERRA Calendar — D03 Timezone Test Plan V1
 
-**Status:** APPROVED TEST POLICY; NOT EXECUTED. Browser/runtime evidence remains outstanding.  
+**Status:** C36 proposed test-plan clarification; NOT EXECUTED. Independent review pending; browser/runtime evidence remains outstanding.  
 **Date:** 2026-12-21 | **Contract:** `docs/calendar/cloud-data-contract-v1.md` (C35 amendment)
 
 ## 1. Locations and zones
@@ -28,14 +28,14 @@ This is target coverage, not passed evidence.
 
 ## 3. Founder-approved version policy — D-OWNER-06 (2026-12-21)
 
-For every D-OWNER-02 browser/OS pair, test the latest stable major and the immediately previous stable major on a currently security-supported OS release. Record exact browser build, OS version/build, device class and test date. Capture the browser-emitted timezone exactly. Record ICU/tzdb only when reliably exposed; otherwise record “not exposed,” never infer. Record database environment, PostgreSQL version, catalog query timestamp and exact membership result.
+For every D-OWNER-02 browser/OS pair, test the latest stable major and immediately previous stable major on a currently security-supported OS release. “Latest stable” means the vendor's official stable channel as of the recorded Gate B review cutoff (UTC), not the test date. Record the cutoff timestamp, vendor channel, exact browser build, OS version/build, device class and test date. A major released after the cutoff does not invalidate that Gate B review; a major released before the cutoff must be represented in the evidence. Firefox ESR is excluded from “stable major” unless Founder separately adds it. For Safari, record Safari build and paired OS build. If the previous Safari major cannot run on the same currently security-supported OS as the latest major, test it on the corresponding previous OS release only if that OS remains security-supported; otherwise record NOT TESTED and obtain the case-specific D-OWNER-07 Founder exception. Capture the browser-emitted timezone exactly. Record ICU/tzdb only when reliably exposed; otherwise record “not exposed,” never infer. Record database environment, PostgreSQL version, catalog query timestamp and exact membership result.
 
 ### NOT TESTED and freshness — D-OWNER-07 (2026-12-21)
 
 - Every matrix pair MUST PASS on the latest stable major for Gate B. NOT TESTED/unavailable/omitted is not acceptable for latest stable.
 - Previous stable major may be NOT TESTED only with a written, case-specific Founder exception: reason, impact, compensating evidence and expiry. Otherwise Gate B remains blocked.
 - FAIL cannot be relabelled NOT TESTED; fix and retest, or obtain a separate Founder decision changing the supported matrix.
-- TZ-09 evidence must be no older than 30 calendar days at Gate B review and rerun after a new stable major release or material browser/OS timezone change. Refresh catalog/fallback evidence after PostgreSQL or timezone-data upgrades and before enabling the environment.
+- All browser-executed evidence relied upon for Gate B (including TZ-01…TZ-08 and TZ-10…TZ-17) must be no older than 30 calendar days at Gate B review. Rerun affected evidence after a new stable major released before the Gate B cutoff or a material browser/OS timezone implementation change. The Technical Lead records materiality using vendor release notes and/or reproducible changes to Intl/timezone behavior for covered zones; uncertainty is treated as material. Refresh catalog/fallback evidence after PostgreSQL or timezone-data upgrades and before enabling the environment.
 
 ## 4. Evidence schema
 
@@ -46,7 +46,12 @@ For each test: ID; UTC execution time; browser/version/build; OS/device/version;
 | ID | Scenario | Required evidence |
 |---|---|---|
 | TZ-01 | Berlin/New York spring gap | Block before request; retain input; explain zone/transition |
-| TZ-02 | Berlin/New York fall overlap | Both offsets/instants shown; explicit choice required |
+| TZ-02a | Berlin fall overlap — 2026-10-25 02:30 Europe/Berlin | Show +02:00 → 2026-10-25T00:30:00Z and +01:00 → 2026-10-25T01:30:00Z; neither preselected; Save/Enter blocked until choice; persisted instant equals either selected option |
+| TZ-02b | New York fall overlap — 2026-11-01 01:30 America/New_York | Show -04:00 → 2026-11-01T05:30:00Z and -05:00 → 2026-11-01T06:30:00Z; neither preselected; Save/Enter blocked until choice; persisted instant equals either selected option |
+| TZ-02c | Lord Howe 30-minute fall overlap — 2026-04-05 01:45 Australia/Lord_Howe | Show +11:00 → 2026-04-04T14:45:00Z and +10:30 → 2026-04-04T15:15:00Z; neither preselected; Save/Enter blocked until choice; persisted instant equals either selected option |
+| TZ-02d | Existing event stored at second overlap occurrence, opened and saved without time edits | No prompt or re-resolution; starts_at/ends_at omitted where unchanged; PostgreSQL timestamp text remains byte-identical |
+| TZ-02e | Change ambiguous wall time after making a prior occurrence choice | Prior choice is invalidated; fresh explicit choice required; no stale choice carried forward |
+| TZ-02f | Independent start/end overlap resolution | Start and end each require their own explicit choice when ambiguous; changing one does not select the other; ordering validated after combining chosen and preserved instants |
 | TZ-03 | Unrelated edit with DB seconds/microseconds | Both timestamp fields omitted; exact PostgreSQL text unchanged |
 | TZ-04 | Viewer zone differs from event zone | Editor uses event zone; unchanged instant preserved |
 | TZ-05 | Empty/unknown/rejected identifier; INSERT 22023 | Stop, explain, no substitution, picker appears |
@@ -74,8 +79,8 @@ Gate A requires committed and independently reviewed plan plus separately review
 
 ## 8. Founder-approved overlap behavior — D-OWNER-04 (2026-12-21)
 
-For a newly entered or changed ambiguous wall time during a DST overlap, show both valid occurrences with UTC offset and resulting UTC instant; require explicit user selection. No silent/default earlier/later choice. Store the selected occurrence. An unchanged existing time retains its original instant and does not prompt. Changing the create-editor timezone invalidates the prior selection and requires resolution again.
+For a newly entered or changed ambiguous wall time during a DST overlap, show both valid occurrences with UTC offset and resulting UTC instant; do not preselect either; block Save/Enter until explicit user selection. Persist the resulting UTC instant for the selected occurrence (there is no separate occurrence field). An unchanged existing time retains its original instant and does not prompt or re-resolve. A changed ambiguous value requires a fresh choice. Start and end are resolved independently. Changing the create-editor timezone invalidates the prior selection and requires resolution again.
 
 ## 9. Gate B matrix disposition
 
-The browser/OS matrix is the owner-approved D-OWNER-02 matrix, not a subset selected by the test operator. Latest-stable PASS is mandatory for every pair. Previous-stable NOT TESTED requires the documented D-OWNER-07 exception. A missing cell is not an implicit waiver. Gate B cannot be declared while a required latest-stable cell is NOT TESTED or FAIL.
+The browser/OS matrix is the owner-approved D-OWNER-02 matrix, not a subset selected by the test operator. Every cell MUST PASS the core set TZ-01, TZ-02a…f, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12 on latest stable for Gate B. TZ-05 and TZ-10…TZ-17 MUST be run on at least one designated reference cell per browser family; OS-dependent behavior must also be tested on every applicable OS pair. The evidence ledger MUST enumerate the test IDs run in each cell. All browser-executed evidence relied upon for Gate B must be no older than 30 calendar days at Gate B review. Latest-stable PASS is mandatory for every pair. Previous-stable NOT TESTED requires the documented D-OWNER-07 exception. A missing cell is not an implicit waiver. Gate B cannot be declared while a required latest-stable cell is NOT TESTED or FAIL.
