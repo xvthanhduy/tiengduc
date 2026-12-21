@@ -1,10 +1,10 @@
 # SIERRA Calendar V1 — Cloud Data Contract
 
-**Status:** C31 PROPOSED — D03 timezone amendments applied; focused independent review pending  
+**Status:** C33 PROPOSED — C32 conditions incorporated; independent review pending  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** canonical DTOs, identity, Guest import, ownership, synchronization and iframe boundary  
-**Production database:** unchanged; SQL migration remains draft and unapplied
+**Database scope:** the initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward migration required for timezone immutability and INSERT-scoped timezone membership validation has not been designed, reviewed, or applied. Production has not been accessed.
 
 ## 1. Purpose and implementation gate
 
@@ -129,11 +129,13 @@ The **instant** represented by `starts_at` and `ends_at` is authoritative. The *
 
 For a new event, the event zone is captured when the create editor opens. For an existing event, the event zone is the stored `timezone`. The editor MUST display and interpret its wall-time fields in the event zone, regardless of the viewer zone.
 
+When the create editor's selected event zone is changed before the first save, the editor MUST discard all previously resolved instants and overlap-occurrence choices derived under the former zone. It MUST then resolve the currently displayed wall-time values again under the newly selected zone. The UI MUST make the zone change visible; it MUST NOT retain an instant or occurrence choice silently across the zone change.
+
 The adapter MUST use zone-explicit resolution logic for every changed wall-time field and classify the input as **unique**, **nonexistent**, or **ambiguous** in the event zone. It MUST NOT use implicit host-local parsing or conversion, including `new Date("YYYY-MM-DDTHH:mm")`, local `Date` getters/setters, or another mechanism that silently uses the viewer's host timezone.
 
-V1 editor input precision is one minute. A field that the user did not change MUST NOT be resolved again. Its stored instant MUST be preserved exactly, including seconds and fractional seconds, or the field MUST be omitted from the update. An unrelated title, description, category, or color edit MUST NOT change either event instant.
+V1 editor input precision is one minute. A field is **unchanged** only when its current editor value is string-equal to the exact value rendered for that field when the editor opened, before any user or programmatic modification. Any different value is **changed** and MUST pass zone-explicit resolution. A field that is unchanged MUST NOT be resolved again. For an UPDATE, the adapter MUST omit each unchanged `starts_at` or `ends_at` field from the request payload; it MUST NOT parse, convert, or re-serialize the stored timestamp through JavaScript `Date`. This preserves the database instant exactly, including PostgreSQL microseconds. An unrelated title, description, category, or color edit MUST NOT change either event instant. An unrelated title, description, category, or color edit MUST NOT change either event instant.
 
-The client MUST send only an explicit UTC instant (`Z`-suffixed ISO-8601) or an ISO-8601 value with an explicit numeric offset. The database/API path MUST NOT infer an instant from a naive local timestamp or independently derive an instant using PostgreSQL `AT TIME ZONE timezone`.
+The adapter MUST send explicit UTC instants using `Z`-suffixed ISO-8601 values. The database may accept offset-bearing ISO-8601 values where the API parser supports them, but project-authored client/server code MUST NOT send naive local timestamps or rely on session-timezone interpretation. This input-format requirement is enforced at the adapter and project-authored server-code boundaries; a timestamptz column cannot reliably distinguish a naive timestamp after PostgreSQL has parsed it. The database/API path MUST NOT infer an instant from a naive local timestamp or independently derive an instant using PostgreSQL `AT TIME ZONE timezone`.
 
 The contract specifies required behavior, not a particular resolver algorithm. Any resolver implementation requires separate tests and review; reference prototypes are not approved production code.
 
@@ -155,17 +157,21 @@ After resolving changed fields and combining them with preserved unchanged insta
 
 ### 4.3 Event-zone capture and identifier validation
 
-At creation, the default event zone is the value returned by `Intl.DateTimeFormat().resolvedOptions().timeZone`. The adapter MUST reject an empty value, `undefined`, or `Etc/Unknown` before network activity. A user MAY explicitly choose another supported geographic/region timezone where the product provides that choice.
+At creation, the default event zone is the value returned by `Intl.DateTimeFormat().resolvedOptions().timeZone`. The adapter MUST reject an empty value, `undefined`, or `Etc/Unknown` before network activity. If the automatically detected identifier is rejected by Development, the UI MUST require the user to select an identifier from the Development-verified fallback picker described below. A user MAY explicitly choose another supported geographic/region timezone where the product provides that choice.
 
-The exact identifier sent by the client MUST be retained verbatim if accepted. V1 accepts aliases when the target PostgreSQL catalog accepts them; it does not claim canonical-only IANA validation. The database's exact `pg_timezone_names` membership check remains the final write guard. If PostgreSQL rejects an identifier (SQLSTATE `22023`), the client MUST stop, retain the form, and show a clear validation error. It MUST NOT silently substitute another alias or `UTC`.
+The exact identifier sent by the client MUST be retained verbatim if accepted. V1 accepts aliases when the target PostgreSQL catalog accepts them; it does not claim canonical-only IANA validation. The database's exact `pg_timezone_names` membership check remains the final INSERT guard. On UPDATE, a byte-identical, unchanged stored timezone MUST remain valid even if a later catalog change removes that identifier; catalog membership MUST NOT be re-evaluated for such an UPDATE. This behavior requires a separately reviewed forward migration. If PostgreSQL rejects an identifier (SQLSTATE `22023`), the client MUST stop, retain the form, and show a clear validation error. It MUST NOT silently substitute another alias or `UTC`.
 
 A curated picker MUST NOT offer server-dependent pseudo-zones such as `localtime`, `posixrules`, `Factory`, bare abbreviations such as `EST`/`CET`, or POSIX rule strings such as `EST5EDT`. The picker data source and refresh/version policy MUST be documented before implementation. A static list MUST NOT be assumed to remain synchronized with the Development database catalog.
 
+**F-09 — mandatory fallback behavior (OWNER APPROVED):** if the browser-detected identifier is rejected by Development, the user MUST select a timezone from a curated fallback list whose exact identifiers have been verified against the current Development catalog. The picker MUST be mandatory in this failure path; the user cannot continue with the rejected identifier. The chosen identifier MUST be stored and sent verbatim. The system MUST NOT silently substitute `UTC`, another alias, or any other timezone. If no verified choice is available, the operation MUST remain blocked and explain the issue. The source, verification date, catalog evidence and refresh/version policy for the list MUST be documented. This is a contract requirement; it does not assert that the picker or list has been implemented or runtime-tested.
+
 Zone equivalence MUST NOT be inferred from raw string equality. Offset equality at one instant is also insufficient to establish that two identifiers represent the same timezone rules. V1 MUST preserve the selected event-zone identifier and MUST NOT silently equate or canonicalize identifiers.
 
-### 4.4 Display
+### 4.4 Display and unsupported stored identifiers
 
-Calendar grids and lists place events by instant in the viewer zone. Event detail and the editor identify the event zone and show the event-zone wall time. The UI MAY also show the corresponding viewer-zone time. During an overlap, the offset or occurrence label MUST disambiguate the event time. The editor MUST make clear which event zone governs editing.
+Calendar grids and lists place events by instant in the viewer zone. Event detail and the editor identify the event zone and show the event-zone wall time. The UI MAY also show the corresponding viewer-zone time. During an overlap, the offset or occurrence label MUST disambiguate the event time. The editor MUST make clear which event zone governs editing. The viewer zone is the value returned by `Intl.DateTimeFormat().resolvedOptions().timeZone` at render time; the UI MUST refresh/re-evaluate viewer-zone placement when the page becomes visible or regains focus. The stored event-zone identifier MUST be displayed verbatim.
+
+If a stored event-zone identifier is no longer supported by the current browser/runtime, the row MUST NOT invalidate or abort the entire Cloud snapshot. The event MUST still be placed by its stored instant in the viewer zone. Detail/list UI MUST display the stored identifier verbatim and clearly mark its event-zone interpretation as unsupported. The event MUST be read-only for edits that require event-zone wall-time interpretation; deletion MAY remain available subject to normal ownership and concurrency checks. The UI MUST isolate the row-level display error and continue rendering other valid events. It MUST NOT silently replace the stored identifier.
 
 ### 4.5 Editing and timezone changes
 
@@ -179,7 +185,7 @@ V1 stores resolved instants and the event-zone identifier, not the original wall
 
 ### 4.7 Guest import and all-day policy
 
-For a legacy Guest event imported later, the original creation timezone is unknown. The import preview MUST state that limitation and ask the user to confirm the event zone to associate with those legacy events. Legacy Guest records already contain UTC ISO instants. Import MUST NOT re-resolve or rewrite those instants. The confirmed timezone is stored only as the event zone associated with the imported event; it cannot recover the unknown timezone originally used when the Guest event was created. Do not silently assume Vietnam.
+For a legacy Guest event imported later, the original creation timezone is unknown. The import preview MUST state that limitation and ask the user to confirm the event zone to associate with those legacy events. Legacy Guest records are expected to contain UTC ISO instants; the adapter MUST validate that each timestamp has an explicit `Z` suffix or numeric offset before accepting it. Naive/local timestamps MUST be rejected with a stable reason code. Import MUST NOT re-resolve or rewrite valid legacy instants. The confirmed timezone is stored only as the event zone associated with the imported event; it cannot recover the unknown timezone originally used when the Guest event was created. Do not silently assume Vietnam.
 
 **All-day events are deferred in V1.** UI cannot create/edit them; Cloud writes set `all_day=false`. The field remains reserved for a future revision. No exclusive-end semantics are claimed in V1.
 
@@ -226,8 +232,8 @@ Allowed `record_type`: `event`, `learning_plan`. Allowed `status`: `mapped`, `pe
 
 Import state transitions:
 
-1. User explicitly selects **Import Guest Calendar** and confirms the target Member account and the timezone for legacy events.
-2. Read source snapshot without modifying it. Validate records; show valid/rejected counts and preview.
+1. User explicitly selects **Import Guest Calendar** and confirms the target Member account and the timezone for legacy events. The confirmed timezone identifier MUST be persisted in the import manifest/session state before any Cloud request. Every retry MUST reuse that exact confirmed identifier; a retry MUST NOT silently prompt for or substitute a different zone. The preview MUST disclose that the event timezone is immutable in V1.
+2. Read source snapshot without modifying it. Validate records; show valid/rejected counts and preview. Every imported event timestamp MUST be an ISO-8601 timestamp ending in `Z` or containing an explicit numeric UTC offset. Naive/local timestamp strings MUST be rejected with a stable reason code; they MUST NOT be interpreted in the current host timezone.
 3. For each valid source record, create mapping and persist manifest entry with status `mapped` **before any Cloud request**. If manifest cannot be read/written, abort import before Cloud writes.
 4. Re-read source record and verify its fingerprint still matches. If it changed, stop that entry and require a fresh preview.
 5. Set `pending`, persist, then query the mapped Cloud UUID under the active user's RLS scope.
@@ -248,8 +254,8 @@ If manifest storage is unavailable, Cloud import is blocked; there is no in-memo
 - Both tables require RLS SELECT/INSERT/UPDATE/DELETE policies bound to `auth.uid() = user_id`.
 - SQL privileges are separate from RLS: explicitly revoke table privileges from `PUBLIC` and `anon`, then grant only required operations to `authenticated`.
 - Composite foreign key `(learning_plan_id,user_id)` must enforce same-owner plan linkage.
-- Database validates timezone against `pg_catalog.pg_timezone_names` by exact, case-sensitive membership as a final guard. The catalog depends on the PostgreSQL build and may include aliases, abbreviations, and special entries. The client MUST apply the narrower V1 input policy in §4.3. A rejected identifier (SQLSTATE `22023`) blocks the write with a clear validation error; the client MUST NOT retry with a substituted identifier. This membership check does not validate the correctness of the UTC instant derived by the client.
-- V1 event timezone is immutable. The database MUST reject an UPDATE that changes `calendar_events.timezone`, including direct authenticated API writes. The enforcement mechanism MUST be included in a separately reviewed SQL migration before Cloud Adapter implementation.
+- Database validates timezone against `pg_catalog.pg_timezone_names` by exact, case-sensitive membership on INSERT as a final guard. The catalog depends on the PostgreSQL build and may include aliases, abbreviations, and special entries. The client MUST apply the narrower V1 input policy in §4.3. A rejected identifier (SQLSTATE `22023`) blocks the write with a clear validation error; the client MUST NOT retry with a substituted identifier. This membership check does not validate the correctness of the UTC instant derived by the client.
+- V1 event timezone is immutable. The database MUST reject an UPDATE that changes `calendar_events.timezone`, including direct authenticated API writes. The invariant is byte-exact and case-sensitive: the final value after all applicable triggers must equal the stored old value; any byte difference is a change and MUST be rejected. This applies to authenticated API writes and all ordinary application roles, including upsert/update paths. Privileged maintenance, repair, replication and migration paths MUST NOT change the timezone unless separately authorized by an explicit owner-approved design. Deleting and recreating a row is not an update and remains subject to normal ownership and authorization controls. The enforcement mechanism MUST be included in a separately reviewed forward SQL migration before Cloud Adapter implementation. The database MUST use a distinct SQLSTATE/message for immutability violations; SQLSTATE `22023` remains reserved for invalid timezone identifiers.
 - Do not expose tokens, authorization headers or unnecessary personal data in UI errors/logs.
 
 ## 7. Account state machine
@@ -283,6 +289,7 @@ V1 concurrency token is integer `version`, not `updated_at`.
 - Read and retain the exact server `version`.
 - Update by both `id` and old `version`; request the updated row.
 - Database trigger increments version exactly once on successful update and updates `updated_at`.
+- Opening and cancelling an editor, or saving without any changed fields, MUST NOT send a Cloud request and MUST NOT increment the version.
 - Exactly one returned row with version = old version + 1: accept.
 - Zero returned rows: stale version, missing row or RLS-filtered row; reload and ask user to review. Never blind retry.
 - Any unexpected version jump or multiple rows: stop and report invariant failure.
@@ -388,13 +395,14 @@ This is a target support commitment, not evidence that the matrix has passed. Th
 
 ## 12. Current status
 
-- Cloud Data Contract: **C31 D03 timezone amendment proposed; focused independent review pending**.
-- Current Calendar UI: LocalStorage-only; no Cloud adapter.
-- SQL migration: draft only; C9 source alignment applied; NOT executed or applied.
+- Cloud Data Contract: **C33 proposed; focused independent review pending**.
+- Current Calendar UI: LocalStorage-only; no Cloud Adapter.
+- The initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward SQL migration for timezone immutability and INSERT-scoped timezone membership behavior remains to be designed, independently reviewed and runtime-validated; it has not been applied.
+- No Production database access or changes.
 - Node automated tests: no new execution evidence.
 - D03 timezone browser gates TZ-01…TZ-10: OPEN; no C31 browser tests were run.
 - Database timezone immutability enforcement: REQUIRED BY C31; SQL migration design/review and Development runtime validation remain pending.
 - Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
 
-Next gate: independent review of the C9 contract and SQL diff, followed by approved safe-Development validation. Cloud Adapter implementation remains blocked until those gates are complete.
+Next gate: independent review of this C33 contract revision. Separately design and review the forward SQL migration and execute the required Development runtime tests only after their own approval gates. Cloud Adapter implementation remains blocked until all contract, SQL, browser and runtime evidence gates are complete.
