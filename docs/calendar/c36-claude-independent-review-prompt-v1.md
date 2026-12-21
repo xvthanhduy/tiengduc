@@ -10,12 +10,12 @@ Review only these exact blobs:
 
 | Artifact | Path | Expected blob |
 |---|---|---|
-| Canonical contract | `docs/calendar/cloud-data-contract-v1.md` | `12600beeb6913b9d87fdb40f65a8f545a3570f71` |
+| Canonical contract | `docs/calendar/cloud-data-contract-v1.md` | `ffa83e9a3603567dbd47314bc767c1dea7ea7bf0` |
 | D03 test plan | `docs/calendar/d03-timezone-test-plan-v1.md` | `ec225cd1cf36d40515eea7e9d661398a9dfbfe95` |
 | Owner/technical decision record | `docs/calendar/d03-owner-and-technical-decisions-v1.md` | `5c478dd17d5a79386b99749a8cead5a7ed82f296` |
-| End-of-day checkpoint | `docs/calendar/end-of-day-checkpoint-2026-12-20.md` | `47ca33e9293a424bdaae1177b698414867f52363` |
+| End-of-day checkpoint | `docs/calendar/end-of-day-checkpoint-2026-12-20.md` | `700fb008c9904d60deb4854a2689643c4a2eaea6` |
 
-The branch head immediately before this prompt was committed: `9baba9bb9845c81e646542dbcbba9f935c33bf57`. Verify that all four blobs are present at the reviewed branch head and that the prompt commit is a descendant. If any blob differs, stop and report provenance mismatch; do not review a substitute version.
+The branch head immediately before this prompt update was committed: `9f219792bc58691260163134008b64eb74631823`. Verify that the prompt commit is a descendant of this head. Verify that all four blobs are present at the reviewed branch head and that the prompt commit is a descendant. If any blob differs, stop and report provenance mismatch; do not review a substitute version.
 
 ## Scope
 
