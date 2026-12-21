@@ -1,6 +1,6 @@
 # SIERRA Calendar V1 — Cloud Data Contract
 
-**Status:** C33 PROPOSED — C32 conditions incorporated; independent review pending  
+**Status:** C34 PROPOSED — superseding amendment appended; independent review pending  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** canonical DTOs, identity, Guest import, ownership, synchronization and iframe boundary  
@@ -104,7 +104,7 @@ The adapter MUST use explicit mapping functions; it MUST NOT spread arbitrary Gu
 | active session user ID | `user_id` | Read from verified session immediately before operation |
 | `title` | `title` | Apply D01 edge trimming and validate |
 | `description` | `description` | Null/missing becomes empty string; max 2,000 |
-| `startsAt` | `starts_at` | Resolve changed wall-time input in the event zone under §4; serialize as explicit UTC ISO string with `Z`. If unchanged, preserve the exact stored instant or omit the field from the update |
+| `startsAt` | `starts_at` | Resolve changed wall-time input in the event zone under §4; serialize as explicit UTC ISO string with `Z`. If unchanged, MUST omit the field from the update payload; never reserialize |
 | `endsAt` | `ends_at` | Same rule as `startsAt`; if unchanged, preserve the exact stored instant or omit the field from the update |
 | — | `all_day` | Always false in V1 |
 | — / captured or explicitly selected event zone | `timezone` | Capture `Intl.DateTimeFormat().resolvedOptions().timeZone` at editor creation, or use an explicit supported region/city selection; validate and store verbatim; immutable on update |
@@ -135,7 +135,7 @@ The adapter MUST use zone-explicit resolution logic for every changed wall-time 
 
 V1 editor input precision is one minute. A field is **unchanged** only when its current editor value is string-equal to the exact value rendered for that field when the editor opened, before any user or programmatic modification. Any different value is **changed** and MUST pass zone-explicit resolution. A field that is unchanged MUST NOT be resolved again. For an UPDATE, the adapter MUST omit each unchanged `starts_at` or `ends_at` field from the request payload; it MUST NOT parse, convert, or re-serialize the stored timestamp through JavaScript `Date`. This preserves the database instant exactly, including PostgreSQL microseconds. An unrelated title, description, category, or color edit MUST NOT change either event instant. An unrelated title, description, category, or color edit MUST NOT change either event instant.
 
-The adapter MUST send explicit UTC instants using `Z`-suffixed ISO-8601 values. The database may accept offset-bearing ISO-8601 values where the API parser supports them, but project-authored client/server code MUST NOT send naive local timestamps or rely on session-timezone interpretation. This input-format requirement is enforced at the adapter and project-authored server-code boundaries; a timestamptz column cannot reliably distinguish a naive timestamp after PostgreSQL has parsed it. The database/API path MUST NOT infer an instant from a naive local timestamp or independently derive an instant using PostgreSQL `AT TIME ZONE timezone`.
+The adapter MUST send explicit UTC instants using `Z`-suffixed ISO-8601 values. Project-authored client/server code MUST NOT send naive local timestamps or rely on session-timezone interpretation. Guest import offsets are normalized to the identical UTC instant ending in Z. This input-format requirement is enforced at the adapter and project-authored server-code boundaries; a timestamptz column cannot reliably distinguish a naive timestamp after PostgreSQL has parsed it. The database/API path MUST NOT infer an instant from a naive local timestamp or independently derive an instant using PostgreSQL `AT TIME ZONE timezone`.
 
 The contract specifies required behavior, not a particular resolver algorithm. Any resolver implementation requires separate tests and review; reference prototypes are not approved production code.
 
@@ -157,13 +157,13 @@ After resolving changed fields and combining them with preserved unchanged insta
 
 ### 4.3 Event-zone capture and identifier validation
 
-At creation, the default event zone is the value returned by `Intl.DateTimeFormat().resolvedOptions().timeZone`. The adapter MUST reject an empty value, `undefined`, or `Etc/Unknown` before network activity. If the automatically detected identifier is rejected by Development, the UI MUST require the user to select an identifier from the Development-verified fallback picker described below. A user MAY explicitly choose another supported geographic/region timezone where the product provides that choice.
+At creation, the default event zone is the value returned by `Intl.DateTimeFormat().resolvedOptions().timeZone`. The adapter MUST reject an empty value, `undefined`, or `Etc/Unknown` before network activity. If the automatically detected identifier is rejected by the target database environment, the UI MUST require the user to select an identifier from that environment's verified fallback picker described below. A user MAY explicitly choose another supported geographic/region timezone where the product provides that choice.
 
 The exact identifier sent by the client MUST be retained verbatim if accepted. V1 accepts aliases when the target PostgreSQL catalog accepts them; it does not claim canonical-only IANA validation. The database's exact `pg_timezone_names` membership check remains the final INSERT guard. On UPDATE, a byte-identical, unchanged stored timezone MUST remain valid even if a later catalog change removes that identifier; catalog membership MUST NOT be re-evaluated for such an UPDATE. This behavior requires a separately reviewed forward migration. If PostgreSQL rejects an identifier (SQLSTATE `22023`), the client MUST stop, retain the form, and show a clear validation error. It MUST NOT silently substitute another alias or `UTC`.
 
 A curated picker MUST NOT offer server-dependent pseudo-zones such as `localtime`, `posixrules`, `Factory`, bare abbreviations such as `EST`/`CET`, or POSIX rule strings such as `EST5EDT`. The picker data source and refresh/version policy MUST be documented before implementation. A static list MUST NOT be assumed to remain synchronized with the Development database catalog.
 
-**F-09 — mandatory fallback behavior (OWNER APPROVED):** if the browser-detected identifier is rejected by Development, the user MUST select a timezone from a curated fallback list whose exact identifiers have been verified against the current Development catalog. The picker MUST be mandatory in this failure path; the user cannot continue with the rejected identifier. The chosen identifier MUST be stored and sent verbatim. The system MUST NOT silently substitute `UTC`, another alias, or any other timezone. If no verified choice is available, the operation MUST remain blocked and explain the issue. The source, verification date, catalog evidence and refresh/version policy for the list MUST be documented. This is a contract requirement; it does not assert that the picker or list has been implemented or runtime-tested.
+**F-09 — mandatory fallback behavior (OWNER APPROVED):** if the browser-detected identifier is rejected by the target database environment, the user MUST select a timezone from a curated fallback list whose exact identifiers have been verified against that environment's current catalog. The picker MUST be mandatory in this failure path; the user cannot continue with the rejected identifier. The chosen identifier MUST be stored and sent verbatim. The system MUST NOT silently substitute `UTC`, another alias, or any other timezone. If no verified choice is available, the operation MUST remain blocked and explain the issue. The source, verification date, catalog evidence and refresh/version policy for the list MUST be documented. This is a contract requirement; it does not assert that the picker or list has been implemented or runtime-tested.
 
 Zone equivalence MUST NOT be inferred from raw string equality. Offset equality at one instant is also insufficient to establish that two identifiers represent the same timezone rules. V1 MUST preserve the selected event-zone identifier and MUST NOT silently equate or canonicalize identifiers.
 
@@ -366,7 +366,7 @@ No SQL changes or database execution are part of C3.
 | CDC-09 | Create/update/delete success requires server confirmation | API/browser evidence |
 | CDC-10 | Stale version update/delete is rejected without overwrite | Concurrent-client test |
 | CDC-11 | Iframe bridge rejects wrong origin/source/schema/replay | Security message tests |
-| CDC-12 | Timezone display/edit preserves the stored instant and correctly interprets changed wall-time input in the event zone, under timezone rules available to the client at operation time, across supported viewer zones and DST transitions. This does not promise preservation of wall-clock time after future timezone-rule changes. All TZ-01 through TZ-10 pass. | TZ gate evidence |
+| CDC-12 | Timezone display/edit preserves the stored instant and correctly interprets changed wall-time input in the event zone, under timezone rules available to the client at operation time, across supported viewer zones and DST transitions. This does not promise preservation of wall-clock time after future timezone-rule changes. All TZ-01 through TZ-17 pass. | TZ gate evidence |
 | CDC-13 | All-day events cannot be created in V1 | UI/API validation test |
 | CDC-14 | Existing Dock and Sticky Notes remain functional | Browser regression QA |
 | TZ-01 | Nonexistent gap input is blocked before network activity; input is retained and message identifies zone/transition | Browser test and network log |
@@ -374,7 +374,7 @@ No SQL changes or database execution are part of C3.
 | TZ-03 | Unchanged time fields survive unrelated edits exactly, including seconds/fractional seconds | Browser test and database read-back |
 | TZ-04 | Cross-zone edit displays/parses in event zone and preserves event timezone | Browser test with viewer/OS zone different from event zone |
 | TZ-05 | Empty/unknown/rejected identifiers block without substitution; SQLSTATE 22023 maps to a clear error | Browser test and Development negative test |
-| TZ-06 | Network/API sends explicit UTC or offset-bearing instants; no naive timestamp interpretation exists in the write path | Static review and network evidence |
+| TZ-06 | Network/API sends UTC instants ending in Z; Guest offsets normalize to the identical Z instant; no naive timestamp interpretation in write path | Static review and network evidence |
 | TZ-07 | Grid/list placement uses viewer zone; editor/detail identify event zone and disambiguate overlaps | Browser test |
 | TZ-08 | Development accepts the identifiers actually emitted by supported browsers for target user locations, including the Vietnam result observed by the supported browser | Read-only Development catalog query plus browser capture |
 | TZ-09 | Supported browser/OS matrix passes the agreed timezone test cases with browser/version evidence recorded | Browser evidence per supported version |
@@ -395,14 +395,72 @@ This is a target support commitment, not evidence that the matrix has passed. Th
 
 ## 12. Current status
 
-- Cloud Data Contract: **C33 proposed; focused independent review pending**.
+- Cloud Data Contract: **C34 proposed; focused independent review pending**.
 - Current Calendar UI: LocalStorage-only; no Cloud Adapter.
 - The initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward SQL migration for timezone immutability and INSERT-scoped timezone membership behavior remains to be designed, independently reviewed and runtime-validated; it has not been applied.
 - No Production database access or changes.
 - Node automated tests: no new execution evidence.
-- D03 timezone browser gates TZ-01…TZ-10: OPEN; no C31 browser tests were run.
+- D03 timezone browser gates TZ-01…TZ-17: OPEN; no C31 browser tests were run.
 - Database timezone immutability enforcement: REQUIRED BY C31; SQL migration design/review and Development runtime validation remain pending.
 - Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
 
 Next gate: independent review of this C33 contract revision. Separately design and review the forward SQL migration and execute the required Development runtime tests only after their own approval gates. Cloud Adapter implementation remains blocked until all contract, SQL, browser and runtime evidence gates are complete.
+
+
+---
+
+## C34 — D03 contract amendment and gate reconciliation (2026-12-21)
+
+**Status:** PROPOSED — independent review pending. This section is normative and supersedes conflicting C33 wording above. It does not authorize implementation or database changes.
+
+### 13.1 Superseding DTO and timestamp rules
+
+For UPDATE, every unchanged `starts_at` or `ends_at` field MUST be **omitted** from the request payload. “Preserve or omit” is superseded: omission is mandatory. Never reserialize an unchanged timestamp through JavaScript `Date`; this preserves PostgreSQL seconds and microseconds. Only changed wall-time fields are resolved and sent.
+
+All project-authored Cloud API timestamps MUST be UTC ISO-8601 ending in `Z`. No offset-bearing or naive timestamp is sent to Cloud. Guest import accepts RFC 3339 date-time values with mandatory `Z` or numeric `±HH:MM`; offset input is converted to the identical UTC instant and emitted with `Z`. Naive, malformed, or unsupported-precision values are rejected before import with stable reason codes `naive_timestamp`, `invalid_timestamp`, or `unsupported_precision`. If JavaScript `Date` is used, precision finer than milliseconds is rejected; an exact parser may preserve it without Date conversion. The no-naive rule applies at Adapter and project-authored server/RPC boundaries; it is not claimed as a database guarantee after PostgreSQL casts to timestamptz.
+
+A no-op edit means normalized outgoing non-time values equal stored values after D01 trimming. It MUST send no request and MUST NOT increment version. The no-Date-round-trip prohibition applies to timestamp write-payload construction; safe read-only display parsing is a separate concern.
+
+### 13.2 Timezone validation and immutability
+
+Timezone catalog membership is checked on INSERT only. An UPDATE with timezone byte-identical to OLD MUST skip membership revalidation, even if the catalog later drops that identifier. Any byte difference is a timezone change and MUST be rejected by the database, including direct authenticated API writes. The forward SQL design must specify trigger ordering and interactions. The immutability error MUST have a stable SQLSTATE distinct from `22023` and a distinct stable message; exact values are a deliverable of the independently reviewed SQL design. The client treats this error as an invariant failure, never as a picker retry.
+
+Fallback selection is per target database environment. If INSERT returns `22023`, stop and show the mandatory fallback picker. Its identifiers MUST be verified against that actual target environment's current catalog before the environment is enabled. No silent alias/UTC substitution. Store the selected identifier verbatim.
+
+If a stored timezone is unsupported by the browser/runtime, keep the event in the snapshot and place it by instant in viewer zone. Show the stored identifier as escaped text. Allow title, description, category and color edits; keep starts_at, ends_at and timezone read-only and omit timestamps from UPDATE. Delete MAY remain available under ownership/CAS. One unsupported row MUST NOT invalidate other events.
+
+Changing the create-editor zone before first successful save MUST discard prior resolutions and overlap choices, then resolve current wall-time values under the new zone.
+
+### 13.3 Guest import manifest and explicit restart
+
+Before the first Cloud request, persist `confirmed_timezone` durably in the import manifest alongside stable import ID and source-to-Cloud UUID mapping. Retry MUST reuse it; absent/unreadable value blocks retry. On `22023`, stop. The user MAY explicitly select **Restart Import with New Timezone** only after proving no Cloud row exists for the stable Cloud UUID. For ambiguous/pending entries, query and prove absence first. Existing Cloud rows MUST never be retimed by retry. Persist and audit the new timezone before any new Cloud request. Ordinary retry never changes it.
+
+### 13.4 Founder-approved F-09
+
+**D-OWNER-03 — APPROVED BY FOUNDER, 2026-12-21:** mandatory Timezone Fallback Picker when the automatically detected identifier is rejected by the target database. Verify choices against each target environment; no silent substitution; block if no verified choice exists. This is policy approval only, not implementation or runtime PASS.
+
+### 13.5 Applied migration status and forward SQL
+
+The initial Calendar migration source `20261219090000_create_sierra_calendar_cloud_v1.sql` was applied to the approved Development project; server history version `20261219172727`, name `create_sierra_calendar_cloud_v1`. D02 was applied and verified under remote history version `20261220090627`, name `fix_learning_plans_schema_version_check`. These are applied migrations, not drafts.
+
+A separate forward-only migration remains NOT designed, independently reviewed or applied. It must implement INSERT-only timezone membership, byte-exact timezone immutability, distinct stable SQLSTATE/message, reviewed trigger ordering, and proof rejected writes leave row and version unchanged. It requires independent SQL review, separate authorization before Development application, and IM-01…IM-12 runtime validation. Never rewrite applied migration history. The historical sentence “No SQL changes or database execution are part of C3” is obsolete. C34 itself performs no SQL/database operation.
+
+### 13.6 Two-stage gates
+
+**Gate A — Implementation Start:** (1) independent C34 contract review with no blocking finding; (2) committed and independently reviewed versioned D03 test plan; (3) forward SQL design independently reviewed, applied only to approved Development after separate authorization, and IM-01…IM-12 passed with evidence. Gate A permits scoped Adapter implementation only; it does not enable Cloud Sync, merge, Production or release.
+
+**Gate B — Enable/Merge/Release:** Gate A plus TZ-01…TZ-17, CDC-01…CDC-14 (including CDC-12), approved browser/OS matrix, target-environment catalog/fallback evidence, security/RLS/CAS and browser regression evidence. Merge, deployment, Production and Cloud Sync each still require explicit authorization.
+
+### 13.7 Additional acceptance gates
+
+- **TZ-11:** Unsupported stored zone does not abort snapshot; event placed by instant; escaped identifier; only non-time edits; timestamps omitted.
+- **TZ-12:** Create-editor zone switch discards old resolutions/overlap choice and re-resolves in new zone.
+- **TZ-13:** Guest import rejects naive/malformed/unsupported precision with stable reason; offset input maps to identical Z instant.
+- **TZ-14:** confirmed_timezone persisted before first request and reused; missing value blocks retry.
+- **TZ-15:** Explicit new-zone restart only after Cloud row absence proven; existing Cloud row cannot be retimed.
+- **TZ-16:** Fallback list verified against actual target catalog; INSERT 22023 triggers picker; no silent substitution.
+- **TZ-17:** No-op sends no request/version bump; viewer-zone refresh and escaped verbatim identifier verified.
+- **IM-01…IM-12:** Explicit tests for INSERT-only membership, byte-exact immutability, distinct error, trigger order, and unchanged row/version on rejection.
+
+**C34 status:** proposed; independent review pending. D03 remains OPEN. Cloud Adapter remains BLOCKED. No app code, SQL, database, Supabase settings, Production, PR, merge or deployment changes are authorized.
