@@ -391,7 +391,7 @@ The owner-approved target support matrix for V1 is:
 | Firefox | Windows, macOS |
 | Safari | macOS, iOS |
 
-This is a target support commitment, not evidence that the matrix has passed. The supported browser and OS versions used for each test MUST be recorded. The supported browser and OS versions used for each test MUST be recorded under Founder-approved D-OWNER-06 and Technical Lead implementation rules D-TECH-07…09 in C37. No browser is considered validated solely because Node.js produced matching results.
+This is a target support commitment, not evidence that the matrix has passed. The supported browser and OS versions used for each test MUST be recorded under Founder-approved D-OWNER-06 and Technical Lead implementation rules D-TECH-07…09 in C37. No browser is considered validated solely because Node.js produced matching results.
 
 ## 12. Current status
 
