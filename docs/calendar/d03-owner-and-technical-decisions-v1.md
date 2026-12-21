@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-21 | **Branch:** `feature/sierra-calendar-cloud-v1`
 
-## Founder-approved
+## Founder-approved decisions
+
+
 
 ### D-OWNER-03 — F-09 Timezone Fallback Picker
 **APPROVED BY FOUNDER — 2026-12-21.** If the browser-detected timezone is rejected by the target database, require a mandatory fallback picker. Verify exact choices against each target environment's current catalog before enabling that environment. No silent substitution; block if no verified option exists; store chosen identifier verbatim. Policy approval is not runtime evidence.
@@ -22,7 +24,7 @@ After 22023, stop import. A user may explicitly restart with a new zone only aft
 Keep event in snapshot and place by instant in viewer zone; display stored identifier as escaped text. Permit title/description/category/color edits only; starts_at, ends_at and timezone read-only and timestamps omitted from UPDATE. Delete may remain available under ownership/CAS. One unsupported row cannot invalidate the snapshot.
 
 ## Authority boundary
-The initial authority statement above is superseded by the Founder ratifications and authority update below. D-TECH-04…06 remain Technical Lead decisions under delegation, with D-TECH-04 ratified by D-OWNER-05. None authorizes SQL execution, DB changes, Adapter implementation, merge, Production, release or runtime PASS.
+The obsolete initial authority statement has been superseded by the Founder ratifications and authority update in this record. D-TECH-04…06 remain Technical Lead decisions under delegation, with D-TECH-04 ratified by D-OWNER-05. None authorizes SQL execution, DB changes, Adapter implementation, merge, Production, release or runtime PASS.
 
 
 ---
@@ -52,10 +54,26 @@ D-OWNER-03, D-OWNER-04, D-OWNER-05, D-OWNER-06 and D-OWNER-07 are Founder-approv
 ## C36 — Technical interpretation and evidence rules
 
 ### D-TECH-07 — Browser version cutoff and Safari compatibility
-Under delegated technical judgment, “latest stable” is measured at the recorded Gate B review cutoff (UTC), using the vendor's official stable channel. A major released after that cutoff does not retroactively invalidate that review; a major released before it must be represented. Firefox ESR is outside “stable major” unless Founder separately adds it. Safari evidence records both Safari and OS builds. The immediately previous Safari major is tested on a corresponding previous OS only if that OS remains security-supported; otherwise the cell is NOT TESTED and requires the D-OWNER-07 case-specific Founder exception. The Technical Lead records any material timezone implementation change based on vendor notes or reproducible changes in covered Intl/timezone behavior; uncertainty is material.
+Under delegated technical judgment, “latest stable” is measured at the vendor's official stable channel at the UTC cutoff recorded when the Gate B review starts. The cutoff MUST be committed or otherwise immutably timestamped before evidence is assessed and MUST NOT be backdated. Gate B MUST be decided within 7 calendar days after cutoff. A new stable major released after cutoff but before the Gate B decision invalidates the review; establish a new cutoff and refresh affected evidence. If the decision is not made within 7 days, establish a new cutoff and re-check for new releases. A new stable major released after Gate B passes but before Cloud Sync enablement requires affected browser evidence to be refreshed and revalidated before enablement. No post-cutoff release is grandfathered. This rule preserves the unqualified D-OWNER-07 requirement to rerun after a new stable major; it does not narrow or waive Founder policy. Firefox ESR is outside “stable major” unless Founder separately adds it. Safari evidence records both Safari and OS builds. The immediately previous Safari major is tested on a corresponding previous OS only if that OS remains security-supported; otherwise the cell is NOT TESTED and requires the D-OWNER-07 case-specific Founder exception. The Technical Lead records any material timezone implementation change based on vendor notes or reproducible changes in covered Intl/timezone behavior; uncertainty is material.
 
 ### D-TECH-08 — Browser matrix case allocation
-Every browser/OS cell runs and passes TZ-01, TZ-02a…f, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12 on latest stable. TZ-05 and TZ-10…TZ-17 run on at least one designated reference cell per browser family; OS-dependent behavior also runs on every applicable OS pair. The evidence ledger enumerates cases per cell. All browser-executed evidence relied upon for Gate B is subject to the 30-calendar-day freshness requirement.
+The seven D-OWNER-02 browser/OS pairs produce fourteen version/OS cells across latest and immediately previous stable. All fourteen cells run the core set TZ-01, TZ-02a…f, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12. Every latest-stable OS pair additionally runs OS-dependent TZ-05, TZ-08, TZ-16 and TZ-17. The latest-stable reference cells are Chrome/Windows, Edge/Windows, Firefox/Windows and Safari/macOS; each runs TZ-10, TZ-11, TZ-13, TZ-14 and TZ-15. The test plan defines PASS/NOT TESTED/FAIL dispositions. Any FAIL in a required latest- or previous-stable cell blocks Gate B. All browser evidence relied upon for Gate B is subject to the 30-calendar-day freshness requirement.
 
 ### C36 supersession and record hygiene
 The earlier statement that D-OWNER-03 is the only Founder-approved decision is superseded. D-OWNER-03…07 are Founder-approved as recorded below. D-OWNER-04 uses the same “APPROVED BY FOUNDER” label as D-OWNER-05…07. D-OWNER-03 was recorded in C34; C35 records D-OWNER-04…07. D-OWNER-01/02 remain recorded in their existing owner-decision source and are not silently reclassified here.
+
+
+### D-TECH-09 — Gate B cutoff and exception administration
+The Gate B cutoff is recorded at review start, before evidence assessment, as an immutable UTC timestamp in the review record. The decision window is seven calendar days. A new stable major before the decision invalidates the review; a late decision requires a new cutoff. A new stable major after Gate B but before enablement requires revalidation. Previous-stable NOT TESTED exceptions are recorded as uniquely identified entries in this decision record or a linked versioned exception ledger, with the exact cell/test IDs, reason, impact, compensating evidence, Founder approval, approval timestamp, expiry and evidence reference. The exception must remain valid at Gate B decision and enablement. An exception cannot waive FAIL or remove a matrix cell. Removing a cell or version requires a separate Founder decision changing the supported matrix/version policy.
+
+## C37 — Review finding remediation and supersession
+
+- The C36 independent review is **PASS WITH CONDITIONS — 0 BLOCKER, 0 HIGH, 4 MEDIUM, 5 LOW, 4 INFO**; provenance matched the four expected blobs. The review report observed the C35 artifacts but did not have expected C35 blob IDs supplied, so the earlier checkpoint phrase “provenance matched expected C35 blobs” must not be repeated.
+- M-01 is CLOSED. N-01…N-04, L-A…L-E and INFO-D are addressed or explicitly retained as requiring Founder decision in the C37 documentation amendment.
+- D-TECH-07 is a stricter technical implementation of D-OWNER-07, not an exception: no post-cutoff major release is grandfathered.
+- D-TECH-08 defines the exact 14 version/OS cell allocation; the plan is normative for case allocation.
+- D-TECH-09 defines review cutoff, exception record mechanics and expiry; it does not waive Founder decisions or authorize implementation.
+
+## C37 authority and supersession correction
+
+The earlier supersession sentence is corrected: D-OWNER-03…07 are recorded in this document (D-OWNER-03 at §1; D-OWNER-04…07 at §30–49). D-OWNER-03 was originally recorded in C34; D-OWNER-04…07 were recorded in C35. D-OWNER-01/02 remain in their existing owner-decision source. D-OWNER-04…07 are Founder-approved; D-TECH-07…09 are Technical Lead decisions under delegated engineering judgment and are not Founder approvals.
