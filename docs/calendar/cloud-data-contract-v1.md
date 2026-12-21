@@ -10,7 +10,7 @@
 
 This contract defines the boundary between the Calendar UI, Guest LocalStorage, the existing Supabase session/client, and proposed Member-owned tables.
 
-It is a design contract, not implementation authorization. C31 records the owner-approved D03 policy and proposed contract requirements. It does not authorize application-code changes, SQL execution, database changes, `main`, or deployment. Cloud Adapter work remains blocked pending focused independent review, separately reviewed SQL alignment, and required runtime evidence.
+It is a design contract, not a standing implementation authorization. Founder ratification D-OWNER-05 establishes that passing Gate A makes scoped Adapter implementation eligible; a separate explicit Founder go-ahead is still required before work begins. Gate A does not enable Cloud Sync, merge, Production, deployment or release. C35 records D-OWNER-03…07. SQL execution, database changes, `main`, merge and deployment each remain subject to separate authorization.
 
 Normative terms **MUST**, **MUST NOT**, **SHOULD** and **MAY** are requirements for V1.
 
@@ -395,7 +395,7 @@ This is a target support commitment, not evidence that the matrix has passed. Th
 
 ## 12. Current status
 
-- Cloud Data Contract: **C34 proposed; focused independent review pending**.
+- Cloud Data Contract: **C35 proposed; focused independent review pending**.
 - Current Calendar UI: LocalStorage-only; no Cloud Adapter.
 - The initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward SQL migration for timezone immutability and INSERT-scoped timezone membership behavior remains to be designed, independently reviewed and runtime-validated; it has not been applied.
 - No Production database access or changes.
@@ -405,7 +405,7 @@ This is a target support commitment, not evidence that the matrix has passed. Th
 - Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
 
-Next gate: independent review of this C33 contract revision. Separately design and review the forward SQL migration and execute the required Development runtime tests only after their own approval gates. Cloud Adapter implementation remains blocked until all contract, SQL, browser and runtime evidence gates are complete.
+Next gate: focused independent review of the C35 decision clarifications and test-plan policy. Gate A makes Adapter implementation eligible, but a separate Founder go-ahead is required after Gate A passes. Gate B remains required before Cloud Sync, merge, Production or release.
 
 
 ---
@@ -464,3 +464,24 @@ A separate forward-only migration remains NOT designed, independently reviewed o
 - **IM-01…IM-12:** Explicit tests for INSERT-only membership, byte-exact immutability, distinct error, trigger order, and unchanged row/version on rejection.
 
 **C34 status:** proposed; independent review pending. D03 remains OPEN. Cloud Adapter remains BLOCKED. No app code, SQL, database, Supabase settings, Production, PR, merge or deployment changes are authorized.
+
+
+---
+
+## C35 — Founder decision ratifications and browser evidence policy (2026-12-21)
+
+**Status:** Founder decisions recorded; independent consistency review pending. This section supersedes conflicting gate-authority, overlap, browser-version and NOT TESTED wording above.
+
+### D-OWNER-05 — D-TECH-04 ratification
+Founder ratifies the Gate A / Gate B split. Gate A makes scoped Cloud Adapter implementation eligible, not automatically authorized. A separate explicit Founder go-ahead is required before implementation starts. Gate A does not enable Cloud Sync, merge, deployment, Production or release. Gate B and separate action authorizations remain mandatory.
+
+### D-OWNER-06 / D-OWNER-07 — browser policy
+For every D-OWNER-02 browser/OS pair, latest stable and immediately previous stable major are in scope on a currently security-supported OS. Every pair must PASS on latest stable for Gate B. Previous stable may be NOT TESTED only under a written, case-specific Founder exception with reason, impact, compensating evidence and expiry. FAIL cannot be relabelled NOT TESTED. TZ-09 evidence expires after 30 calendar days and must be rerun after a new stable major or material browser/OS timezone change. Catalog/fallback evidence is refreshed after PostgreSQL/tzdata upgrades and before enabling an environment.
+
+### D-OWNER-04 — DST overlap occurrence
+For every newly entered or changed ambiguous wall time, present both valid occurrences with UTC offsets and resulting UTC instants; require explicit selection. No default or silent earlier/later choice. Store the selected occurrence. An unchanged existing event preserves its existing instant without reprompting. Changing the create-editor zone discards the prior choice and requires resolution again.
+
+### Binding test plan
+The approved test plan is `docs/calendar/d03-timezone-test-plan-v1.md`. Its version-policy and NOT TESTED sections are normative. The exact contract and plan blob IDs must be recorded together in the C35 independent-review prompt/report; a review of an earlier blob does not approve a later amendment.
+
+**Implementation authority:** Gate A passing is eligibility only. Adapter work begins only after separate explicit Founder authorization. D03 and Cloud Adapter remain otherwise governed by the two-stage gates.
