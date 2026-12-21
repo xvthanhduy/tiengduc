@@ -1,6 +1,6 @@
 # SIERRA Calendar V1 — Cloud Data Contract
 
-**Status:** C34 PROPOSED — superseding amendment appended; independent review pending  
+**Status:** C36 documentation amendment proposed; independent review pending  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** canonical DTOs, identity, Guest import, ownership, synchronization and iframe boundary  
@@ -448,7 +448,7 @@ A separate forward-only migration remains NOT designed, independently reviewed o
 
 ### 13.6 Two-stage gates
 
-**Gate A — Implementation Start:** (1) independent C34 contract review with no blocking finding; (2) committed and independently reviewed versioned D03 test plan; (3) forward SQL design independently reviewed, applied only to approved Development after separate authorization, and IM-01…IM-12 passed with evidence. Gate A permits scoped Adapter implementation only; it does not enable Cloud Sync, merge, Production or release.
+**Gate A — Implementation Eligibility:** (1) an independent review, with no blocking finding, of the contract blob current at the time Gate A is assessed; (2) a committed and independently reviewed versioned D03 test plan bound to the reviewed contract; (3) forward SQL design independently reviewed, applied only to approved Development after separate authorization, and IM-01…IM-12 passed with evidence. Passing Gate A makes scoped Adapter implementation eligible to begin; it does not authorize work to begin. A separate explicit Founder go-ahead is required before Adapter implementation starts. Gate A does not enable Cloud Sync, merge, Production, deployment or release.
 
 **Gate B — Enable/Merge/Release:** Gate A plus TZ-01…TZ-17, CDC-01…CDC-14 (including CDC-12), approved browser/OS matrix, target-environment catalog/fallback evidence, security/RLS/CAS and browser regression evidence. Merge, deployment, Production and Cloud Sync each still require explicit authorization.
 
@@ -470,18 +470,30 @@ A separate forward-only migration remains NOT designed, independently reviewed o
 
 ## C35 — Founder decision ratifications and browser evidence policy (2026-12-21)
 
-**Status:** Founder decisions recorded; independent consistency review pending. This section supersedes conflicting gate-authority, overlap, browser-version and NOT TESTED wording above.
+**Status:** C35 Founder decisions recorded; C36 documentation clarifications proposed for independent review. This section supersedes conflicting gate-authority, overlap, browser-version and NOT TESTED wording above.
 
 ### D-OWNER-05 — D-TECH-04 ratification
 Founder ratifies the Gate A / Gate B split. Gate A makes scoped Cloud Adapter implementation eligible, not automatically authorized. A separate explicit Founder go-ahead is required before implementation starts. Gate A does not enable Cloud Sync, merge, deployment, Production or release. Gate B and separate action authorizations remain mandatory.
 
 ### D-OWNER-06 / D-OWNER-07 — browser policy
-For every D-OWNER-02 browser/OS pair, latest stable and immediately previous stable major are in scope on a currently security-supported OS. Every pair must PASS on latest stable for Gate B. Previous stable may be NOT TESTED only under a written, case-specific Founder exception with reason, impact, compensating evidence and expiry. FAIL cannot be relabelled NOT TESTED. TZ-09 evidence expires after 30 calendar days and must be rerun after a new stable major or material browser/OS timezone change. Catalog/fallback evidence is refreshed after PostgreSQL/tzdata upgrades and before enabling an environment.
+For every D-OWNER-02 browser/OS pair, latest stable and immediately previous stable major are in scope on a currently security-supported OS. “Latest stable” means the vendor's official stable channel as of the Gate B review cutoff, recorded as a UTC timestamp; a major released after that cutoff does not retroactively invalidate the reviewed evidence. For Gate B, every pair MUST PASS on the latest stable major as of that cutoff. Previous stable may be NOT TESTED only under a written, case-specific Founder exception with reason, impact, compensating evidence and expiry. FAIL cannot be relabelled NOT TESTED. All browser-executed evidence used for Gate B, including TZ-01…TZ-08 and TZ-10…TZ-17, must be no older than 30 calendar days at Gate B review and must be rerun after a new stable major released before the cutoff or a material browser/OS timezone implementation change. The Technical Lead determines and records materiality using vendor release notes and/or reproducible changes to Intl/timezone behavior for covered zones; uncertainty is treated as material. Catalog/fallback evidence is refreshed after PostgreSQL/tzdata upgrades and before enabling an environment.
 
 ### D-OWNER-04 — DST overlap occurrence
-For every newly entered or changed ambiguous wall time, present both valid occurrences with UTC offsets and resulting UTC instants; require explicit selection. No default or silent earlier/later choice. Store the selected occurrence. An unchanged existing event preserves its existing instant without reprompting. Changing the create-editor zone discards the prior choice and requires resolution again.
+For every newly entered or changed ambiguous wall time, present both valid occurrences with UTC offsets and resulting UTC instants; require explicit selection and do not preselect either option. Save/Enter MUST remain blocked until selection. Persist the UTC instant corresponding to the selected occurrence; V1 has no separate occurrence field. An unchanged existing event preserves its existing instant without reprompting or re-resolution. Changing the create-editor zone discards the prior choice and requires resolution again.
 
 ### Binding test plan
 The approved test plan is `docs/calendar/d03-timezone-test-plan-v1.md`. Its version-policy and NOT TESTED sections are normative. The exact contract and plan blob IDs must be recorded together in the C35 independent-review prompt/report; a review of an earlier blob does not approve a later amendment.
 
 **Implementation authority:** Gate A passing is eligibility only. Adapter work begins only after separate explicit Founder authorization. D03 and Cloud Adapter remain otherwise governed by the two-stage gates.
+
+### C36 — Gate, browser evidence and overlap test clarifications
+
+**Gate A wording and review binding:** All Gate A references in this contract use “implementation eligibility,” never “permits implementation.” Gate A criterion (1) is an independent review, with no blocking finding, of the exact contract blob current when Gate A is assessed. A review of C34 or any superseded blob cannot satisfy this criterion. Passing Gate A is not implementation authorization; separate explicit Founder go-ahead remains required.
+
+**Browser version reference point:** “Latest stable” is the vendor's official stable channel at the recorded Gate B review cutoff (UTC). The review record MUST identify the cutoff timestamp and vendor release/build. A stable major released after the cutoff does not invalidate that Gate B review; a release before the cutoff requires evidence for that release. Firefox ESR is excluded from “stable major” unless Founder separately adds it to the supported policy. Safari version evidence MUST identify its Safari build and paired OS build. Where a Safari major cannot be installed on the same currently security-supported OS as the latest major, test the immediately previous Safari major on the corresponding previous OS release only if that OS remains security-supported; otherwise record NOT TESTED and obtain the D-OWNER-07 case-specific Founder exception. Do not claim unsupported cross-installation.
+
+**Material timezone implementation change:** The Technical Lead records the determination and evidence. A change is material if vendor release notes, OS/browser release notes, or reproducible comparison indicates a change to Intl.DateTimeFormat behavior, emitted timezone identifiers, offset calculation, or transition behavior for any covered zone. If uncertain, treat it as material and rerun affected browser evidence.
+
+**Per-cell browser test set and freshness:** Every browser/OS matrix cell MUST PASS the core browser set TZ-01, TZ-02, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12 on its latest-stable version for Gate B. TZ-05 and TZ-10…TZ-17 MUST be run on at least one designated reference cell per browser family; OS-dependent behavior must additionally be covered on each applicable OS pair. The evidence ledger MUST identify the exact cases run in every cell. All browser-executed evidence relied upon for Gate B must be no older than 30 calendar days at Gate B review. The version cutoff and freshness rules do not waive any FAIL or required NOT TESTED disposition.
+
+**TZ-02 overlap assertions:** The test plan's TZ-02a…TZ-02f cases and pinned UTC expectations are normative. No option may be preselected; Save/Enter is blocked until explicit selection; each choice must persist its corresponding UTC instant; unchanged stored occurrences must not prompt or re-resolve; a changed ambiguous value requires a fresh choice; start and end are resolved independently; and Lord Howe's 30-minute overlap is included.
