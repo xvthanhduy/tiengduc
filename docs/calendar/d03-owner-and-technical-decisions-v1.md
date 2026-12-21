@@ -2,8 +2,7 @@
 
 **Date:** 2026-12-21 | **Branch:** `feature/sierra-calendar-cloud-v1`
 
-## Founder-approved decisions
-
+## Founder-approved decision — D-OWNER-03
 
 
 ### D-OWNER-03 — F-09 Timezone Fallback Picker
@@ -24,12 +23,12 @@ After 22023, stop import. A user may explicitly restart with a new zone only aft
 Keep event in snapshot and place by instant in viewer zone; display stored identifier as escaped text. Permit title/description/category/color edits only; starts_at, ends_at and timezone read-only and timestamps omitted from UPDATE. Delete may remain available under ownership/CAS. One unsupported row cannot invalidate the snapshot.
 
 ## Authority boundary
-The obsolete initial authority statement has been superseded by the Founder ratifications and authority update in this record. D-TECH-04…06 remain Technical Lead decisions under delegation, with D-TECH-04 ratified by D-OWNER-05. None authorizes SQL execution, DB changes, Adapter implementation, merge, Production, release or runtime PASS.
+This section states the authority boundary for the Technical Lead decisions listed above; Founder ratifications are recorded separately below. D-TECH-04…06 remain Technical Lead decisions under delegation, with D-TECH-04 ratified by D-OWNER-05. None authorizes SQL execution, DB changes, Adapter implementation, merge, Production, release or runtime PASS.
 
 
 ---
 
-## Founder ratifications and D03 policy decisions — 2026-12-21
+## Additional Founder-approved decisions — ratifications and D03 policy — 2026-12-21
 
 ### D-OWNER-05 — Ratification of D-TECH-04 (two-stage gate authority)
 **RATIFIED BY FOUNDER — 2026-12-21.** The Gate A / Gate B split in D-TECH-04 is approved as the project governance model. Passing Gate A makes scoped Cloud Adapter implementation **eligible to start**, but does not itself authorize work to begin. A separate explicit Founder go-ahead is required before Adapter implementation starts. Gate A never enables Cloud Sync, merge, deployment, Production access or release. Gate B and the existing separate authorization requirements remain mandatory. This resolves the apparent conflict between “eligible” and “authorized”: Gate A establishes eligibility; Founder authorization starts the work.
@@ -60,7 +59,7 @@ Under delegated technical judgment, “latest stable” is measured at the vendo
 The seven D-OWNER-02 browser/OS pairs produce fourteen version/OS cells across latest and immediately previous stable. All fourteen cells run the core set TZ-01, TZ-02a…f, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12. Every latest-stable OS pair additionally runs OS-dependent TZ-05, TZ-08, TZ-16 and TZ-17. The latest-stable reference cells are Chrome/Windows, Edge/Windows, Firefox/Windows and Safari/macOS; each runs TZ-10, TZ-11, TZ-13, TZ-14 and TZ-15. The test plan defines PASS/NOT TESTED/FAIL dispositions. Any FAIL in a required latest- or previous-stable cell blocks Gate B. All browser evidence relied upon for Gate B is subject to the 30-calendar-day freshness requirement.
 
 ### C36 supersession and record hygiene
-The earlier statement that D-OWNER-03 is the only Founder-approved decision is superseded. D-OWNER-03…07 are Founder-approved as recorded below. D-OWNER-04 uses the same “APPROVED BY FOUNDER” label as D-OWNER-05…07. D-OWNER-03 was recorded in C34; C35 records D-OWNER-04…07. D-OWNER-01/02 remain recorded in their existing owner-decision source and are not silently reclassified here.
+D-OWNER-03 was recorded in C34. D-OWNER-04…07 were recorded in C35 and are Founder-approved. D-OWNER-01/02 remain in their existing owner-decision source and are not silently reclassified here.
 
 
 ### D-TECH-09 — Gate B cutoff and exception administration
