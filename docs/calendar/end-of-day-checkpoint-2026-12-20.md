@@ -148,9 +148,9 @@ Branch: feature/sierra-calendar-cloud-v1
 C36 independent review: PASS WITH CONDITIONS (0 blocker, 0 high, 4 MEDIUM, 5 LOW, 4 INFO). Provenance verified at head 7dc1b9b9cceb62273bf9f3605e99f82acf13e810. M-01 closed. Review report: c36-independent-documentation-and-gate-review-v1.md.
 
 Review the current C37 documentation blobs, not C31/C34 or earlier versions:
-- Contract: ceaf404141f84db425d6c2cb0a8e87c2b512797e
-- D03 test plan: 164787083183a8b23d21905cf6c5e56b89cda220
-- Decision record: b9d7e6d46bcbc3b31ba98d683a5383c93777d360
+- Contract: c1bdd2dfe4140610e68f70968a696d31a38e0e73
+- D03 test plan: d5be16981773bc3bd81067212d4ff0398b073358
+- Decision record: a9b334b6558ef0d1c9e7ede896c5fbc6fc485072
 
 C37 addresses N-01…N-04 and L-A…L-E/INFO-D. Obtain an independent read-only review of the exact current contract, plan, decision record and checkpoint blobs. Verify branch ancestry and blob IDs before content review. Do not claim PASS without evidence.
 
