@@ -30,6 +30,8 @@ This is target coverage, not passed evidence.
 
 The Founder-approved policy is to test latest and immediately previous stable major for every D-OWNER-02 pair on a currently security-supported OS, recording exact build and environment evidence. The detailed cutoff and Safari compatibility rules below are Technical Lead implementation rules (D-TECH-07), not additional Founder-approved exceptions.
 
+### Technical implementation rules — D-TECH-07
+
 For every D-OWNER-02 browser/OS pair, test the latest stable major and immediately previous stable major on a currently security-supported OS release. “Latest stable” means the vendor's official stable channel at the UTC cutoff recorded when the Gate B review starts. The cutoff MUST be committed or otherwise immutably timestamped before evidence is assessed and MUST NOT be backdated. Gate B MUST be decided within 7 calendar days after the cutoff. If a new stable major is released after cutoff but before the Gate B decision, the review is invalidated: establish a new cutoff and refresh affected evidence against the new latest stable. If the decision is not made within 7 days, establish a new cutoff and re-check for new releases. If a new stable major is released after Gate B passes but before Cloud Sync is enabled, affected browser evidence MUST be refreshed and revalidated before enablement. No post-cutoff release is grandfathered. Record the cutoff timestamp, vendor channel, exact browser build, OS version/build, device class and test date. Firefox ESR is excluded from “stable major” unless Founder separately adds it. For Safari, record Safari build and paired OS build. If the previous Safari major cannot run on the same currently security-supported OS as the latest major, test it on the corresponding previous OS release only if that OS remains security-supported; otherwise record NOT TESTED and obtain the case-specific D-OWNER-07 Founder exception. Capture the browser-emitted timezone exactly. Record ICU/tzdb only when reliably exposed; otherwise record “not exposed,” never infer. Record database environment, PostgreSQL version, catalog query timestamp and exact membership result.
 
 ### NOT TESTED disposition — D-OWNER-07 (Founder-approved, 2026-12-21)
@@ -37,7 +39,11 @@ For every D-OWNER-02 browser/OS pair, test the latest stable major and immediate
 - Every matrix pair MUST PASS on the latest stable major for Gate B. NOT TESTED/unavailable/omitted is not acceptable for latest stable.
 - Previous stable major may be NOT TESTED only with a written, case-specific Founder exception: reason, impact, compensating evidence and expiry. Otherwise Gate B remains blocked.
 - FAIL cannot be relabelled NOT TESTED; fix and retest, or obtain a separate Founder decision changing the supported matrix.
-- All browser-executed evidence relied upon for Gate B must be no older than 30 calendar days at Gate B review. The cutoff/7-day rule above applies in addition to this freshness limit. A new stable major before Gate B decision invalidates the review; a new major after Gate B but before Cloud Sync enablement requires revalidation before enablement. Rerun affected evidence after a material browser/OS timezone implementation change. The Technical Lead records materiality using vendor release notes and/or reproducible changes to Intl/timezone behavior for covered zones; uncertainty is treated as material. Refresh catalog/fallback evidence after PostgreSQL or timezone-data upgrades and before enabling the environment.
+
+### Technical evidence freshness — D-TECH-07
+
+All browser-executed evidence relied upon for Gate B must be no older than 30 calendar days at Gate B review. The cutoff/7-day rule above applies in addition to this freshness limit. A new stable major before Gate B decision invalidates the review; a new major after Gate B but before Cloud Sync enablement requires revalidation before enablement. Rerun affected evidence after a material browser/OS timezone implementation change. The Technical Lead records materiality using vendor release notes and/or reproducible changes to Intl/timezone behavior for covered zones; uncertainty is treated as material. Refresh catalog/fallback evidence after PostgreSQL or timezone-data upgrades and before enabling the environment.
+
 
 ## 4. Evidence schema
 
@@ -83,19 +89,19 @@ Gate A requires (1) independent review with no blocking finding of the exact cur
 
 For a newly entered or changed ambiguous wall time during a DST overlap, show both valid occurrences with UTC offset and resulting UTC instant; do not preselect either; block Save/Enter until explicit user selection. Persist the resulting UTC instant for the selected occurrence (there is no separate occurrence field). An unchanged existing time retains its original instant and does not prompt or re-resolve. A changed ambiguous value requires a fresh choice. Start and end are resolved independently. Changing the create-editor timezone invalidates the prior selection and requires resolution again.
 
-## 9.1 Explicit browser/version cell allocation
+## 9. Explicit browser/version cell allocation
 
 The owner-approved matrix contains seven browser/OS pairs. Each pair has two version cells (latest stable and immediately previous stable), for fourteen version/OS cells. The following allocation is normative:
 
-| Browser | OS | Reference cell for family | Required cases on latest AND previous stable |
+| Browser | OS | Reference cell for family | Required cases per version cell |
 |---|---|---|---|
-| Chrome | Windows | Chrome-Windows | Core set below; TZ-10…TZ-15 |
-| Chrome | macOS | — | Core set below; OS-dependent cases only |
-| Edge | Windows | Edge-Windows | Core set below; TZ-10…TZ-15 |
-| Firefox | Windows | Firefox-Windows | Core set below; TZ-10…TZ-15 |
-| Firefox | macOS | — | Core set below; OS-dependent cases only |
-| Safari | macOS | Safari-macOS | Core set below; TZ-10…TZ-15 |
-| Safari | iOS | — | Core set below; OS-dependent cases only |
+| Chrome | Windows | Chrome-Windows | Core set on both versions; TZ-10…TZ-15 on latest only |
+| Chrome | macOS | — | Core set on both versions; OS-dependent set on latest only |
+| Edge | Windows | Edge-Windows | Core set on both versions; TZ-10…TZ-15 on latest only |
+| Firefox | Windows | Firefox-Windows | Core set on both versions; TZ-10…TZ-15 on latest only |
+| Firefox | macOS | — | Core set on both versions; OS-dependent set on latest only |
+| Safari | macOS | Safari-macOS | Core set on both versions; TZ-10…TZ-15 on latest only |
+| Safari | iOS | — | Core set on both versions; OS-dependent set on latest only |
 
 **Core set on all 14 version/OS cells:** TZ-01, TZ-02a…f, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12. TZ-09 is the version/matrix evidence record for every cell and is not a substitute for the scenario cases.
 
@@ -105,9 +111,9 @@ The owner-approved matrix contains seven browser/OS pairs. Each pair has two ver
 
 A previous-stable cell is PASS only if every core case listed above passes. A latest-stable cell is PASS only if every core case and every OS-dependent case applicable to that pair passes. The four named family reference cells additionally require the family reference-cell set. Missing required cases are NOT TESTED, not PASS. Any FAIL in any required latest- or previous-stable cell blocks Gate B. A previous-stable NOT TESTED exception does not waive a FAIL.
 
-## 9. Gate B matrix disposition
+## 10. Gate B matrix disposition
 
-The browser/OS matrix is the owner-approved D-OWNER-02 matrix, not a subset selected by the test operator. Apply the exact 14-cell allocation in §9.1. Latest-stable and previous-stable required-case dispositions are defined there. Previous-stable NOT TESTED is permitted only with the documented case-specific Founder exception under D-OWNER-07; record the exception ID in the decision record and evidence ledger. Any FAIL in any required cell (latest or previous stable) blocks Gate B. FAIL cannot be relabelled NOT TESTED. A missing required case is NOT TESTED. Gate B cannot be declared while any latest-stable cell has a required case NOT TESTED/FAIL, or any previous-stable required case is FAIL or lacks an applicable Founder exception.
+The browser/OS matrix is the owner-approved D-OWNER-02 matrix, not a subset selected by the test operator. Apply the exact 14-cell allocation in §9. Latest-stable and previous-stable required-case dispositions are defined there. Previous-stable NOT TESTED is permitted only with the documented case-specific Founder exception under D-OWNER-07; record the exception ID in the decision record and evidence ledger. Any FAIL in any required cell (latest or previous stable) blocks Gate B. FAIL cannot be relabelled NOT TESTED. A missing required case is NOT TESTED. Gate B cannot be declared while any latest-stable cell has a required case NOT TESTED/FAIL, or any previous-stable required case is FAIL or lacks an applicable Founder exception.
 
 ### Founder exception record and expiry
 
