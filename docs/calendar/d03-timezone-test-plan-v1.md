@@ -1,6 +1,6 @@
 # SIERRA Calendar — D03 Timezone Test Plan V1
 
-**Status:** C38 documentation remediation of C37 review findings; NOT EXECUTED. C38 independent review pending; browser/runtime evidence remains outstanding.  
+**Status:** C38 documentation remediation of C37 review findings, reviewed by C38 review (PASS); C43 Technical Lead clarifications to §5 (direct-database error classification, C42 N-07) and §6 (binding to the C39 forward SQL design, C42 N-08e) pending focused independent review. NOT EXECUTED. Browser/runtime evidence remains outstanding.  
 **Date:** 2026-12-21 | **Contract:** `docs/calendar/cloud-data-contract-v1.md` — bind exact current blob in the C38 independent-review record.
 
 ## 1. Locations and zones
@@ -81,9 +81,27 @@ For each test: ID; UTC execution time; browser/version/build; OS/device/version;
 | TZ-16 | Per-environment fallback | Catalog-verified list; 22023 triggers picker; no substitution |
 | TZ-17 | No-op and viewer refresh | No request/version bump; viewer zone refresh; escaped stored identifier |
 
+### Direct-database error classification (C43 Technical Lead clarification of C42 N-07; contract unchanged)
+
+TZ-05 and TZ-16 describe the client flow. Under contract §4.3 the client rejects an empty identifier before any network request, so the database never sees it on that path. For direct-database or direct-API negative tests (TZ-05, TZ-16 and SQL tests IM-02, §6) under the forward SQL design (C39 Revision 3, §3.3):
+
+| Value sent to the database on INSERT | Expected SQLSTATE | Picker? |
+|---|---|---|
+| `NULL` | `23502` (NOT NULL) | No |
+| `''` (empty) | `23514` (`calendar_events_timezone_length`) | No |
+| More than 64 characters | `23514` (`calendar_events_timezone_length`) | No |
+| 1–64 characters, not a member of the target `pg_timezone_names` | `22023` / `Unsupported PostgreSQL timezone identifier` | Yes (F-09 / D-OWNER-03) |
+
+- Any test that expects `22023` (TZ-05 "rejected identifier", TZ-16, IM-02a) MUST use a non-member identifier of 1–64 characters. Sending `''` or NULL and expecting `22023` is a test-design error, not a product defect.
+- `23502` and `23514` are validation failures. They never open the fallback picker and are never retried as a picker flow. The future Adapter error mapping must treat them that way (design note only; no Adapter work is authorized).
+- In a multi-row statement, a constraint error (`23514`/`23502`) on any row is raised before any `22023` from the AFTER guard, so `22023` can be masked in a mixed-defect batch (C39 Revision 3 §3.5). TZ-10/TZ-16 batch tests must not assume `22023` surfaces for a mixed batch; the client validates every row before the request.
+- This clarification does not change the canonical contract; C42 found no contract conflict.
+
 ## 6. SQL migration tests
 
 IM-01…IM-12 must be mapped to explicit assertions and evidence. At minimum cover INSERT-only membership; invalid INSERT 22023; unchanged-zone UPDATE skips catalog check; byte-exact immutable value; changed value rejected; direct authenticated API rejection; distinct stable immutability SQLSTATE/message; deterministic trigger ordering; rejected write leaves row unchanged; rejected write leaves version unchanged; no-op semantics; ownership/RLS/CAS unchanged. This checklist is not execution evidence.
+
+**Binding to the forward SQL design (C43 Technical Lead clarification of C42 N-08e).** The authoritative IM-01…IM-12 assertions, including every lettered sub-case (for example IM-01a…IM-12f, IM-04g/h, IM-09c/d, IM-10g…i), are defined in `docs/calendar/c39-forward-sql-design-draft-v1.md`, **Revision 3**, §12, which maps each sub-case to the checklist items above. The exact blob of that revision is recorded in `docs/calendar/c43-c39-revision-3-remediation-record-v1.md` and in the C43 review prompt (two files cannot name each other's blob). If the design is revised again, this binding must be updated to the new revision before any IM case is executed. Under that design the distinct, stable immutability error is SQLSTATE `PZ001` with message exactly `Calendar event timezone is immutable` (contract §13.2 makes it final only when the design is independently accepted); invalid INSERT membership remains `22023` / `Unsupported PostgreSQL timezone identifier`. Sub-cases extend IM-01…IM-12 without new top-level IDs, so Gate A "IM-01…12 PASS" (§7) requires every sub-case. IM execution is not authorized by this plan.
 
 ## 7. Gate mapping
 
