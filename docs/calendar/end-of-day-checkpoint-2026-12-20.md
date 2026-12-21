@@ -5,11 +5,11 @@
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Supabase project:** `gzfomoeyeqaeaubwmbmd` (**Development only**)  
-**Overall status:** IN PROGRESS — C36 independent review PASS WITH CONDITIONS; C37 documentation remediation committed; C37 independent review pending
+**Overall status:** IN PROGRESS — C37 independent review PASS WITH CONDITIONS (0 MEDIUM, 6 LOW, 5 INFO); C38 documentation remediation committed; C38 independent review pending
 
 ## 1. Historical progress (2026-12-20 to C35)
 
-The following sections 1–5 preserve the historical checkpoint narrative. They are not the current resume instructions; use §8 for the authoritative current state and resume command.
+The following sections 1–7 preserve the historical checkpoint narrative. They are not the current state or resume instructions, and no “next action”, “current gates” or “current authorization” line in §§1–7 is current; use §8 for the authoritative current state and resume command.
 
 ### D02 — JSONB schema version constraint
 - D02 forward migration was applied to the approved Development project using the verified migration blob `8133f4230cc2d88fca681af1a88700c91e157515`.
@@ -82,18 +82,18 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 **Checkpoint state:** IN PROGRESS — F-09 approved; C34 review, test-plan approval, SQL design/review and runtime evidence remain open.
 
 
-## 6. Founder decisions recorded on 2026-12-21
+## 6. Historical: Founder decisions recorded on 2026-12-21 (summary; authoritative text is in `docs/calendar/d03-owner-and-technical-decisions-v1.md`)
 
 - **D-OWNER-05:** Ratified D-TECH-04. Gate A creates eligibility to begin scoped Adapter implementation; separate explicit Founder go-ahead is required before work starts. Gate A is not Cloud Sync/merge/release authorization.
 - **D-OWNER-06:** Approved latest and previous stable browser major policy for every D-OWNER-02 matrix pair on supported OS releases.
 - **D-OWNER-07:** Latest stable must PASS for every pair. Previous stable may be NOT TESTED only with case-specific written Founder exception. FAIL is not NOT TESTED. Evidence freshness: 30 days; rerun after new stable major/material timezone change.
 - **D-OWNER-04:** For DST overlaps, show both occurrences with offsets and UTC instants; require explicit user choice; no default. Unchanged event time preserves its original instant.
-- Test plan: `docs/calendar/d03-timezone-test-plan-v1.md`; C35 independent review must bind exact contract and plan blobs.
+- Test plan: `docs/calendar/d03-timezone-test-plan-v1.md`; (historical) C35 independent review was to bind exact contract and plan blobs.
 
-**Current authorization:** No Adapter implementation has been authorized to start. Gate A must pass first, then a separate explicit Founder go-ahead is required. D03 remains OPEN; Cloud Adapter remains BLOCKED.
+**Authorization at that time (historical; see §8):** No Adapter implementation has been authorized to start. Gate A must pass first, then a separate explicit Founder go-ahead is required. D03 remains OPEN; Cloud Adapter remains BLOCKED.
 
 
-## 7. C35 and C36 review history — 2026-12-21
+## 7. Historical: C35 and C36 review history — 2026-12-21 (superseded)
 
 - C35 independent review: **PASS WITH CONDITIONS — 0 blocker, 0 high, 4 MEDIUM, 3 LOW, 1 INFO**. The C35 reviewer observed repository blobs; the C35 prompt had not supplied expected blob IDs, so those IDs were observed, not matched against an expected provenance manifest.
 - C35 M-01…M-04 and L-01…L-03 are being addressed in C36 documentation-only scope. No runtime PASS is claimed.
@@ -103,20 +103,20 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 - C36 exact decision-record blob: `5c478dd17d5a79386b99749a8cead5a7ed82f296`.
 - The C36 review prompt will bind these exact blobs. The reviewer must verify branch ancestry and file blobs before assessing content.
 
-**Current gates:** Gate A NOT PASSED; Gate B NOT PASSED; D03 runtime evidence OPEN; Cloud Adapter BLOCKED. Gate A remains eligibility only and still requires a separate explicit Founder go-ahead before Adapter implementation. No SQL/DB, app code, Adapter, Production, PR, merge or deployment work is authorized by C36.
+**Gates at that time (historical; see §8):** Gate A NOT PASSED; Gate B NOT PASSED; D03 runtime evidence OPEN; Cloud Adapter BLOCKED. Gate A remains eligibility only and still requires a separate explicit Founder go-ahead before Adapter implementation. No SQL/DB, app code, Adapter, Production, PR, merge or deployment work is authorized by C36.
 
-**Next action:** obtain an independent, read-only C36 review of the exact blobs above. Resolve any findings before declaring Gate A eligible. Do not collect TZ-09 evidence until the C36 browser-version and per-cell test rules have been independently accepted.
+**Next action (SUPERSEDED — historical C36 instruction; completed by the C36 review; do not act on it):** obtain an independent, read-only C36 review of the exact blobs above. Resolve any findings before declaring Gate A eligible. Do not collect TZ-09 evidence until the C36 browser-version and per-cell test rules have been independently accepted.
 
 
-## 8. Current state after C36 independent review and C37 remediation
+## 8. Current state after C37 independent review and C38 remediation
 
-### C36 independent review
+### C36 independent review (history)
 
 - Verdict: **PASS WITH CONDITIONS — 0 BLOCKER, 0 HIGH, 4 MEDIUM, 5 LOW, 4 INFO**.
 - Provenance: C36 report verified head `7dc1b9b9cceb62273bf9f3605e99f82acf13e810`, direct parent `2c77d836ec1c5b13dcabb4faf292fc0d1c21f386`, and four expected blobs. The report is `c36-independent-documentation-and-gate-review-v1.md` supplied by Founder.
 - M-01 CLOSED. Remaining findings N-01…N-04 and L-A…L-E / INFO-D are addressed in C37 documentation proposal, except any matter explicitly identified as requiring separate Founder decision.
 
-### C37 documentation remediation
+### C37 documentation remediation (history)
 
 - N-01: D-TECH-07 removes the post-cutoff grandfathering carve-out. Cutoff is immutable and recorded at Gate B review start; decision due within 7 calendar days; any new stable major before decision invalidates the review; revalidation required if a new major appears after Gate B but before enablement. This preserves D-OWNER-07 without narrowing it.
 - N-02: D-TECH-08 and the test plan define fourteen version/OS cells, a core set for latest and previous stable, OS-dependent cases on every latest-stable OS pair, and four named browser-family reference cells.
@@ -124,39 +124,58 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 - N-04: §§1–5 are marked historical; this §8 is the current state and resume command.
 - L-A…L-E and INFO-D are included in the C37 hygiene pass; C37 independent review must verify exact final blobs.
 
-### Exact C37 document blobs (before checkpoint/prompt final binding)
+### C37 documentation blobs (history; reviewed by C37)
 
-- Contract: `c1bdd2dfe4140610e68f70968a696d31a38e0e73`.
-- D03 test plan: `d5be16981773bc3bd81067212d4ff0398b073358`.
-- Decision record: `a9b334b6558ef0d1c9e7ede896c5fbc6fc485072`.
+- Contract: `c1bdd2dfe4140610e68f70968a696d31a38e0e73`; D03 test plan: `d5be16981773bc3bd81067212d4ff0398b073358`; decision record: `a9b334b6558ef0d1c9e7ede896c5fbc6fc485072`; checkpoint: `8faf34e47badfd50df3abb90b752ea3b9b538c8a`. Reviewed head `78ab20c969ab8d15dc6300ea990b8101c3348694`.
+
+### C37 independent review
+
+- Verdict: **PASS WITH CONDITIONS — 0 BLOCKER, 0 HIGH, 0 MEDIUM, 6 LOW, 5 INFO**. Report: `c37-independent-c36-remediation-review-v1.md`. All C36 MEDIUM findings N-01…N-04 CLOSED; L-A…L-E and INFO-D CLOSED or reduced to residuals P-01…P-06 (LOW) and I-01…I-05 (INFO).
+
+### C38 documentation remediation (documentation-only)
+
+- P-01: Technical Lead scope clarification. Post-enablement revalidation cadence and exception expiry/renewal after Cloud Sync enablement are outside Gate B V1 scope and require a separate Founder decision before adoption. “No post-cutoff release is grandfathered” is qualified to “before Cloud Sync enablement”. D-OWNER-07 and the pre-enablement rules are unchanged; no Founder decision is created or implied.
+- P-02: Technical Lead interpretation. The 30-calendar-day freshness window is measured at the actual Gate B decision timestamp, not the cutoff; stale evidence is refreshed before deciding. Recorded in the decision record, test plan and contract. Cutoff and 7-day window unchanged.
+- P-03: test plan §9 table lists the OS-dependent set on every latest-stable row and the reference set as TZ-10, TZ-11, TZ-13, TZ-14, TZ-15 (TZ-12 stays core).
+- P-04: Founder D-OWNER-07 freshness bullet added verbatim to the plan; plan freshness block relabelled D-TECH-07/08 (Technical Lead).
+- P-05: exception record location is `docs/calendar/d03-owner-and-technical-decisions-v1.md` or a versioned ledger linked from it.
+- P-06: contract status lines updated to C38; checkpoint §§1–7 marked historical; old C36 next action marked superseded.
+- I-01…I-05: line-number references replaced by heading references; revision-labelled headings clarified; stable-major identification by official stable-channel announcement/release notes; TZ-02e pinned fixture (Berlin 02:30 → 02:45, `00:45Z`/`01:45Z`); TZ-02f rejection before any request with input retained; contract TZ-14 aligned; TZ-08 overlap explained; D-TECH-07/08 (C36, revised C37) and D-TECH-09 (C37) attribution corrected.
+
+### Exact C38 document blobs (checkpoint cannot name its own blob; see the C38 review prompt)
+
+- Contract `docs/calendar/cloud-data-contract-v1.md`: `a13625a5e42b992f337ddc81c14ed5e7f89a0766`.
+- D03 test plan `docs/calendar/d03-timezone-test-plan-v1.md`: `56899aa5f40c32a6c97cac975065d2b73eecded9`.
+- Decision record `docs/calendar/d03-owner-and-technical-decisions-v1.md`: `0fc9edc2137f815bf9a535e1856505de22be90cc`.
 
 ### Current gates and authority
 
-- Gate A: **NOT PASSED**. Forward SQL migration is not designed/reviewed/applied; IM-01…IM-12 have not been executed with evidence. Gate A contract review and plan review must apply to exact current blobs.
-- Gate B: **NOT PASSED**. No complete TZ-01…TZ-17, CDC-01…CDC-14, browser matrix, catalog/fallback, security/RLS/CAS or regression evidence.
-- D03: OPEN. Cloud Adapter: BLOCKED.
+- Gate A: **NOT PASSED**. Forward SQL migration is not designed/reviewed/applied; IM-01…IM-12 have not been executed with evidence. Gate A criterion (1) must be satisfied for the exact current contract blob (now `a13625a5e42b992f337ddc81c14ed5e7f89a0766`).
+- Gate B: **NOT PASSED**. No TZ-01…TZ-17, CDC-01…CDC-14, browser matrix, catalog/fallback, security/RLS/CAS or regression evidence. No Gate A or Gate B evidence collection was started in C38.
+- D03: OPEN. Cloud Adapter: BLOCKED. Even after Gate A, a separate explicit Founder go-ahead is required before Adapter implementation.
 - No Adapter implementation, SQL/DB change, Production access, PR, merge or deployment is authorized. Development only after separate authorization; no db push/migration repair; do not edit applied migration history; no Codex unless newly authorized.
 
 ### Current resume command
 
 ```text
-SIERRA CALENDAR — RESUME AFTER C36 REVIEW / C37 REMEDIATION
+SIERRA CALENDAR — RESUME AFTER C37 REVIEW / C38 REMEDIATION
 
 Repository: xvthanhduy/tiengduc
 Branch: feature/sierra-calendar-cloud-v1
 
-C36 independent review: PASS WITH CONDITIONS (0 blocker, 0 high, 4 MEDIUM, 5 LOW, 4 INFO). Provenance verified at head 7dc1b9b9cceb62273bf9f3605e99f82acf13e810. M-01 closed. Review report: c36-independent-documentation-and-gate-review-v1.md.
+C37 independent review: PASS WITH CONDITIONS (0 blocker, 0 high, 0 MEDIUM, 6 LOW, 5 INFO) at head 78ab20c969ab8d15dc6300ea990b8101c3348694. Report: c37-independent-c36-remediation-review-v1.md.
 
-Review the current C37 documentation blobs, not C31/C34 or earlier versions:
-- Contract: c1bdd2dfe4140610e68f70968a696d31a38e0e73
-- D03 test plan: d5be16981773bc3bd81067212d4ff0398b073358
-- Decision record: a9b334b6558ef0d1c9e7ede896c5fbc6fc485072
+C38 documentation remediation addresses P-01…P-06 and I-01…I-05. Review the current C38 blobs, not C37 or earlier:
+- Contract: a13625a5e42b992f337ddc81c14ed5e7f89a0766
+- D03 test plan: 56899aa5f40c32a6c97cac975065d2b73eecded9
+- Decision record: 0fc9edc2137f815bf9a535e1856505de22be90cc
+- Checkpoint: see docs/calendar/c38-claude-independent-review-prompt-v1.md
 
-C37 addresses N-01…N-04 and L-A…L-E/INFO-D. Obtain an independent read-only review of the exact current contract, plan, decision record and checkpoint blobs. Verify branch ancestry and blob IDs before content review. Do not claim PASS without evidence.
+Obtain an independent read-only C38 review using docs/calendar/c38-claude-independent-review-prompt-v1.md. Verify branch ancestry and blob IDs before content review. Do not claim PASS without evidence.
 
 Current gates: Gate A NOT PASSED; Gate B NOT PASSED; D03 OPEN; Cloud Adapter BLOCKED. Gate A still requires an independently reviewed forward SQL design, separate authorization for Development application, and IM-01…IM-12 runtime evidence. Passing Gate A creates eligibility only; separate explicit Founder go-ahead is required before Adapter implementation.
 
 Strict boundaries: no Adapter implementation; no SQL/DB/Supabase changes; no Production; no db push or migration repair; no PR/merge/deploy; no Codex unless newly authorized. Preserve Guest/Member separation, reuse existing Supabase client, Floating Dock and Sticky Notes. Do not edit applied migrations. No runtime PASS without evidence.
 ```
 
-**Next action:** complete a C37 independent read-only review of exact blobs; do not begin Gate A SQL or browser evidence work until the documentation review is resolved and separately authorized.
+**Next action:** complete the C38 independent read-only review of the exact blobs bound in `docs/calendar/c38-claude-independent-review-prompt-v1.md`. C38 is not reviewed or passed yet. Do not begin Gate A SQL design or Gate B / TZ-09 browser evidence work until the C38 review is resolved and the work is separately authorized.

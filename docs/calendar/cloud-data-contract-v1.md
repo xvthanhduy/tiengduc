@@ -1,6 +1,6 @@
 # SIERRA Calendar V1 — Cloud Data Contract
 
-**Status:** C36 documentation amendment proposed; independent review pending  
+**Status:** C38 documentation remediation of C37 review findings proposed; C38 independent review pending  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Scope:** canonical DTOs, identity, Guest import, ownership, synchronization and iframe boundary  
@@ -391,21 +391,21 @@ The owner-approved target support matrix for V1 is:
 | Firefox | Windows, macOS |
 | Safari | macOS, iOS |
 
-This is a target support commitment, not evidence that the matrix has passed. The supported browser and OS versions used for each test MUST be recorded under Founder-approved D-OWNER-06 and Technical Lead implementation rules D-TECH-07…09 in C37. No browser is considered validated solely because Node.js produced matching results.
+This is a target support commitment, not evidence that the matrix has passed. The supported browser and OS versions used for each test MUST be recorded under Founder-approved D-OWNER-06 and Technical Lead implementation rules D-TECH-07/08 (introduced C36, revised C37) and D-TECH-09 (introduced C37), with C38 Technical Lead clarifications. No browser is considered validated solely because Node.js produced matching results.
 
 ## 12. Current status
 
-- Cloud Data Contract: **C36 documentation amendment proposed; independent review pending**.
+- Cloud Data Contract: **C38 documentation remediation of C37 review findings proposed; C38 independent review pending**. C37 independent review: PASS WITH CONDITIONS (0 BLOCKER, 0 HIGH, 0 MEDIUM, 6 LOW, 5 INFO).
 - Current Calendar UI: LocalStorage-only; no Cloud Adapter.
 - The initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward SQL migration for timezone immutability and INSERT-scoped timezone membership behavior remains to be designed, independently reviewed and runtime-validated; it has not been applied.
 - No Production database access or changes.
 - Node automated tests: no new execution evidence.
-- D03 timezone browser gates TZ-01…TZ-17: OPEN; no browser runtime evidence exists as of C37.
+- D03 timezone browser gates TZ-01…TZ-17: OPEN; no browser runtime evidence exists as of C38.
 - Database timezone immutability enforcement: required by current contract §13.5; SQL migration design/review and Development runtime validation remain pending.
 - Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
 
-Next gate: independent review of the current C37 contract, test plan and decision record. Gate A remains NOT PASSED; passing it creates eligibility only, and a separate Founder go-ahead is required before Adapter work. Gate B remains required before Cloud Sync, merge, Production or release.
+Next gate: independent review of the current C38 contract, test plan, decision record and checkpoint. Gate A remains NOT PASSED; passing it creates eligibility only, and a separate Founder go-ahead is required before Adapter work. Gate B remains required before Cloud Sync, merge, Production or release.
 
 
 ---
@@ -434,7 +434,7 @@ Changing the create-editor zone before first successful save MUST discard prior 
 
 ### 13.3 Guest import manifest and explicit restart
 
-Before the first Cloud request, persist `confirmed_timezone` durably in the import manifest alongside stable import ID and source-to-Cloud UUID mapping. Retry MUST reuse it; absent/unreadable value blocks retry. On `22023`, stop. The user MAY explicitly select **Restart Import with New Timezone** only after proving no Cloud row exists for the stable Cloud UUID. For ambiguous/pending entries, query and prove absence first. Existing Cloud rows MUST never be retimed by retry. Persist and audit the new timezone before any new Cloud request. Ordinary retry never changes it.
+Before the first Cloud request, persist `confirmed_timezone` durably in the import manifest alongside stable import ID and source-to-Cloud UUID mapping. Retry MUST reuse it; absent/unreadable value blocks retry before any Cloud request. On `22023`, stop. The user MAY explicitly select **Restart Import with New Timezone** only after proving no Cloud row exists for the stable Cloud UUID. For ambiguous/pending entries, query and prove absence first. Existing Cloud rows MUST never be retimed by retry. Persist and audit the new timezone before any new Cloud request. Ordinary retry never changes it.
 
 ### 13.4 Founder-approved F-09
 
@@ -457,7 +457,7 @@ A separate forward-only migration remains NOT designed, independently reviewed o
 - **TZ-11:** Unsupported stored zone does not abort snapshot; event placed by instant; escaped identifier; only non-time edits; timestamps omitted.
 - **TZ-12:** Create-editor zone switch discards old resolutions/overlap choice and re-resolves in new zone.
 - **TZ-13:** Guest import rejects naive/malformed/unsupported precision with stable reason; offset input maps to identical Z instant.
-- **TZ-14:** confirmed_timezone persisted before first request and reused; missing value blocks retry.
+- **TZ-14:** confirmed_timezone persisted before first request and reused on retry; missing/unreadable value blocks retry before any Cloud request.
 - **TZ-15:** Explicit new-zone restart only after Cloud row absence proven; existing Cloud row cannot be retimed.
 - **TZ-16:** Fallback list verified against actual target catalog; INSERT 22023 triggers picker; no silent substitution.
 - **TZ-17:** No-op sends no request/version bump; viewer-zone refresh and escaped verbatim identifier verified.
@@ -470,7 +470,7 @@ A separate forward-only migration remains NOT designed, independently reviewed o
 
 ## C35 — Founder decision ratifications and browser evidence policy (2026-12-21)
 
-**Status:** C35 Founder decisions recorded; C36 review PASS WITH CONDITIONS; C37 documentation remediation proposed. This section supersedes conflicting gate-authority, overlap, browser-version and NOT TESTED wording above.
+**Status:** C35 Founder decisions recorded; C36 and C37 reviews PASS WITH CONDITIONS; C38 documentation remediation proposed; C38 independent review pending. This section supersedes conflicting gate-authority, overlap, browser-version and NOT TESTED wording above.
 
 ### D-OWNER-05 — D-TECH-04 ratification
 Founder ratifies the Gate A / Gate B split. Gate A makes scoped Cloud Adapter implementation eligible, not automatically authorized. A separate explicit Founder go-ahead is required before implementation starts. Gate A does not enable Cloud Sync, merge, deployment, Production or release. Gate B and separate action authorizations remain mandatory.
@@ -489,14 +489,16 @@ The approved test plan is `docs/calendar/d03-timezone-test-plan-v1.md`. Its vers
 
 **Implementation authority:** Gate A passing is eligibility only. Adapter work begins only after separate explicit Founder authorization. D03 and Cloud Adapter remain otherwise governed by the two-stage gates.
 
-### C36 — Gate, browser evidence and overlap test clarifications
+### Gate, browser evidence and overlap test clarifications (introduced C36; revised C37 and C38)
 
 **Gate A wording and review binding:** All Gate A references in this contract use “implementation eligibility,” never “permits implementation.” Gate A criterion (1) is an independent review, with no blocking finding, of the exact contract blob current when Gate A is assessed. A review of any superseded blob cannot satisfy this criterion. Passing Gate A is not implementation authorization; separate explicit Founder go-ahead remains required.
 
-**Browser version reference point — D-TECH-07:** “Latest stable” is the vendor's official stable channel at the UTC cutoff recorded when the Gate B review starts. The cutoff MUST be committed or otherwise immutably timestamped before evidence is assessed and MUST NOT be backdated. Gate B decision is due within 7 calendar days; a new stable major before decision invalidates the review and requires a new cutoff and refreshed evidence. If the decision slips beyond 7 days, re-establish cutoff and re-check. A new stable major after Gate B passes but before Cloud Sync enablement requires revalidation before enablement. No post-cutoff release is grandfathered. This is a Technical Lead interpretation that preserves the unqualified D-OWNER-07 rerun requirement; it does not narrow or waive Founder policy. Firefox ESR is excluded from “stable major” unless Founder separately adds it. Safari evidence records Safari build and paired OS build. Where a Safari major cannot be installed on the same currently security-supported OS as the latest major, test the immediately previous Safari major on the corresponding previous OS release only if that OS remains security-supported; otherwise record NOT TESTED and obtain the D-OWNER-07 case-specific Founder exception. Do not claim unsupported cross-installation.
+**Browser version reference point — D-TECH-07:** “Latest stable” is the vendor's official stable channel at the UTC cutoff recorded when the Gate B review starts. The cutoff MUST be committed or otherwise immutably timestamped before evidence is assessed and MUST NOT be backdated. Gate B decision is due within 7 calendar days; a new stable major before decision invalidates the review and requires a new cutoff and refreshed evidence. If the decision slips beyond 7 days, re-establish cutoff and re-check. A new stable major after Gate B passes but before Cloud Sync enablement requires revalidation before enablement. Before Cloud Sync enablement, no post-cutoff release is grandfathered; post-enablement handling is outside Gate B V1 scope (see the C38 post-enablement scope boundary). A new stable major is identified by the vendor's official stable-channel release announcement or release notes for that major; its release date for these rules is the date of that official stable-channel announcement (C38 Technical Lead clarification; the cutoff rule is unchanged). This is a Technical Lead interpretation that preserves the unqualified D-OWNER-07 rerun requirement; it does not narrow or waive Founder policy. Firefox ESR is excluded from “stable major” unless Founder separately adds it. Safari evidence records Safari build and paired OS build. Where a Safari major cannot be installed on the same currently security-supported OS as the latest major, test the immediately previous Safari major on the corresponding previous OS release only if that OS remains security-supported; otherwise record NOT TESTED and obtain the D-OWNER-07 case-specific Founder exception. Do not claim unsupported cross-installation.
 
 **Material timezone implementation change:** The Technical Lead records the determination and evidence. A change is material if vendor release notes, OS/browser release notes, or reproducible comparison indicates a change to Intl.DateTimeFormat behavior, emitted timezone identifiers, offset calculation, or transition behavior for any covered zone. If uncertain, treat it as material and rerun affected browser evidence.
 
-**Per-cell browser test set and freshness:** The exact allocation is specified in the C37 test plan and is normative. Every latest-stable and previous-stable browser/OS cell MUST PASS the core set TZ-01, TZ-02a…f, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12. Latest-stable cells additionally run OS-dependent cases TZ-05, TZ-08, TZ-16 and TZ-17 on every applicable browser/OS pair. The designated latest-stable reference cell for each browser family runs TZ-10, TZ-11, TZ-13, TZ-14 and TZ-15. The evidence ledger MUST identify exact IDs, version/build, cell, reference-cell designation and artifacts. All browser-executed evidence relied upon for Gate B must be no older than 30 calendar days at Gate B review. Any FAIL in any required latest- or previous-stable cell blocks Gate B; a missing required case is NOT TESTED and follows D-OWNER-07.
+**Per-cell browser test set and freshness:** The exact allocation is specified in §9 of the current D03 test plan and is normative. Every latest-stable and previous-stable browser/OS cell MUST PASS the core set TZ-01, TZ-02a…f, TZ-03, TZ-04, TZ-06, TZ-07, TZ-08 and TZ-12. Latest-stable cells additionally run OS-dependent cases TZ-05, TZ-08, TZ-16 and TZ-17 on every applicable browser/OS pair (TZ-08 is listed in both sets intentionally; the overlap is harmless). The designated latest-stable reference cell for each browser family runs TZ-10, TZ-11, TZ-13, TZ-14 and TZ-15. The evidence ledger MUST identify exact IDs, version/build, cell, reference-cell designation and artifacts. All browser-executed evidence relied upon for Gate B must be no older than 30 calendar days at Gate B review. Freshness anchor (Technical Lead interpretation, C38): The 30-calendar-day freshness window for all browser-executed evidence relied upon for Gate B, including TZ-09 evidence under D-OWNER-07, is measured at the actual Gate B decision timestamp, not at the review cutoff. Evidence that is older than 30 calendar days at the actual decision timestamp MUST be refreshed before Gate B is decided. This is the stricter reading of “at Gate B review” in D-OWNER-07; it does not weaken D-OWNER-07 and is not a new Founder approval. The immutable cutoff and the seven-calendar-day decision window are unchanged. Any FAIL in any required latest- or previous-stable cell blocks Gate B; a missing required case is NOT TESTED and follows D-OWNER-07.
 
 **TZ-02 overlap assertions:** The test plan's TZ-02a…TZ-02f cases and pinned UTC expectations are normative. Each of the two occurrences MUST be tested in a separate event/run and its exact UTC instant verified; testing only one choice does not pass. No option may be preselected; Save/Enter is blocked until explicit selection; unchanged stored occurrences must not prompt or re-resolve; a changed ambiguous value requires a fresh choice; start and end are resolved independently; and Lord Howe's 30-minute overlap is included.
+
+**Post-enablement scope boundary — Technical Lead clarification (C38):** Post-enablement revalidation cadence, and the handling or renewal of previous-stable exceptions that expire after Cloud Sync enablement, are outside the scope of Gate B V1. Any post-enablement cadence, disablement, renewal or exception-expiry action requires a separate Founder decision before it is adopted or applied; no such Founder decision exists or is implied as of C38. This scope boundary does not waive, narrow, grandfather or alter D-OWNER-07 for Gate B or pre-enablement readiness: the strict rules for a new stable major released before the Gate B decision, and between Gate B pass and Cloud Sync enablement, remain in full force, and an exception must remain unexpired at Gate B decision and at enablement.
