@@ -5,7 +5,7 @@
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Supabase project:** `gzfomoeyeqaeaubwmbmd` (**Development only**)  
-**Overall status:** IN PROGRESS — C38 documentation remediation independently reviewed and accepted; C39 forward SQL design draft committed; SQL review and authorization pending
+**Overall status:** IN PROGRESS — C40 review of the C39 forward SQL design: FAIL; C41 documentation remediation committed (C39 revision 2); C42 independent review and Founder decisions D-C41-01/D-C41-02 pending
 
 ## 1. Historical progress (2026-12-20 to C35)
 
@@ -108,7 +108,7 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 **Next action (SUPERSEDED — historical C36 instruction; completed by the C36 review; do not act on it):** obtain an independent, read-only C36 review of the exact blobs above. Resolve any findings before declaring Gate A eligible. Do not collect TZ-09 evidence until the C36 browser-version and per-cell test rules have been independently accepted.
 
 
-## 8. Current state after C38 independent review and C39 design preparation
+## 8. Current state after C40 review and C41 remediation of the C39 forward SQL design
 
 ### C36 independent review (history)
 
@@ -151,33 +151,37 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 ### Current gates and authority
 
 - C38 independent review: **PASS — C38 documentation remediation accepted**. Provenance verified at head `37fa7e35225e552c0ff8019c2decbba16a3cdce6`; all five expected blobs matched; P-01…P-06 and I-01…I-05 closed.
-- C39 forward SQL design: **DRAFT ONLY — NOT INDEPENDENTLY REVIEWED; NOT AUTHORIZED FOR APPLICATION**. Draft: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `f32d538172f69ecd38a5e5dca363b00ec7b7b0d0`, commit `24c60b9ef5f00bd8d701094384f358bcab315c40`.
-- Gate A: **NOT PASSED**. Forward SQL design is not independently reviewed; no forward migration has been created, reviewed or applied; IM-01…IM-12 have not been executed with evidence. Gate A criterion (1) must be satisfied for the exact current contract blob (now `a13625a5e42b992f337ddc81c14ed5e7f89a0766`).
+- C39 forward SQL design revision 1: blob `f32d538172f69ecd38a5e5dca363b00ec7b7b0d0`, commit `24c60b9ef5f00bd8d701094384f358bcab315c40`.
+- C40 independent read-only review of C39 revision 1 (reviewed head `3842a984b0955d6027ae43d41ae7133bd305e5c9`; C39, contract, test plan, C17 and D02 blobs matched): **FAIL — 0 BLOCKER, 3 HIGH, 7 MEDIUM, 6 LOW, 6 INFO**. Report `c40-independent-c39-forward-sql-design-review-v1.md`, supplied by the Founder. HIGH: H-01 guard not on the final row; H-02 upsert runs INSERT membership on rows that resolve to UPDATE; H-03 trigger bypass / enforcement boundary unaddressed. The verdict stands; C41 does not change it.
+- C41 documentation remediation (this commit series): C39 revised to revision 2, blob `9898a8ea348d50d3f504cb4a402249896d9d675b` — one `AFTER INSERT OR UPDATE FOR EACH ROW` guard (`calendar_events_timezone_guard`), conditional final-row invariant with explicit preconditions, enforcement-boundary section, `PZ001` / `Calendar event timezone is immutable` adopted as design value, lock-first replacement sequence, exact pre/postconditions, function security/ACL, extended IM-01…IM-12 sub-cases bound to test plan blob `56899aa5…` §6, manifest E-01…E-16 with exact delta, recovery/ambiguity/history rules. Record: `docs/calendar/c41-remediation-record-v1.md` (blob named in the C41 review prompt). Proposed statuses (pending C42): H-01, H-02 CLOSED-DESIGN; H-03 OPEN-DECISION; M-01, M-05, M-06 CLOSED-DESIGN; M-02, M-03, M-04, M-07 OPEN-EVIDENCE; L-01, L-03, L-04, L-05 CLOSED-DESIGN; L-02 OPEN-EVIDENCE; L-06 OPEN-DECISION. No runtime test executed; no SQL migration created.
+- Open decisions (none made): **D-C41-01** guard enable mode (`ENABLE` / `ENABLE ALWAYS` / `ENABLE ALWAYS` with replica-mode INSERT exemption) — Founder/Technical Lead; **D-C41-02** acceptance of the contract §6 enforcement-boundary reading — Founder; **CA-01** contract vs DR-runbook statement of drifted-identifier re-insert/restore consequences — Founder.
+- C39 forward SQL design status: **DRAFT REVISION 2 — NOT INDEPENDENTLY REVIEWED; NOT AUTHORIZED FOR MIGRATION DRAFTING OR APPLICATION**.
+- Gate A: **NOT PASSED**. Forward SQL design failed independent review (C40) and the C41 revision is not yet reviewed; no forward migration has been created, reviewed or applied; IM-01…IM-12 have not been executed with evidence. Gate A criterion (1) must be satisfied for the exact current contract blob (now `a13625a5e42b992f337ddc81c14ed5e7f89a0766`).
 - Gate B: **NOT PASSED**. No TZ-01…TZ-17, CDC-01…CDC-14, browser matrix, catalog/fallback, security/RLS/CAS or regression evidence. No Gate A or Gate B evidence collection was started in C38.
 - D03: OPEN. Cloud Adapter: BLOCKED. Even after Gate A, a separate explicit Founder go-ahead is required before Adapter implementation.
-- No Adapter implementation, SQL/DB change, Production access, PR, merge or deployment is authorized. Development only after separate authorization; no db push/migration repair; do not edit applied migration history; no Codex unless newly authorized.
+- No Adapter implementation, SQL migration, SQL/DB change, Development database operation, Production access, PR, merge or deployment is authorized. Development only after separate authorization; no db push/migration repair; do not edit applied migration history; no Codex unless newly authorized.
 
 ### Current resume command
 
 ```text
-SIERRA CALENDAR — RESUME AFTER C37 REVIEW / C38 REMEDIATION
+SIERRA CALENDAR — RESUME AFTER C40 REVIEW / C41 REMEDIATION
 
 Repository: xvthanhduy/tiengduc
 Branch: feature/sierra-calendar-cloud-v1
 
-C37 independent review: PASS WITH CONDITIONS (0 blocker, 0 high, 0 MEDIUM, 6 LOW, 5 INFO) at head 78ab20c969ab8d15dc6300ea990b8101c3348694. Report: c37-independent-c36-remediation-review-v1.md.
+C40 independent review of C39 forward SQL design revision 1: FAIL (0 BLOCKER, 3 HIGH, 7 MEDIUM, 6 LOW, 6 INFO) at head 3842a984b0955d6027ae43d41ae7133bd305e5c9. Report: c40-independent-c39-forward-sql-design-review-v1.md.
 
-C38 documentation remediation addresses P-01…P-06 and I-01…I-05. Review the current C38 blobs, not C37 or earlier:
-- Contract: a13625a5e42b992f337ddc81c14ed5e7f89a0766
-- D03 test plan: 56899aa5f40c32a6c97cac975065d2b73eecded9
-- Decision record: 0fc9edc2137f815bf9a535e1856505de22be90cc
-- Checkpoint: see docs/calendar/c38-claude-independent-review-prompt-v1.md
+C41 documentation remediation revised C39 to revision 2 and added a remediation record. Review the C41 blobs, not revision 1:
+- C39 design revision 2: 9898a8ea348d50d3f504cb4a402249896d9d675b
+- C41 remediation record and this checkpoint: see docs/calendar/c41-claude-independent-review-prompt-v1.md
+- Contract (unchanged): a13625a5e42b992f337ddc81c14ed5e7f89a0766
+- D03 test plan (unchanged): 56899aa5f40c32a6c97cac975065d2b73eecded9
 
-Obtain an independent read-only C38 review using docs/calendar/c38-claude-independent-review-prompt-v1.md. Verify branch ancestry and blob IDs before content review. Do not claim PASS without evidence.
+Obtain an independent read-only C42 review using docs/calendar/c41-claude-independent-review-prompt-v1.md. Verify branch ancestry and blob IDs before content review. Founder/Technical Lead decisions D-C41-01 and D-C41-02 (and Founder CA-01) remain OPEN; do not invent them.
 
-Current gates: Gate A NOT PASSED; Gate B NOT PASSED; D03 OPEN; Cloud Adapter BLOCKED. Gate A still requires an independently reviewed forward SQL design, separate authorization for Development application, and IM-01…IM-12 runtime evidence. Passing Gate A creates eligibility only; separate explicit Founder go-ahead is required before Adapter implementation.
+Current gates: Gate A NOT PASSED; Gate B NOT PASSED; D03 OPEN; Cloud Adapter BLOCKED. No migration drafting until C42 accepts the design and D-C41-01/D-C41-02 are recorded. Gate A still requires an independently reviewed forward SQL design, separate authorization for Development application, and IM-01…IM-12 runtime evidence. Passing Gate A creates eligibility only; separate explicit Founder go-ahead is required before Adapter implementation.
 
-Strict boundaries: no Adapter implementation; no SQL/DB/Supabase changes; no Production; no db push or migration repair; no PR/merge/deploy; no Codex unless newly authorized. Preserve Guest/Member separation, reuse existing Supabase client, Floating Dock and Sticky Notes. Do not edit applied migrations. No runtime PASS without evidence.
+Strict boundaries: no SQL migration; no SQL execution; no Supabase/database access; no Adapter implementation; no Production; no db push or migration repair; no PR/merge/deploy; no Codex unless newly authorized. Preserve Guest/Member separation, reuse existing Supabase client, Floating Dock and Sticky Notes. Do not edit applied migrations. No runtime PASS without evidence.
 ```
 
-**Next action:** independently review the C39 forward SQL design draft against the exact baseline blobs and obtain separately authorized read-only Development schema inventory before finalizing any migration design. No SQL migration creation/application, SQL execution, Adapter work or Gate B evidence collection is authorized by C39.
+**Next action:** independent read-only C42 review of the C41 blobs using `docs/calendar/c41-claude-independent-review-prompt-v1.md`; Founder/Technical Lead decisions D-C41-01 and D-C41-02 and Founder decision CA-01, optionally informed by separately authorized read-only Development evidence (C39 rev. 2 §9.2 E-07, E-10, E-12). No SQL migration creation/application, SQL execution, database access, Adapter work or Gate B evidence collection is authorized by C41.
