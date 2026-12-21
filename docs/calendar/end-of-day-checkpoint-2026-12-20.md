@@ -1,6 +1,6 @@
 # SIERRA Calendar — End-of-Day Checkpoint
 
-**Date:** 2026-12-20  
+**Date:** 2026-12-20 (reconciled 2026-12-21)  
 **Workstream:** SIERRA Calendar — Cloud V1  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
@@ -41,7 +41,7 @@
 - D02 is APPLIED and its canonical constraint is VALIDATED on Development.
 - D03 static contract review: PASS WITH CONDITIONS; D03 overall remains OPEN.
 - Cloud Adapter: BLOCKED pending all required contract, owner-decision, SQL-review and runtime-evidence gates.
-- The only pending owner decision explicitly awaiting response is C32 F-09 / Timezone Fallback Picker.
+- D-OWNER-03 / F-09 was approved by the Founder on 2026-12-21. Per-environment verification remains open.
 - No Cloud Adapter implementation, new SQL migration, DB schema/row change, Production access, PR, merge or deployment was performed as part of the C31/C32 review work.
 - No `db push` or `migration repair`; do not edit already-applied migration history.
 - Preserve Guest LocalStorage separation from Member Cloud data, existing Supabase client reuse, Floating Dock and Sticky Notes.
@@ -50,7 +50,7 @@
 
 ## 4. Resume plan — next session
 
-**First action:** obtain the owner's explicit decision on F-09. Recommended: approve Option A, mandatory fallback picker when automatic timezone detection is rejected by Development.
+**First action:** independently review C34 and the versioned D03 test plan. F-09 policy was approved 2026-12-21; target-environment catalog/runtime verification remains open.
 
 After that decision:
 1. Prepare C33 contract amendment only; do not implement SQL or Cloud Adapter in the same step.
@@ -70,11 +70,11 @@ First, restate the current verified state and open gates:
 - C31 canonical timezone contract blob: fc3408856c5e34ccd484792c9ff03c789272bae3.
 - C32 independent review: PASS WITH CONDITIONS; D03 remains OPEN.
 - Cloud Adapter remains BLOCKED.
-- Owner decision F-09 (Timezone Fallback Picker) is still pending.
+- D-OWNER-03 / F-09 approved 2026-12-21; per-environment verification remains pending.
 
-Do not assume F-09 has been approved. Ask for the owner's decision before preparing C33. Recommendation: Option A — require an explicit Timezone Fallback Picker when the automatically detected timezone is rejected by Development; never silently substitute another timezone.
+F-09 was approved by the Founder on 2026-12-21 (D-OWNER-03): mandatory fallback picker for a target-database rejection; verify against each target catalog; never silently substitute.
 
-Continue with C33 contract amendment only after that decision. Preserve all SIERRA Calendar governance boundaries: Development only; no Production access; no Cloud Adapter implementation; no SQL/DB changes; no db push or migration repair; no PR/merge/deploy; no Codex unless newly authorized. Do not edit applied migration history. Do not claim PASS without evidence.
+Continue with C34 independent review and D03 test-plan review. No SQL or Adapter implementation is authorized. Preserve all SIERRA Calendar governance boundaries: Development only; no Production access; no Cloud Adapter implementation; no SQL/DB changes; no db push or migration repair; no PR/merge/deploy; no Codex unless newly authorized. Do not edit applied migration history. Do not claim PASS without evidence.
 ```
 
-**Checkpoint state:** IN PROGRESS — awaiting owner decision F-09.
+**Checkpoint state:** IN PROGRESS — F-09 approved; C34 review, test-plan approval, SQL design/review and runtime evidence remain open.
