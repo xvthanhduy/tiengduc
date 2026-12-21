@@ -5,7 +5,7 @@
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Supabase project:** `gzfomoeyeqaeaubwmbmd` (**Development only**)  
-**Overall status:** IN PROGRESS
+**Overall status:** IN PROGRESS — Founder decisions D-OWNER-03…07 recorded 2026-12-21; C35 review pending
 
 ## 1. Today's progress
 
@@ -78,3 +78,14 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 ```
 
 **Checkpoint state:** IN PROGRESS — F-09 approved; C34 review, test-plan approval, SQL design/review and runtime evidence remain open.
+
+
+## 6. Founder decisions recorded on 2026-12-21
+
+- **D-OWNER-05:** Ratified D-TECH-04. Gate A creates eligibility to begin scoped Adapter implementation; separate explicit Founder go-ahead is required before work starts. Gate A is not Cloud Sync/merge/release authorization.
+- **D-OWNER-06:** Approved latest and previous stable browser major policy for every D-OWNER-02 matrix pair on supported OS releases.
+- **D-OWNER-07:** Latest stable must PASS for every pair. Previous stable may be NOT TESTED only with case-specific written Founder exception. FAIL is not NOT TESTED. Evidence freshness: 30 days; rerun after new stable major/material timezone change.
+- **D-OWNER-04:** For DST overlaps, show both occurrences with offsets and UTC instants; require explicit user choice; no default. Unchanged event time preserves its original instant.
+- Test plan: `docs/calendar/d03-timezone-test-plan-v1.md`; C35 independent review must bind exact contract and plan blobs.
+
+**Current authorization:** No Adapter implementation has been authorized to start. Gate A must pass first, then a separate explicit Founder go-ahead is required. D03 remains OPEN; Cloud Adapter remains BLOCKED.
