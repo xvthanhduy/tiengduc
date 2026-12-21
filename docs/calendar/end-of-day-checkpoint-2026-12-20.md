@@ -96,7 +96,7 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 - C35 independent review: **PASS WITH CONDITIONS — 0 blocker, 0 high, 4 MEDIUM, 3 LOW, 1 INFO**. Provenance matched the expected C35 contract, plan, decision-record and checkpoint blobs at head `2fbdbd6bbaba6a04dcbc2292f5d7f893edc6e18e`.
 - C35 M-01…M-04 and L-01…L-03 are being addressed in C36 documentation-only scope. No runtime PASS is claimed.
 - C36 updates: Gate A eligibility wording and current-contract review binding; latest-stable Gate B UTC cutoff, Safari/ESR handling, material-change owner and browser evidence freshness; per-cell mandatory case allocation; expanded TZ-02 overlap cases including Berlin, New York and Lord Howe; decision-record supersession and labels.
-- C36 exact contract blob: `ffa83e9a3603567dbd47314bc767c1dea7ea7bf0` (final C36 text-hygiene correction).
+- C36 exact contract blob: `468b2dd8db0235f59289fbe01c5cd9405d17a2c9` (final C36 text-hygiene correction).
 - C36 exact test-plan blob: `ec225cd1cf36d40515eea7e9d661398a9dfbfe95`.
 - C36 exact decision-record blob: `5c478dd17d5a79386b99749a8cead5a7ed82f296`.
 - The C36 review prompt will bind these exact blobs. The reviewer must verify branch ancestry and file blobs before assessing content.
