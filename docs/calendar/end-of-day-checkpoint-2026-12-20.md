@@ -5,7 +5,7 @@
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Supabase project:** `gzfomoeyeqaeaubwmbmd` (**Development only**)  
-**Overall status:** IN PROGRESS — Founder decisions D-OWNER-03…07 recorded 2026-12-21; C35 review pending
+**Overall status:** IN PROGRESS — C35 independent review PASS WITH CONDITIONS; C36 documentation amendment committed; C36 independent review pending
 
 ## 1. Today's progress
 
@@ -89,3 +89,18 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 - Test plan: `docs/calendar/d03-timezone-test-plan-v1.md`; C35 independent review must bind exact contract and plan blobs.
 
 **Current authorization:** No Adapter implementation has been authorized to start. Gate A must pass first, then a separate explicit Founder go-ahead is required. D03 remains OPEN; Cloud Adapter remains BLOCKED.
+
+
+## 7. C35 review and C36 documentation amendment — 2026-12-21
+
+- C35 independent review: **PASS WITH CONDITIONS — 0 blocker, 0 high, 4 MEDIUM, 3 LOW, 1 INFO**. Provenance matched the expected C35 contract, plan, decision-record and checkpoint blobs at head `2fbdbd6bbaba6a04dcbc2292f5d7f893edc6e18e`.
+- C35 M-01…M-04 and L-01…L-03 are being addressed in C36 documentation-only scope. No runtime PASS is claimed.
+- C36 updates: Gate A eligibility wording and current-contract review binding; latest-stable Gate B UTC cutoff, Safari/ESR handling, material-change owner and browser evidence freshness; per-cell mandatory case allocation; expanded TZ-02 overlap cases including Berlin, New York and Lord Howe; decision-record supersession and labels.
+- C36 exact contract blob: `12600beeb6913b9d87fdb40f65a8f545a3570f71`.
+- C36 exact test-plan blob: `ec225cd1cf36d40515eea7e9d661398a9dfbfe95`.
+- C36 exact decision-record blob: `5c478dd17d5a79386b99749a8cead5a7ed82f296`.
+- The C36 review prompt will bind these exact blobs. The reviewer must verify branch ancestry and file blobs before assessing content.
+
+**Current gates:** Gate A NOT PASSED; Gate B NOT PASSED; D03 runtime evidence OPEN; Cloud Adapter BLOCKED. Gate A remains eligibility only and still requires a separate explicit Founder go-ahead before Adapter implementation. No SQL/DB, app code, Adapter, Production, PR, merge or deployment work is authorized by C36.
+
+**Next action:** obtain an independent, read-only C36 review of the exact blobs above. Resolve any findings before declaring Gate A eligible. Do not collect TZ-09 evidence until the C36 browser-version and per-cell test rules have been independently accepted.
