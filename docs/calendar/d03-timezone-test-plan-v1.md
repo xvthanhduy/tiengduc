@@ -1,7 +1,7 @@
 # SIERRA Calendar — D03 Timezone Test Plan V1
 
-**Status:** PROPOSED; version policy pending Founder approval. **Not executed.**  
-**Date:** 2026-12-21 | **Contract:** C34 proposed
+**Status:** APPROVED TEST POLICY; NOT EXECUTED. Browser/runtime evidence remains outstanding.  
+**Date:** 2026-12-21 | **Contract:** `docs/calendar/cloud-data-contract-v1.md` (C35 amendment)
 
 ## 1. Locations and zones
 
@@ -26,11 +26,16 @@ Candidates are not asserted as accepted by any DB. Capture exact `Intl.DateTimeF
 
 This is target coverage, not passed evidence.
 
-## 3. Proposed version policy — pending Founder approval
+## 3. Founder-approved version policy — D-OWNER-06 (2026-12-21)
 
-Test latest stable and immediately previous stable major version of each browser at test time, on a currently security-supported OS release. Record exact browser build, OS version/build, device class and date. Mark unavailable combinations NOT TESTED with rationale. Capture browser-emitted timezone exactly. Record ICU/tzdb only if reliably exposed; otherwise record “not exposed,” never infer. Record DB environment, PostgreSQL version, catalog query timestamp and exact membership result. Reverify before enabling each environment and after relevant DB/tzdata upgrades.
+For every D-OWNER-02 browser/OS pair, test the latest stable major and the immediately previous stable major on a currently security-supported OS release. Record exact browser build, OS version/build, device class and test date. Capture the browser-emitted timezone exactly. Record ICU/tzdb only when reliably exposed; otherwise record “not exposed,” never infer. Record database environment, PostgreSQL version, catalog query timestamp and exact membership result.
 
-This policy is proposed, not an owner decision. TZ-09 cannot pass until approved.
+### NOT TESTED and freshness — D-OWNER-07 (2026-12-21)
+
+- Every matrix pair MUST PASS on the latest stable major for Gate B. NOT TESTED/unavailable/omitted is not acceptable for latest stable.
+- Previous stable major may be NOT TESTED only with a written, case-specific Founder exception: reason, impact, compensating evidence and expiry. Otherwise Gate B remains blocked.
+- FAIL cannot be relabelled NOT TESTED; fix and retest, or obtain a separate Founder decision changing the supported matrix.
+- TZ-09 evidence must be no older than 30 calendar days at Gate B review and rerun after a new stable major release or material browser/OS timezone change. Refresh catalog/fallback evidence after PostgreSQL or timezone-data upgrades and before enabling the environment.
 
 ## 4. Evidence schema
 
@@ -65,3 +70,12 @@ IM-01…IM-12 must be mapped to explicit assertions and evidence. At minimum cov
 ## 7. Gate mapping
 
 Gate A requires committed and independently reviewed plan plus separately reviewed/applied Development forward migration and IM-01…12 evidence. Gate B requires TZ-01…17, CDC-01…14, browser matrix, per-environment catalog/fallback evidence, security/RLS/CAS and regression evidence. A plan is not a test result.
+
+
+## 8. Founder-approved overlap behavior — D-OWNER-04 (2026-12-21)
+
+For a newly entered or changed ambiguous wall time during a DST overlap, show both valid occurrences with UTC offset and resulting UTC instant; require explicit user selection. No silent/default earlier/later choice. Store the selected occurrence. An unchanged existing time retains its original instant and does not prompt. Changing the create-editor timezone invalidates the prior selection and requires resolution again.
+
+## 9. Gate B matrix disposition
+
+The browser/OS matrix is the owner-approved D-OWNER-02 matrix, not a subset selected by the test operator. Latest-stable PASS is mandatory for every pair. Previous-stable NOT TESTED requires the documented D-OWNER-07 exception. A missing cell is not an implicit waiver. Gate B cannot be declared while a required latest-stable cell is NOT TESTED or FAIL.
