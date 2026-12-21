@@ -5,7 +5,7 @@
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
 **Supabase project:** `gzfomoeyeqaeaubwmbmd` (**Development only**)  
-**Overall status:** IN PROGRESS — C37 independent review PASS WITH CONDITIONS (0 MEDIUM, 6 LOW, 5 INFO); C38 documentation remediation committed; C38 independent review pending
+**Overall status:** IN PROGRESS — C38 documentation remediation independently reviewed and accepted; C39 forward SQL design draft committed; SQL review and authorization pending
 
 ## 1. Historical progress (2026-12-20 to C35)
 
@@ -108,7 +108,7 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 **Next action (SUPERSEDED — historical C36 instruction; completed by the C36 review; do not act on it):** obtain an independent, read-only C36 review of the exact blobs above. Resolve any findings before declaring Gate A eligible. Do not collect TZ-09 evidence until the C36 browser-version and per-cell test rules have been independently accepted.
 
 
-## 8. Current state after C37 independent review and C38 remediation
+## 8. Current state after C38 independent review and C39 design preparation
 
 ### C36 independent review (history)
 
@@ -150,7 +150,9 @@ Continue with C34 independent review and D03 test-plan review. No SQL or Adapter
 
 ### Current gates and authority
 
-- Gate A: **NOT PASSED**. Forward SQL migration is not designed/reviewed/applied; IM-01…IM-12 have not been executed with evidence. Gate A criterion (1) must be satisfied for the exact current contract blob (now `a13625a5e42b992f337ddc81c14ed5e7f89a0766`).
+- C38 independent review: **PASS — C38 documentation remediation accepted**. Provenance verified at head `37fa7e35225e552c0ff8019c2decbba16a3cdce6`; all five expected blobs matched; P-01…P-06 and I-01…I-05 closed.
+- C39 forward SQL design: **DRAFT ONLY — NOT INDEPENDENTLY REVIEWED; NOT AUTHORIZED FOR APPLICATION**. Draft: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `f32d538172f69ecd38a5e5dca363b00ec7b7b0d0`, commit `24c60b9ef5f00bd8d701094384f358bcab315c40`.
+- Gate A: **NOT PASSED**. Forward SQL design is not independently reviewed; no forward migration has been created, reviewed or applied; IM-01…IM-12 have not been executed with evidence. Gate A criterion (1) must be satisfied for the exact current contract blob (now `a13625a5e42b992f337ddc81c14ed5e7f89a0766`).
 - Gate B: **NOT PASSED**. No TZ-01…TZ-17, CDC-01…CDC-14, browser matrix, catalog/fallback, security/RLS/CAS or regression evidence. No Gate A or Gate B evidence collection was started in C38.
 - D03: OPEN. Cloud Adapter: BLOCKED. Even after Gate A, a separate explicit Founder go-ahead is required before Adapter implementation.
 - No Adapter implementation, SQL/DB change, Production access, PR, merge or deployment is authorized. Development only after separate authorization; no db push/migration repair; do not edit applied migration history; no Codex unless newly authorized.
@@ -178,4 +180,4 @@ Current gates: Gate A NOT PASSED; Gate B NOT PASSED; D03 OPEN; Cloud Adapter BLO
 Strict boundaries: no Adapter implementation; no SQL/DB/Supabase changes; no Production; no db push or migration repair; no PR/merge/deploy; no Codex unless newly authorized. Preserve Guest/Member separation, reuse existing Supabase client, Floating Dock and Sticky Notes. Do not edit applied migrations. No runtime PASS without evidence.
 ```
 
-**Next action:** complete the C38 independent read-only review of the exact blobs bound in `docs/calendar/c38-claude-independent-review-prompt-v1.md`. C38 is not reviewed or passed yet. Do not begin Gate A SQL design or Gate B / TZ-09 browser evidence work until the C38 review is resolved and the work is separately authorized.
+**Next action:** independently review the C39 forward SQL design draft against the exact baseline blobs and obtain separately authorized read-only Development schema inventory before finalizing any migration design. No SQL migration creation/application, SQL execution, Adapter work or Gate B evidence collection is authorized by C39.
