@@ -48,12 +48,12 @@ For each test: ID; UTC execution time; browser/version/build; OS/device/version;
 | ID | Scenario | Required evidence |
 |---|---|---|
 | TZ-01 | Berlin/New York spring gap | Berlin 2026-03-29 02:30 Europe/Berlin and New York 2026-03-08 02:30 America/New_York are nonexistent; Lord Howe 2026-10-04 02:15 Australia/Lord_Howe is in the 30-minute gap. Block before request; retain input; explain zone/transition |
-| TZ-02a | Berlin fall overlap — 2026-10-25 02:30 Europe/Berlin | Show +02:00 → 2026-10-25T00:30:00Z and +01:00 → 2026-10-25T01:30:00Z; neither preselected; Save/Enter blocked until choice; persisted instant equals either selected option |
-| TZ-02b | New York fall overlap — 2026-11-01 01:30 America/New_York | Show -04:00 → 2026-11-01T05:30:00Z and -05:00 → 2026-11-01T06:30:00Z; neither preselected; Save/Enter blocked until choice; persisted instant equals either selected option |
-| TZ-02c | Lord Howe 30-minute fall overlap — 2026-04-05 01:45 Australia/Lord_Howe | Show +11:00 → 2026-04-04T14:45:00Z and +10:30 → 2026-04-04T15:15:00Z; neither preselected; Save/Enter blocked until choice; persisted instant equals either selected option |
-| TZ-02d | Existing event stored at second overlap occurrence, opened and saved without time edits | No prompt or re-resolution; starts_at/ends_at omitted where unchanged; PostgreSQL timestamp text remains byte-identical |
-| TZ-02e | Change ambiguous wall time after making a prior occurrence choice | Prior choice is invalidated; fresh explicit choice required; no stale choice carried forward |
-| TZ-02f | Independent start/end overlap resolution | Start and end each require their own explicit choice when ambiguous; changing one does not select the other; ordering validated after combining chosen and preserved instants |
+| TZ-02a | Berlin fall overlap — 2026-10-25 02:30 Europe/Berlin | Run twice in separate events: first select earlier +02:00 and verify persisted `2026-10-25T00:30:00Z`; then select later +01:00 and verify persisted `2026-10-25T01:30:00Z`. Neither preselected; Save/Enter blocked until choice. Both runs required. |
+| TZ-02b | New York fall overlap — 2026-11-01 01:30 America/New_York | Run twice in separate events: first select earlier -04:00 and verify persisted `2026-11-01T05:30:00Z`; then select later -05:00 and verify persisted `2026-11-01T06:30:00Z`. Neither preselected; Save/Enter blocked until choice. Both runs required. |
+| TZ-02c | Lord Howe 30-minute fall overlap — 2026-04-05 01:45 Australia/Lord_Howe | Run twice in separate events: first select earlier +11:00 and verify persisted `2026-04-04T14:45:00Z`; then select later +10:30 and verify persisted `2026-04-04T15:15:00Z`. Neither preselected; Save/Enter blocked until choice. Both runs required. |
+| TZ-02d | Existing Berlin event fixture: `timezone=Europe/Berlin`, `starts_at=2026-10-25T01:30:00Z` (second 02:30 occurrence), `ends_at=2026-10-25T02:00:00Z`; open with viewer zone `Asia/Ho_Chi_Minh` and save without time edits | No prompt or re-resolution; unchanged `starts_at`/`ends_at` omitted from UPDATE; PostgreSQL timestamp text remains byte-identical. |
+| TZ-02e | Change an event's wall time to an ambiguous value after a prior occurrence choice | Prior choice is invalidated; neither occurrence preselected; Save/Enter blocked until a fresh explicit choice; no stale choice carried forward. Verify each new selection persists its matching UTC instant. |
+| TZ-02f | Berlin fixture on 2026-10-25: start wall time 02:15, end wall time 02:45, zone Europe/Berlin | Resolve start and end independently; each has earlier/later offsets and UTC instants; neither is preselected; Save/Enter blocked until both choices are explicit. Verify all four combinations: start early/end early = 00:15Z/00:45Z (valid); start early/end late = 00:15Z/01:45Z (valid); start late/end late = 01:15Z/01:45Z (valid); start late/end early = 01:15Z/00:45Z (reject because end is not after start). |
 | TZ-03 | Unrelated edit with DB seconds/microseconds | Both timestamp fields omitted; exact PostgreSQL text unchanged |
 | TZ-04 | Viewer zone differs from event zone | Editor uses event zone; unchanged instant preserved |
 | TZ-05 | Empty/unknown/rejected identifier; INSERT 22023 | Stop, explain, no substitution, picker appears |
@@ -65,7 +65,7 @@ For each test: ID; UTC execution time; browser/version/build; OS/device/version;
 | TZ-11 | Unsupported stored zone | Snapshot continues; viewer-zone placement; escaped ID; non-time edits only |
 | TZ-12 | Create-editor zone switch | Prior resolution/overlap choice discarded; resolve under new zone |
 | TZ-13 | Guest timestamp validation | Stable rejection reasons; offset maps to identical Z instant |
-| TZ-14 | Durable manifest | confirmed_timezone persisted before request and reused on retry |
+| TZ-14 | Durable manifest | `confirmed_timezone` persisted before first request and reused on retry; missing/unreadable value blocks retry before any Cloud request |
 | TZ-15 | Explicit restart with new zone | Only after Cloud UUID absence proven; existing row not retimed |
 | TZ-16 | Per-environment fallback | Catalog-verified list; 22023 triggers picker; no substitution |
 | TZ-17 | No-op and viewer refresh | No request/version bump; viewer zone refresh; escaped stored identifier |
@@ -76,21 +76,12 @@ IM-01…IM-12 must be mapped to explicit assertions and evidence. At minimum cov
 
 ## 7. Gate mapping
 
-Gate A requires committed and independently reviewed plan plus separately reviewed/applied Development forward migration and IM-01…12 evidence. Gate B requires TZ-01…17, CDC-01…14, browser matrix, per-environment catalog/fallback evidence, security/RLS/CAS and regression evidence. A plan is not a test result.
+Gate A requires (1) independent review with no blocking finding of the exact current contract blob, (2) committed and independently reviewed test plan bound to that contract, and (3) separately reviewed forward SQL design, separately authorized Development application, and IM-01…12 PASS evidence. Passing Gate A creates implementation eligibility only; a separate explicit Founder go-ahead is required before Adapter work starts. Gate B requires Gate A plus TZ-01…17, CDC-01…14, the complete browser/version matrix, per-environment catalog/fallback evidence, security/RLS/CAS and regression evidence. A plan is not a test result.
 
 
 ## 8. Founder-approved overlap behavior — D-OWNER-04 (2026-12-21)
 
 For a newly entered or changed ambiguous wall time during a DST overlap, show both valid occurrences with UTC offset and resulting UTC instant; do not preselect either; block Save/Enter until explicit user selection. Persist the resulting UTC instant for the selected occurrence (there is no separate occurrence field). An unchanged existing time retains its original instant and does not prompt or re-resolve. A changed ambiguous value requires a fresh choice. Start and end are resolved independently. Changing the create-editor timezone invalidates the prior selection and requires resolution again.
-
-## 10. Gate B matrix disposition
-
-The browser/OS matrix is the owner-approved D-OWNER-02 matrix, not a subset selected by the test operator. Apply the exact 14-cell allocation in §9.1. Latest-stable and previous-stable required-case dispositions are defined there. Previous-stable NOT TESTED is permitted only with the documented case-specific Founder exception under D-OWNER-07; record the exception ID in the decision record and evidence ledger. Any FAIL in any required cell (latest or previous stable) blocks Gate B. FAIL cannot be relabelled NOT TESTED. A missing required case is NOT TESTED. Gate B cannot be declared while any latest-stable cell has a required case NOT TESTED/FAIL, or any previous-stable required case is FAIL or lacks an applicable Founder exception.
-
-### Founder exception record and expiry
-
-A previous-stable NOT TESTED exception MUST be recorded as a uniquely identified entry in this decision record (or a separately versioned exception ledger explicitly linked here). It MUST state browser/OS/version cell, omitted test IDs, reason, impact, compensating evidence, approving Founder, approval date, expiry date/time and the evidence-ledger reference. The evidence ledger MUST reference the exception ID. The exception must remain unexpired at Gate B decision and Cloud Sync enablement. If it expires before enablement, Gate B authorization is stale: obtain a renewed Founder exception or complete the omitted tests and repeat the Gate B review. The exception applies only to NOT TESTED; it cannot waive FAIL. Removing a browser/OS pair or dropping a previous-stable version from D-OWNER-02/D-OWNER-06 is a supported-matrix/version-policy change and requires a separate explicit Founder decision; an exception does not itself remove that cell from the matrix.
-
 
 ## 9.1 Explicit browser/version cell allocation
 
@@ -114,3 +105,10 @@ The owner-approved matrix contains seven browser/OS pairs. Each pair has two ver
 
 A previous-stable cell is PASS only if every core case listed above passes. A latest-stable cell is PASS only if every core case and every OS-dependent case applicable to that pair passes. The four named family reference cells additionally require the family reference-cell set. Missing required cases are NOT TESTED, not PASS. Any FAIL in any required latest- or previous-stable cell blocks Gate B. A previous-stable NOT TESTED exception does not waive a FAIL.
 
+## 9. Gate B matrix disposition
+
+The browser/OS matrix is the owner-approved D-OWNER-02 matrix, not a subset selected by the test operator. Apply the exact 14-cell allocation in §9.1. Latest-stable and previous-stable required-case dispositions are defined there. Previous-stable NOT TESTED is permitted only with the documented case-specific Founder exception under D-OWNER-07; record the exception ID in the decision record and evidence ledger. Any FAIL in any required cell (latest or previous stable) blocks Gate B. FAIL cannot be relabelled NOT TESTED. A missing required case is NOT TESTED. Gate B cannot be declared while any latest-stable cell has a required case NOT TESTED/FAIL, or any previous-stable required case is FAIL or lacks an applicable Founder exception.
+
+### Founder exception record and expiry
+
+A previous-stable NOT TESTED exception MUST be recorded as a uniquely identified entry in this decision record (or a separately versioned exception ledger explicitly linked here). It MUST state browser/OS/version cell, omitted test IDs, reason, impact, compensating evidence, approving Founder, approval date, expiry date/time and the evidence-ledger reference. The evidence ledger MUST reference the exception ID. The exception must remain unexpired at Gate B decision and Cloud Sync enablement. If it expires before enablement, Gate B authorization is stale: obtain a renewed Founder exception or complete the omitted tests and repeat the Gate B review. The exception applies only to NOT TESTED; it cannot waive FAIL. Removing a browser/OS pair or dropping a previous-stable version from D-OWNER-02/D-OWNER-06 is a supported-matrix/version-policy change and requires a separate explicit Founder decision; an exception does not itself remove that cell from the matrix.
