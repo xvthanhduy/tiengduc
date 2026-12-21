@@ -391,7 +391,7 @@ The owner-approved target support matrix for V1 is:
 | Firefox | Windows, macOS |
 | Safari | macOS, iOS |
 
-This is a target support commitment, not evidence that the matrix has passed. The supported browser and OS versions used for each test MUST be recorded. The version-support/update policy MUST be stated before TZ-09 is considered passed. No browser is considered validated solely because Node.js produced matching results.
+This is a target support commitment, not evidence that the matrix has passed. The supported browser and OS versions used for each test MUST be recorded. The supported browser and OS versions used for each test MUST be recorded under Founder-approved D-OWNER-06 and Technical Lead implementation rules D-TECH-07…09 in C37. No browser is considered validated solely because Node.js produced matching results.
 
 ## 12. Current status
 
@@ -400,7 +400,7 @@ This is a target support commitment, not evidence that the matrix has passed. Th
 - The initial Calendar migration and D02 correction were applied to the owner-approved Development project. The separate forward SQL migration for timezone immutability and INSERT-scoped timezone membership behavior remains to be designed, independently reviewed and runtime-validated; it has not been applied.
 - No Production database access or changes.
 - Node automated tests: no new execution evidence.
-- D03 timezone browser gates TZ-01…TZ-17: OPEN; C31 produced no browser runtime evidence.
+- D03 timezone browser gates TZ-01…TZ-17: OPEN; no browser runtime evidence exists as of C37.
 - Database timezone immutability enforcement: required by current contract §13.5; SQL migration design/review and Development runtime validation remain pending.
 - Browser Runtime QA: not run; existing cases remain pending.
 - Production DB, `main`, PR, merge and deployment: unchanged/not performed.
@@ -475,8 +475,11 @@ A separate forward-only migration remains NOT designed, independently reviewed o
 ### D-OWNER-05 — D-TECH-04 ratification
 Founder ratifies the Gate A / Gate B split. Gate A makes scoped Cloud Adapter implementation eligible, not automatically authorized. A separate explicit Founder go-ahead is required before implementation starts. Gate A does not enable Cloud Sync, merge, deployment, Production or release. Gate B and separate action authorizations remain mandatory.
 
-### D-OWNER-06 / D-OWNER-07 — browser policy
-For every D-OWNER-02 browser/OS pair, test the latest stable major and immediately previous stable major on a currently security-supported OS. “Latest stable” means the vendor's official stable channel at the UTC cutoff recorded when the Gate B review starts. The cutoff record MUST be committed or otherwise immutably timestamped before evidence is assessed; it MUST NOT be backdated. Gate B MUST be decided within 7 calendar days after the cutoff. If a new stable major is released after cutoff but before the Gate B decision, the review is invalidated: establish a new cutoff and refresh affected evidence against the new latest stable. If the decision is not made within 7 days, establish a new cutoff and re-check for new releases. If a new stable major is released after Gate B passes but before Cloud Sync is enabled, affected browser evidence MUST be refreshed and revalidated before enablement. No post-cutoff release is grandfathered. For every pair, latest stable MUST PASS for Gate B. Previous stable may be NOT TESTED only under a written, case-specific Founder exception with reason, impact, compensating evidence and expiry. FAIL cannot be relabelled NOT TESTED. All browser-executed evidence used for Gate B must be no older than 30 calendar days at Gate B review and rerun after a new stable major or material browser/OS timezone implementation change. The Technical Lead records materiality using vendor release notes and/or reproducible changes to Intl/timezone behavior for covered zones; uncertainty is treated as material. Catalog/fallback evidence is refreshed after PostgreSQL/tzdata upgrades and before enabling an environment.
+### D-OWNER-06 — Founder-approved browser version scope
+For every D-OWNER-02 browser/OS pair, test the latest stable major and immediately previous stable major on a currently security-supported OS. Record exact browser build, OS version/build, device class and test date. Capture browser-emitted timezone exactly. Record ICU/tzdb only when reliably exposed; otherwise record “not exposed.” Record PostgreSQL version and target-environment catalog evidence.
+
+### D-OWNER-07 — Founder-approved NOT TESTED disposition
+Every matrix pair MUST PASS on latest stable for Gate B; NOT TESTED/unavailable/omitted is not acceptable for latest stable. Previous stable may be NOT TESTED only under a written, case-specific Founder exception recording reason, impact, compensating evidence and expiry. FAIL cannot be relabelled NOT TESTED; it must be fixed and retested, or the supported matrix changed by a separate explicit Founder decision. TZ-09 evidence must be no older than 30 calendar days at Gate B review and rerun after a new stable major release or material browser/OS timezone change. Target-database catalog/fallback evidence must be refreshed after PostgreSQL or timezone-data upgrade and before enabling the environment.
 
 ### D-OWNER-04 — DST overlap occurrence
 For every newly entered or changed ambiguous wall time, present both valid occurrences with UTC offsets and resulting UTC instants; require explicit selection and do not preselect either option. Save/Enter MUST remain blocked until selection. Persist the UTC instant corresponding to the selected occurrence; V1 has no separate occurrence field. An unchanged existing event preserves its existing instant without reprompting or re-resolution. Changing the create-editor zone discards the prior choice and requires resolution again.
