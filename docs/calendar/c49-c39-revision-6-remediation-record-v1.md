@@ -46,12 +46,12 @@ The PostgreSQL 17 catalog allowlist covers:
 - `pg_type`: `typinput`, `typoutput`, `typreceive`, `typsend`, `typmodin`, `typmodout`, `typanalyze`, `typsubscript`, plus `typdefaultbin` raw/deparsed digests; calls in domain-default expressions are separate M-IM edges through IM17/PIN17.
 - `pg_operator`: `oprcode`, `oprrest`, `oprjoin`, commutator and negator links, with operator and operand/result type identities.
 - `pg_cast`: `castfunc`, `castmethod`, `castcontext`; I/O conversion resolves via source-type output and target-type input callbacks.
-- `pg_am` and `pg_amproc`: access-method handler and support-function mappings.
+- `pg_am` and `pg_amproc`: access-method handler and support-function mappings; `pg_amop`, `pg_opclass`, `pg_opfamily` and `pg_index.indclass` bind operators/indexes to operator families and support procedures.
 - `pg_aggregate`: transition, final, combine, serialization/deserialization and moving-aggregate callback mappings.
 - `pg_language`: call handler, inline handler and validator.
 - `pg_conversion`: conversion procedure.
 - `pg_foreign_data_wrapper`: handler and validator.
-- `pg_ts_parser`: `prsstart`, `prstoken`, `prsend`, `prsheadline`, `prslextype`; `pg_ts_template`: `tmplinit`, `tmpllexize`.
+- `pg_ts_config.cfgparser`, `pg_ts_config_map.mapdict`, `pg_ts_dict.dicttemplate`; `pg_ts_parser`: `prsstart`, `prstoken`, `prsend`, `prsheadline`, `prslextype`; `pg_ts_template`: `tmplinit`, `tmpllexize`.
 - `pg_transform` and `pg_proc.prosupport` remain part of the existing transform/planner-support path model and are reconciled with the new callback closure.
 
 The canonical row binds the catalog object, callback slot, invocation class, target function identity, and the metadata needed to resolve the invocation. Callback targets are followed as reachability edges. A callback mapping change changes `CB17` and invalidates dependent path reviews even if the caller's F17 row and PD17 operator reference remain unchanged.
