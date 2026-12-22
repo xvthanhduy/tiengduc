@@ -8,8 +8,8 @@
 
 - C48 independent review report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`. Verdict on C39 Revision 5: **FAIL** (0 BLOCKER, 1 HIGH, 1 MEDIUM): C48-H-01 (catalog callback mappings not bound into D-17), C48-M-01 (pinned-object reconciliation not explicit).
 - C39 Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
-- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `22cf6c4ce5d3390ce5bd19ea1fa0e3346725d21f`.
-- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `cc3d8a8f6ac094be155bb74496ed905452809668`.
+- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `f61298d2a64ab9ea835f98fd6f7a8a07507105c6`.
+- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `5e33fad0eb65c80e7b909375159915aef249fa7a`.
 - C48 review prompt (history): `docs/calendar/c48-claude-independent-review-prompt-v1.md`, blob `248d87174f8203470e2118d7c6a68456b9e3d2ad`.
 - Supporting design and governance references remain as recorded in C48's prompt and the Revision 6 baseline table.
 
@@ -61,14 +61,15 @@ Questions:
 
 ### B. C48-M-01 — pinned-object reconciliation
 
-Review `PIN17` and §5.4.6's three-way rule:
-1. Are the PostgreSQL 17 PIN marker conditions correct: `deptype='p'` and zero dependent-object identity fields? Are `classid`, `objid`, `objsubid`, `refclassid`, `refobjid` and `refobjsubid` interpreted correctly?
-2. Does PIN17's name-stable identity serialization identify each pinned target unambiguously across restore? Is `pg_describe_object` sufficient under the fixed session settings, or are class-specific identity renderers needed?
-3. Does the reconciliation correctly distinguish: ordinary PD17 edge; exact PIN17 marker with derived PINNED-REFERENCE; unresolved/missing reference = UNKNOWN?
-4. Does it avoid the unsafe shortcut “all pg_catalog objects are pinned”? Does it follow a pinned target as a call edge rather than treating it as harmless?
-5. Are SQL-standard body and argument-default references to pinned objects actually resolvable and testable with the described method? Consider pinned function, operator and relation targets.
-6. Is PIN17 collected completely and included in the D-17-DB digest, PC-17, E-17f, M-R and snapshot artifacts? Does unavailable visibility fail closed?
-7. Are RH-12(d)…(g) sufficient and internally feasible? In particular, is changing a PIN marker in an ISO fixture actually possible, or should that case be limited to read-only sensitivity proof or source-level test?
+Review `PIN17` and §5.4.6's three-way rule against PostgreSQL 17 documentation and source:
+1. Does PostgreSQL 17 actually store PIN marker rows in `pg_depend`, or does `IsPinnedObject` use another mechanism? Verify this rather than assuming an older-version design.
+2. Is `FirstUnpinnedObjectId = 12000` correct for PostgreSQL 17, and are the hard-coded exceptions complete and correctly represented: `pg_largeobject`, `pg_namespace.public`, and `pg_database` objects?
+3. Does the OID-based classifier distinguish pinned from unpinned objects correctly for every catalog class used by `PD17` and `CB17`? Are there additional exceptions or object classes where the rule cannot be applied?
+4. Does `PIN17` bind enough name-stable identity and policy metadata to detect a change in classification without serializing OIDs? Is it correct to use OIDs only as a predicate while hashing target identity plus classification/reason?
+5. Does the reconciliation correctly distinguish: ordinary `PD17` edge for a NOT-PINNED target; `PINNED-REFERENCE` for a target classified PINNED by `PIN17`; unresolved/unsupported target = UNKNOWN?
+6. Does it avoid the unsafe shortcut “all pg_catalog objects are pinned”? Does it follow a pinned target as a call edge rather than treating it as harmless?
+7. Is the classifier complete and included in D-17-DB, PC-17, E-17f, M-R and snapshot artifacts? Does unsupported class or unresolved exception fail closed?
+8. Are RH-12(d)…(g) sufficient and feasible without attempting to mutate system OIDs or fabricate obsolete PIN marker rows?
 
 ### C. Canonicalization and traceability
 
@@ -77,7 +78,7 @@ Review `PIN17` and §5.4.6's three-way rule:
 - Verify the D-17-DB component list/order exactly matches the canonical dataset table.
 - Verify CB17 and PIN17 are included in PC-17, E-17, E-17f, reachability invalidation and the expected-delta statement.
 - Verify no duplicated or contradictory PC-17 component description.
-- Verify the C49 record's finding matrix, traceability, risk register, RH-12 references and governance status.
+- Verify the C49 record's finding matrix, traceability, risk register, RH-12 references and governance status. Confirm it no longer claims PostgreSQL 17 PIN rows exist.
 - Review whether adding type domain-default expression digests to CB17 is correctly defined and whether those expressions need their own effective-user/path mechanism.
 
 ### D. Status discipline
