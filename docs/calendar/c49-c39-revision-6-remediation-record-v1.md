@@ -89,7 +89,7 @@ A pinned target is still followed as a call edge. Pinning explains why an ordina
 
 ### 4.3 Digest and reachability changes
 
-`PIN17` is part of D-17-DB and E-17f. The exact PG17 pin classification, its target identity, reason code and component digest are retained in the reachability evidence. PD17 includes function-to-type dependencies (`refclassid = pg_type`). IM17 contains canonical `SOURCE` rows (raw/deparsed expression digests) and `EDGE` rows (function target plus NORMAL/PINNED-REFERENCE classification) for defaults, generated expressions, CHECK/domain constraints, policies, index expressions/predicates, view/rule expressions and `pg_type.typdefaultbin` domain defaults; pinned targets use PIN17, ordinary targets reconcile to pg_depend. Any change to a relevant target classification or identity invalidates dependent rows. PC-17 is BLOCKED if PIN17 cannot be collected completely.
+`PIN17` is part of D-17-DB and E-17f. The exact PG17 pin classification, its target identity, reason code and component digest are retained in the reachability evidence. PD17 includes function-to-type dependencies (`refclassid = pg_type`). IM17 contains canonical `SOURCE` rows (raw/deparsed expression digests) and `EDGE` rows (function target plus NORMAL/PINNED-REFERENCE classification) for defaults, generated expressions, CHECK/domain constraints, policies, index expressions/predicates, view/rule expressions and `pg_type.typdefaultbin` domain defaults; pinned targets use PIN17, ordinary targets reconcile to pg_depend. The design fixes deparsers per source class (`pg_get_expr`, `pg_get_constraintdef`, `pg_get_ruledef`, `pg_get_indexdef`) under the canonical session settings. Any change to a relevant target classification or identity invalidates dependent rows. PC-17 is BLOCKED if PIN17 cannot be collected completely.
 
 ## 5. Negative tests added
 
@@ -98,7 +98,7 @@ C39 Revision 6 adds RH-12. All RH-12 cases are proposed ISO-only tests, separate
 - Type callback mapping only: change `typinput`/`typoutput` and applicable binary/typmod/subscript/analyze mappings; CB17 and D-17-DB must change.
 - Operator estimator only: change `oprrest` or `oprjoin` with `ALTER OPERATOR … SET`; CB17 must change even when operator identity, caller F17 and the ordinary PD17 operator edge do not.
 - Additional callback classes: change one `pg_amproc.amproc`, `pg_cast.castfunc/castmethod`, language handler, aggregate callback, conversion procedure, FDW handler, and text-search parser/template callback; each must change CB17 and invalidate dependent paths.
-- Pinned references: SQL-standard body, argument-default and M-IM implicit-expression references to pinned pg_catalog functions/operators produce PINNED-REFERENCE under the PG17 OID-threshold classifier, without requiring a normal PD17 edge.
+- Pinned references: SQL-standard body, argument-default and M-IM implicit-expression references (defaults, checks, policies, indexes, views/rules and domain defaults) to pinned pg_catalog functions/operators produce PINNED-REFERENCE under the PG17 OID-threshold classifier, without requiring a normal PD17 edge.
 - Non-pinned references: must reconcile to PD17.
 - Exception cases: `pg_largeobject`, `pg_namespace.public` and `pg_database` must be NOT-PINNED even where the OID would otherwise fall below the threshold.
 - Unresolved references: with neither a normal dependency nor an exact PIN17 classification, must remain UNKNOWN.
