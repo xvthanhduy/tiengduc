@@ -19,8 +19,8 @@ Verify every blob at the reviewed branch head before reading content. If any bin
 
 | Artifact | Path | Expected blob |
 |---|---|---|
-| C39 Revision 6 | `docs/calendar/c39-forward-sql-design-revision-6.md` | `22cf6c4ce5d3390ce5bd19ea1fa0e3346725d21f` |
-| C49 remediation record | `docs/calendar/c49-c39-revision-6-remediation-record-v1.md` | `cc3d8a8f6ac094be155bb74496ed905452809668` |
+| C39 Revision 6 | `docs/calendar/c39-forward-sql-design-revision-6.md` | `87dd816325e2a1b6765f4cd96eda949c3eb09515` |
+| C49 remediation record | `docs/calendar/c49-c39-revision-6-remediation-record-v1.md` | `6a8a5c3e2d5c728f802fad5a015a65979e7c58f1` |
 | C48 independent report | `docs/calendar/c48-independent-review-report-v1.md` | `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a` |
 | C39 Revision 5 | `docs/calendar/c39-forward-sql-design-draft-v1.md` | `9482e0ce85f7792f86b5bc3f42c050a20897d203` |
 | C48 prompt | `docs/calendar/c48-claude-independent-review-prompt-v1.md` | `248d87174f8203470e2118d7c6a68456b9e3d2ad` |
