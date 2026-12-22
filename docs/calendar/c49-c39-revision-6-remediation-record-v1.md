@@ -32,7 +32,7 @@ Strict boundaries:
 | Finding | C48 severity | C48 disposition | C49 change | Proposed status |
 |---|---:|---|---|---|
 | C48-H-01 — callback catalog mappings not bound into D-17 | HIGH | OPEN — TECHNICAL | Adds canonical `CB17`, callback-derived reachability edges, explicit catalog callback inventory, D-17 digest binding, and RH-12 negative tests | REMEDIATED — PENDING INDEPENDENT REVIEW |
-| C48-M-01 — pinned-object reconciliation not explicit | MEDIUM | OPEN — EVIDENCE | Adds canonical `PIN17` marker dataset and a three-way reconciliation rule: ordinary `PD17`, exact pinned-target proof, otherwise UNKNOWN | REMEDIATED — PENDING INDEPENDENT REVIEW |
+| C48-M-01 — pinned-object reconciliation not explicit | MEDIUM | OPEN — EVIDENCE | Adds canonical `PIN17` classification dataset using PostgreSQL 17 `IsPinnedObject` semantics (OID threshold 12000 plus explicit exceptions) and a three-way reconciliation rule: ordinary `PD17`, exact pinned-target classification, otherwise UNKNOWN | REMEDIATED — PENDING INDEPENDENT REVIEW |
 
 These are textual design remediations only. Neither finding is CLOSED. RH-12 is specified but unexecuted.
 
@@ -71,19 +71,19 @@ The dataset-definition version advances to `c49-v3` for every D-17 component. No
 
 ### 4.1 New component PIN17
 
-C39 Revision 6 adds `PIN17`, built from PostgreSQL `pg_depend` PIN marker rows:
-- `deptype = 'p'`
-- dependent-object identity fields `classid = 0`, `objid = 0`, `objsubid = 0`
-- `refobjsubid = 0`
+C39 Revision 6 adds `PIN17`, but **not** from `pg_depend` marker rows. PostgreSQL 17 removed the former explicit PIN-row approach; its `IsPinnedObject` implementation uses the version-bound OID threshold `FirstUnpinnedObjectId = 12000` and explicit exceptions. An object is pinned when its OID is below 12000, except:
+- the `pg_largeobject` object class (large objects are never pinned);
+- the `pg_namespace` object `public` (not pinned);
+- all `pg_database` objects (not pinned).
 
-The canonical row stores the referenced catalog class and name-stable `pg_describe_object(refclassid, refobjid, 0)` identity. OIDs are not serialized. An unavailable or incomplete PIN marker source is UNAVAILABLE, never inferred from a `pg_catalog` namespace check.
+`PIN17` records, for each resolved target referenced by a parsed body/default or `CB17` callback, the catalog class, name-stable object identity, `PINNED`/`NOT-PINNED` classification and reason code. The canonical header binds PostgreSQL major version 17, the threshold 12000 and the exception-policy identifier. OIDs are used only for the classification predicate and are not serialized. Unsupported object classes or unresolved exceptions are UNKNOWN. No `deptype = 'p'` query is used; an unavailable classification source is UNAVAILABLE, never inferred from a namespace name alone.
 
 ### 4.2 Three-way reference reconciliation
 
 For every parsed SQL-standard body or argument-default reference:
-1. If the target is non-pinned, require the corresponding ordinary `PD17` edge.
-2. If the exact resolved target has a matching `PIN17` marker, record a derived `PINNED-REFERENCE` edge and do not require an ordinary `PD17` edge.
-3. If neither proof exists or resolution is ambiguous, classify the closure UNKNOWN.
+1. If the target is classified `NOT-PINNED`, require the corresponding ordinary `PD17` edge.
+2. If the exact resolved target is classified `PINNED` by `PIN17`, record a derived `PINNED-REFERENCE` edge and do not require an ordinary `PD17` edge.
+3. If neither proof exists, the catalog class is unsupported, an exception cannot be resolved, or identity is ambiguous, classify the closure UNKNOWN.
 
 A pinned target is still followed as a call edge. Pinning explains why an ordinary dependency row is absent; it does not establish that the target is safe. A broad “all pg_catalog is pinned” shortcut is prohibited.
 
@@ -134,6 +134,8 @@ Sources:
 - PostgreSQL 17 `pg_cast`: https://www.postgresql.org/docs/17/catalog-pg-cast.html
 - PostgreSQL 17 `pg_language`: https://www.postgresql.org/docs/17/catalog-pg-language.html
 - PostgreSQL 17 `pg_depend`: https://www.postgresql.org/docs/17/catalog-pg-depend.html
+- PostgreSQL 17 System Catalog Initial Data (FirstUnpinnedObjectId = 12000): https://www.postgresql.org/docs/17/system-catalog-initial-data.html
+- PostgreSQL source `IsPinnedObject` implementation (OID-range test and exceptions): https://doxygen.postgresql.org/catalog_8c_source.html
 
 These are PostgreSQL documentation semantics, not runtime evidence for SIERRA's Development project.
 
