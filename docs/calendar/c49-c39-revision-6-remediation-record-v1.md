@@ -113,7 +113,7 @@ RH-05 is extended by the design's component-level negative tests; RH-10 retains 
 | Callback catalog mappings missing from D-17 | §5.4.4, §5.4.6, §8.3.2, §8.3.4, §8.3.7 L-9/L-10 | E-17a, E-17f, D-17-DB, PC-17 | RH-12(a)…(c) | R-26 |
 | Pinned references not reconciled | §5.4.6, §8.3.2, §8.3.4, §8.3.7 | PIN17, PD17, E-17f, PC-17 | RH-12(d)…(g) | R-27 |
 
-PC-17 requires every D-17 component, including CB17 and PIN17, to be available. The reachability matrix cannot classify a path NOT-A-PATH or OUT-OF-BOUNDARY if its callback registry is unresolved, its pinned target lacks an exact pin marker, or its ordinary dependency is missing.
+PC-17 requires every D-17 component, including CB17 and PIN17, to be available. The reachability matrix cannot classify a path NOT-A-PATH or OUT-OF-BOUNDARY if its callback registry is unresolved, its pinned target lacks an exact OID-policy classification, or its ordinary dependency is missing.
 
 The M1 expected-delta statement adds CB17 and PIN17 to the unchanged component list for the proposed C41 migration, subject to independent review. The new guard function and trigger are not expected to change catalog callback registries or the global pin set.
 
@@ -125,7 +125,7 @@ The M1 expected-delta statement adds CB17 and PIN17 to the unchanged component l
 - `pg_amproc` stores access-method operator-family support functions.
 - `pg_cast` distinguishes function-based, I/O-based and binary-coercible casts.
 - `pg_language` stores language call, inline and validator function references.
-- `pg_depend` documents that pinned referenced objects do not receive ordinary dependency entries; The version-bound OID predicate and explicit exception policy are the proof mechanism; PostgreSQL 17 does not expose explicit PIN marker rows in `pg_depend`.
+- `pg_depend` documents that pinned referenced objects do not receive ordinary dependency entries. The version-bound OID predicate and explicit exception policy are the proof mechanism; PostgreSQL 17 does not expose explicit PIN marker rows in `pg_depend`.
 
 Sources:
 - PostgreSQL 17 `pg_type`: https://www.postgresql.org/docs/17/catalog-pg-type.html
