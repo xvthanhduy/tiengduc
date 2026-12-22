@@ -4,7 +4,7 @@
 **Date:** 22 December 2026  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
-**Branch HEAD before checkpoint refresh:** `eb7adf6c695da670f8b5f70039367d173f728000`  
+**Branch HEAD before checkpoint refresh:** `2c6b1833d5be626ce3f8899428b77300251a450`  
 **Workstream:** C49 — C39 Revision 6 documentation remediation of C48 findings  
 **Status:** REMEDIATION SUBMITTED — PENDING INDEPENDENT REVIEW. No PASS is claimed.
 
@@ -22,12 +22,13 @@ C49 prepared a new, separate C39 Revision 6 document, preserving Revision 5 unch
 - C48 report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`.
 
 C49 proposed changes:
-1. Adds canonical `CB17` callback-registry component covering PostgreSQL 17 callback mappings from type, operator, cast, access-method, aggregate, language, conversion, FDW and text-search catalogs.
+1. Adds canonical `CB17` callback-registry component covering PostgreSQL 17 callback mappings from type, operator, cast, access-method/operator-family/index, aggregate, language, conversion, FDW and text-search configuration/parser/dictionary/template catalogs.
 2. Adds `PIN17` canonical pinned-object classification component using PostgreSQL 17 `IsPinnedObject` semantics: `FirstUnpinnedObjectId = 12000`, with the `pg_largeobject`, `pg_namespace.public` and `pg_database` exceptions. PostgreSQL 17 does not use explicit PIN marker rows in `pg_depend`.
 3. Revises §5.4.6 to follow callback-derived paths and reconcile each parsed reference as ordinary `PD17`, exact PG17 OID-based `PIN17` classification, or UNKNOWN.
-4. Adds extension callback registry limitation L-10 / TQ-10; unenumerated or unreviewable extension registries keep affected paths UNKNOWN.
-5. Advances D-17 dataset definition to `c49-v3`; no C47 digest is carried forward.
-6. Adds RH-12 proposed ISO-only negative tests and updates PC-17, E-17, M-R, expected-delta, risk and traceability text.
+4. Extends `IM17` to canonical SOURCE/EDGE rows for defaults, generated expressions, constraints, policies, indexes, views/rules and domain defaults, with fixed deparsers and M-IM effective-user analysis.
+5. Adds extension callback registry limitation L-10 / TQ-10; unenumerated or unreviewable extension registries keep affected paths UNKNOWN.
+6. Advances D-17 dataset definition to `c49-v3`; no C47 digest is carried forward.
+7. Adds RH-12 proposed ISO-only negative tests and updates PC-17, E-17, M-R, expected-delta, risk and traceability text.
 
 ## 2. Git provenance and scope
 
