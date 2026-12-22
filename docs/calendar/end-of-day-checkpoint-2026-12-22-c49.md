@@ -4,7 +4,7 @@
 **Date:** 22 December 2026  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
-**Branch HEAD before checkpoint refresh:** `287a3f18bb5ad5cdb946df83d04f18d202feea24`  
+**Branch HEAD before checkpoint refresh:** `33a88a01a08c508204c71743e0bd98d9a0e50c1b`  
 **Workstream:** C49 — C39 Revision 6 documentation remediation of C48 findings  
 **Status:** REMEDIATION SUBMITTED — PENDING INDEPENDENT REVIEW. No PASS is claimed.
 
@@ -16,9 +16,9 @@ C48 independently reviewed C39 Revision 5 and returned **FAIL** (0 BLOCKER, 1 HI
 
 C49 prepared a new, separate C39 Revision 6 document, preserving Revision 5 unchanged:
 - Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
-- Revision 6: `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `6b0ba584d948df0d6a21ebec750204e74679a0c1`.
-- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `184366dd5ab21d6d0116f7e7966ba45618752ed9`.
-- C49 independent review prompt: `docs/calendar/c49-independent-review-prompt-v1.md`, blob `68604524b0a4b51512b1ae6d929c36bcd678249d`.
+- Revision 6: `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `9766368f7e7f160db19f4a39b7cbc8de8b8d2af6`.
+- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `2f709e6e19e2aed6a3987ec6bf60aaad8ddcca57`.
+- C49 independent review prompt: `docs/calendar/c49-independent-review-prompt-v1.md`, blob `39a0cce84d8be4d5ed0acaee0b30ddef95647a25`.
 - C48 report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`.
 
 C49 proposed changes:
