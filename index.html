@@ -4402,7 +4402,7 @@ function aiShow() {
   const handle = document.getElementById("aiDragHandle");
   let dragging = false, startX = 0, startY = 0, startRight = 0, startBottom = 0;
   handle.addEventListener("pointerdown", e => {
-    if (e.target.closest("button")) return;
+    if (e.target.closest("button") || aiWindow.classList.contains("is-pinned")) return;
     const rect = aiWindow.getBoundingClientRect();
     dragging = true; startX = e.clientX; startY = e.clientY;
     startRight = window.innerWidth - rect.right; startBottom = window.innerHeight - rect.bottom;
