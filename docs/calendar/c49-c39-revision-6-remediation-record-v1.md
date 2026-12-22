@@ -89,7 +89,7 @@ A pinned target is still followed as a call edge. Pinning explains why an ordina
 
 ### 4.3 Digest and reachability changes
 
-`PIN17` is part of D-17-DB and E-17f. The exact pin proof, its target identity and component digest are retained in the reachability evidence. Any change to a relevant pin marker or target identity invalidates dependent rows. PC-17 is BLOCKED if PIN17 cannot be collected completely.
+`PIN17` is part of D-17-DB and E-17f. The exact PG17 pin classification, its target identity, reason code and component digest are retained in the reachability evidence. Any change to a relevant target classification or identity invalidates dependent rows. PC-17 is BLOCKED if PIN17 cannot be collected completely.
 
 ## 5. Negative tests added
 
@@ -98,10 +98,11 @@ C39 Revision 6 adds RH-12. All RH-12 cases are proposed ISO-only tests, separate
 - Type callback mapping only: change `typinput`/`typoutput` and applicable binary/typmod/subscript/analyze mappings; CB17 and D-17-DB must change.
 - Operator estimator only: change `oprrest` or `oprjoin` with `ALTER OPERATOR … SET`; CB17 must change even when operator identity, caller F17 and the ordinary PD17 operator edge do not.
 - Additional callback classes: change one `pg_amproc.amproc`, `pg_cast.castfunc/castmethod`, language handler, aggregate callback, conversion procedure, FDW handler, and text-search parser/template callback; each must change CB17 and invalidate dependent paths.
-- Pinned references: SQL-standard body and argument-default references to pinned pg_catalog functions/operators produce PINNED-REFERENCE with a matching PIN17 marker and no required normal PD17 edge.
+- Pinned references: SQL-standard body and argument-default references to pinned pg_catalog functions/operators produce PINNED-REFERENCE under the PG17 OID-threshold classifier, without requiring a normal PD17 edge.
 - Non-pinned references: must reconcile to PD17.
-- Unresolved references: with neither a normal dependency nor exact pin proof, must remain UNKNOWN.
-- Pin marker sensitivity: a change to the marker/target identity changes PIN17.
+- Exception cases: `pg_largeobject`, `pg_namespace.public` and `pg_database` must be NOT-PINNED even where the OID would otherwise fall below the threshold.
+- Unresolved references: with neither a normal dependency nor an exact PIN17 classification, must remain UNKNOWN.
+- Classifier coverage: compare the implemented predicate and exception handling with PG17 `IsPinnedObject`; unsupported object classes/exceptions must remain UNKNOWN. Do not attempt to mutate system OIDs or fabricate PIN marker rows.
 
 RH-05 is extended by the design's component-level negative tests; RH-10 retains its C47 F17 determinism/sensitivity cases. RH-12 does not authorize testing in Development.
 
@@ -124,7 +125,7 @@ The M1 expected-delta statement adds CB17 and PIN17 to the unchanged component l
 - `pg_amproc` stores access-method operator-family support functions.
 - `pg_cast` distinguishes function-based, I/O-based and binary-coercible casts.
 - `pg_language` stores language call, inline and validator function references.
-- `pg_depend` documents that pinned referenced objects do not receive ordinary dependency entries; PIN markers are the explicit proof mechanism.
+- `pg_depend` documents that pinned referenced objects do not receive ordinary dependency entries; The version-bound OID predicate and explicit exception policy are the proof mechanism; PostgreSQL 17 does not expose explicit PIN marker rows in `pg_depend`.
 
 Sources:
 - PostgreSQL 17 `pg_type`: https://www.postgresql.org/docs/17/catalog-pg-type.html
