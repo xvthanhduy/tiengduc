@@ -2895,6 +2895,27 @@ html, body {
 }
 </style>
 
+<style id="sierra-pearl-glass-ai">
+.ai-mini{right:25px!important;left:auto!important;bottom:25px!important;width:370px;height:570px;max-height:min(78vh,720px);color:#172554;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(235,242,255,.95) 58%,rgba(246,240,255,.96));border:1px solid rgba(255,255,255,.94);border-radius:25px;box-shadow:0 22px 70px rgba(12,28,73,.28),0 0 0 1px rgba(177,190,255,.42),0 0 34px rgba(163,143,255,.22),inset 0 1px 0 #fff;backdrop-filter:blur(30px) saturate(165%);-webkit-backdrop-filter:blur(30px) saturate(165%);transition:width .24s ease,height .24s ease,opacity .2s ease,box-shadow .24s ease}
+.ai-mini:before{content:"";position:absolute;inset:0 0 auto;height:3px;z-index:2;background:linear-gradient(90deg,#9ddcff,#b7a5ff,#e3d9ff,#9ddcff);pointer-events:none}
+.ai-head{min-height:76px;padding:0 12px 0 17px;background:linear-gradient(115deg,rgba(255,255,255,.94),rgba(231,239,255,.88) 62%,rgba(244,237,255,.9));border-bottom:1px solid rgba(162,177,222,.38)}
+.ai-brand{gap:11px;color:#14265a;font-size:15px}.ai-brand-mark{width:46px;height:46px;border-radius:50%;font-size:24px;font-weight:700;color:#fff;background:linear-gradient(145deg,#79d9ff,#627bff 55%,#a58bff);border:2px solid #fff;box-shadow:0 0 0 3px rgba(177,192,255,.42),0 5px 18px rgba(86,105,225,.28),inset 0 1px 3px rgba(255,255,255,.75)}
+.ai-brand-copy{gap:4px}.ai-brand-copy strong{font-size:17px;line-height:1.05;font-weight:750;letter-spacing:-.35px}.ai-brand-copy small{display:flex;align-items:center;gap:6px;color:#52658f;font-size:10.5px;font-weight:500}.ai-online-dot{width:8px;height:8px;display:inline-block;border-radius:50%;background:#25c878;box-shadow:0 0 0 3px rgba(37,200,120,.13),0 0 9px rgba(37,200,120,.35)}
+.ai-window-controls{gap:3px}.ai-window-controls button{width:31px;height:31px;border-radius:10px;color:#43527d;font-size:18px}.ai-window-controls button:hover{background:rgba(116,130,204,.12);color:#303d76}.ai-window-controls .ai-close:hover{background:#fff0f2;color:#cf4560}
+.ai-content{background:linear-gradient(160deg,rgba(250,252,255,.94),rgba(239,244,255,.96) 70%,rgba(247,242,255,.96))}
+.ai-messages{padding:16px 15px 12px;gap:11px;scrollbar-width:thin;scrollbar-color:rgba(130,145,195,.35) transparent}.ai-msg{max-width:91%;padding:11px 13px;border-radius:16px;font-size:12.5px;line-height:1.6;box-shadow:0 3px 12px rgba(51,70,120,.055)}
+.ai-msg.bot{color:#1d2e5d;background:rgba(255,255,255,.88);border:1px solid #fff;border-bottom-left-radius:6px;box-shadow:0 5px 18px rgba(63,82,145,.08),inset 0 1px 0 #fff}.ai-msg.user{color:#fff;background:linear-gradient(135deg,#657dff,#8b70e8);border:1px solid rgba(255,255,255,.5);border-bottom-right-radius:6px;box-shadow:0 5px 16px rgba(105,112,231,.2)}.ai-msg.error{color:#a52d45;background:#fff4f4;border-color:#f3d5d5}
+.ai-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:0 13px 12px}.ai-quick-actions button{min-width:0;min-height:55px;padding:7px 4px;border:1px solid #fff;border-radius:13px;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(229,237,255,.88));color:#253969;font:600 10.5px "Segoe UI",Arial,sans-serif;box-shadow:0 3px 11px rgba(72,92,157,.07),inset 0 1px 0 #fff;cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}.ai-quick-actions button span{display:block;margin-bottom:4px;color:#6a65ec;font-size:18px;line-height:1.1}.ai-quick-actions button:hover{transform:translateY(-2px);border-color:#c2baff;box-shadow:0 7px 16px rgba(109,106,216,.14)}
+.ai-compose{align-items:center;gap:8px;margin:0 12px 8px;padding:7px 8px 7px 13px;border:1px solid #fff;border-radius:18px;background:rgba(255,255,255,.88);box-shadow:0 5px 20px rgba(70,89,155,.09),inset 0 1px 0 #fff}.ai-compose-spark{flex:0 0 auto;color:#8c79f5;font-size:22px;line-height:1;text-shadow:0 0 12px rgba(142,121,245,.3)}
+.ai-compose textarea{min-height:39px;max-height:88px;padding:10px 4px;border:0;border-radius:0;background:transparent;color:#1c2e5e;font:12px "Segoe UI",Arial,sans-serif;resize:none}.ai-compose textarea::placeholder{color:#7583a7}.ai-compose textarea:focus{border:0;box-shadow:none;outline:none}
+.ai-compose button{width:42px;height:42px;flex:0 0 42px;border-radius:50%;color:#fff;background:linear-gradient(145deg,#8d83ff,#586cf0 70%,#479ce9);font-size:19px;box-shadow:0 4px 14px rgba(104,107,237,.3),inset 0 1px 0 rgba(255,255,255,.55)}.ai-compose button:hover{background:linear-gradient(145deg,#9b91ff,#6578ff);box-shadow:0 6px 18px rgba(104,107,237,.38)}
+.ai-foot{padding:0 12px 9px;color:#8793b2;font-size:9px}.ai-mini.minimized{width:370px;height:570px;max-height:min(78vh,720px)}.ai-mini.maximized{right:25px!important;bottom:25px!important;width:min(520px,calc(100vw - 30px));height:min(760px,calc(100vh - 50px));max-height:none}.ai-mini.is-pinned{box-shadow:0 22px 70px rgba(12,28,73,.3),0 0 0 2px rgba(150,133,255,.52),0 0 38px rgba(163,143,255,.27),inset 0 1px 0 #fff}
+.ai-restore{right:25px!important;left:auto!important;bottom:25px!important;width:58px!important;height:58px!important;border:2px solid #fff!important;border-radius:50%!important;color:#fff!important;background:linear-gradient(145deg,#8edfff,#7284ff 55%,#a48bff)!important;box-shadow:0 7px 25px rgba(62,78,175,.28),0 0 0 5px rgba(192,187,255,.22),0 0 25px rgba(158,139,255,.28)!important;font-family:"Segoe UI",Arial,sans-serif!important;font-size:24px!important}.ai-restore:hover{background:linear-gradient(145deg,#a3e7ff,#8191ff 55%,#b39cff)!important}
+.ai-restore.show{animation:pearl-sierra-ready 3.2s ease-in-out infinite}.ai-restore.show:after{inset:-6px;border-color:rgba(164,145,255,.42);border-radius:50%;animation:pearl-sierra-ring 3.2s ease-out infinite}
+@keyframes pearl-sierra-ready{0%,100%{box-shadow:0 7px 25px rgba(62,78,175,.28),0 0 0 5px rgba(192,187,255,.18),0 0 17px rgba(158,139,255,.2)}50%{box-shadow:0 7px 25px rgba(62,78,175,.28),0 0 0 7px rgba(192,187,255,.26),0 0 27px rgba(158,139,255,.36)}}@keyframes pearl-sierra-ring{0%,100%{opacity:0;transform:scale(.94)}45%{opacity:.42;transform:scale(1.1)}}
+@media(max-width:600px){.ai-mini,.ai-mini.minimized,.ai-mini.maximized{right:10px!important;left:10px!important;bottom:10px!important;width:auto;height:min(78vh,650px);max-height:calc(100dvh - 20px)}.ai-mini.maximized{height:calc(100dvh - 20px)}.ai-head{min-height:70px;padding-left:12px}.ai-brand-copy small{font-size:9px}.ai-quick-actions{gap:6px;padding:0 10px 9px}.ai-quick-actions button{min-height:48px;font-size:10px}.ai-restore{right:12px!important;left:auto!important;bottom:12px!important}}
+@media(prefers-reduced-motion:reduce){.ai-restore.show,.ai-restore.show:after,.ai-mini,.ai-quick-actions button{animation:none!important;transition:none!important}}
+</style>
 </head>
 
 <body>
@@ -3037,19 +3058,26 @@ html, body {
 ===================================== -->
 <section class="ai-mini" id="aiMini" aria-label="Trợ lí AI - Sierra">
   <header class="ai-head" id="aiDragHandle">
-    <div class="ai-brand">
-      <span class="ai-brand-mark">AI</span>
-      <span class="ai-brand-copy">Trợ lí AI - Sierra</span>
-    </div>
+    <div class="ai-brand"><span class="ai-brand-mark" aria-hidden="true">S</span><span class="ai-brand-copy"><strong>Sierra</strong><small><i class="ai-online-dot"></i> Trợ lí AI · Luôn sẵn sàng hỗ trợ bạn</small></span></div>
     <div class="ai-window-controls">
-      <button type="button" class="ai-close" onclick="aiHide()" title="Tắt trợ lý" aria-label="Tắt trợ lý">×</button>
+      <button type="button" class="ai-pin" id="aiPin" aria-pressed="false" title="Ghim cửa sổ" aria-label="Ghim cửa sổ">⌖</button>
+      <button type="button" class="ai-expand" id="aiExpand" aria-pressed="false" title="Mở rộng cửa sổ" aria-label="Mở rộng cửa sổ">↗</button>
+      <button type="button" class="ai-close" onclick="aiHide()" title="Thu nhỏ Sierra" aria-label="Thu nhỏ Sierra">×</button>
     </div>
   </header>
   <div class="ai-content">
     <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
-    <form class="ai-compose" id="aiForm">
-      <textarea id="aiInput" rows="1" maxlength="4000" placeholder="Nhập câu hỏi..." aria-label="Tin nhắn"></textarea>
-      <button id="aiSend" type="submit" title="Gửi" aria-label="Gửi tin nhắn">↑</button>
+    <nav class="ai-quick-actions" aria-label="Gợi ý bắt đầu">
+      <button type="button" data-ai-prompt="Giải thích một chủ điểm ngữ pháp tiếng Đức bằng tiếng Việt và cho ví dụ thực tế."><span>文</span>Ngữ pháp</button>
+      <button type="button" data-ai-prompt="Hãy giúp tớ luyện nghe tiếng Đức. Tạo một bài luyện nghe phù hợp trình độ B1–B2."><span>♫</span>Luyện nghe</button>
+      <button type="button" data-ai-prompt="Hãy cùng tớ luyện hội thoại tiếng Đức. Cậu đóng vai người đối thoại và sửa lỗi cho tớ nhé."><span>◉</span>Luyện nói</button>
+      <button type="button" data-ai-prompt="Hãy giúp tớ cải thiện một bài viết tiếng Đức, giải thích lỗi và đề xuất cách diễn đạt tự nhiên hơn."><span>✎</span>Luyện viết</button>
+      <button type="button" data-ai-prompt="Hãy giúp tớ học từ vựng tiếng Đức theo chủ đề, kèm giống danh từ và ví dụ."><span>▱</span>Từ vựng</button>
+      <button type="button" data-ai-prompt="Hãy tạo một bài luyện thi Goethe B2/C1 và đánh giá câu trả lời của tớ."><span>☆</span>Luyện thi</button>
+    </nav>
+    <form class="ai-compose" id="aiForm"><span class="ai-compose-spark" aria-hidden="true">✧</span>
+      <textarea id="aiInput" rows="1" maxlength="4000" placeholder="Nhập câu hỏi cho Sierra..." aria-label="Tin nhắn"></textarea>
+      <button id="aiSend" type="submit" title="Gửi" aria-label="Gửi tin nhắn">➤</button>
     </form>
     <div class="ai-foot">Lịch sử trò chuyện được lưu trên trình duyệt này</div>
   </div>
@@ -4433,6 +4461,11 @@ aiInput.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); aiForm.requestSubmit(); }
 });
 aiRenderHistory();
+const aiPinButton=document.getElementById("aiPin");
+const aiExpandButton=document.getElementById("aiExpand");
+aiPinButton.addEventListener("click",()=>{const pinned=aiWindow.classList.toggle("is-pinned");aiPinButton.setAttribute("aria-pressed",String(pinned));aiPinButton.title=pinned?"Bỏ ghim cửa sổ":"Ghim cửa sổ";});
+aiExpandButton.addEventListener("click",()=>{const expanded=aiWindow.classList.toggle("maximized");aiExpandButton.setAttribute("aria-pressed",String(expanded));aiExpandButton.title=expanded?"Thu nhỏ cửa sổ":"Mở rộng cửa sổ";aiExpandButton.textContent=expanded?"↙":"↗";});
+document.querySelectorAll("[data-ai-prompt]").forEach(button=>button.addEventListener("click",()=>aiSendMessage(button.dataset.aiPrompt||"")));
 
 
 /* =========================================
