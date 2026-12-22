@@ -4,7 +4,7 @@
 **Date:** 22 December 2026  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
-**Branch HEAD at checkpoint creation:** `159119bfec15e4fe7f0bf6d2f530d8aa94f1bdd3`  
+**Branch HEAD at checkpoint creation:** `6a355d29c06f6dcb7a466629d529870a8111c12e`  
 **Workstream:** C49 — C39 Revision 6 documentation remediation of C48 findings  
 **Status:** REMEDIATION SUBMITTED — PENDING INDEPENDENT REVIEW. No PASS is claimed.
 
@@ -16,15 +16,15 @@ C48 independently reviewed C39 Revision 5 and returned **FAIL** (0 BLOCKER, 1 HI
 
 C49 prepared a new, separate C39 Revision 6 document, preserving Revision 5 unchanged:
 - Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
-- Revision 6: `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `22cf6c4ce5d3390ce5bd19ea1fa0e3346725d21f`.
-- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `cc3d8a8f6ac094be155bb74496ed905452809668`.
-- C49 independent review prompt: `docs/calendar/c49-independent-review-prompt-v1.md`, blob `08f634d081b3ef72330206536f0883e4955fffeb`.
+- Revision 6: `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `f61298d2a64ab9ea835f98fd6f7a8a07507105c6`.
+- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `f0e8c3f2005cb473958502ccefb9fd407f8ef20d`.
+- C49 independent review prompt: `docs/calendar/c49-independent-review-prompt-v1.md`, blob `b6d29929008a106e809a2e32bfcbcecb90d15240`.
 - C48 report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`.
 
 C49 proposed changes:
 1. Adds canonical `CB17` callback-registry component covering PostgreSQL 17 callback mappings from type, operator, cast, access-method, aggregate, language, conversion, FDW and text-search catalogs.
-2. Adds `PIN17` canonical pinned-object marker component.
-3. Revises §5.4.6 to follow callback-derived paths and reconcile each parsed reference as ordinary `PD17`, exact pinned `PIN17` proof, or UNKNOWN.
+2. Adds `PIN17` canonical pinned-object classification component using PostgreSQL 17 `IsPinnedObject` semantics: `FirstUnpinnedObjectId = 12000`, with the `pg_largeobject`, `pg_namespace.public` and `pg_database` exceptions. PostgreSQL 17 does not use explicit PIN marker rows in `pg_depend`.
+3. Revises §5.4.6 to follow callback-derived paths and reconcile each parsed reference as ordinary `PD17`, exact PG17 OID-based `PIN17` classification, or UNKNOWN.
 4. Adds extension callback registry limitation L-10 / TQ-10; unenumerated or unreviewable extension registries keep affected paths UNKNOWN.
 5. Advances D-17 dataset definition to `c49-v3`; no C47 digest is carried forward.
 6. Adds RH-12 proposed ISO-only negative tests and updates PC-17, E-17, M-R, expected-delta, risk and traceability text.
@@ -32,8 +32,8 @@ C49 proposed changes:
 ## 2. Git provenance and scope
 
 Comparison from C48 report commit `501983e7066626383719b39073af5f712abbc684` to current branch:
-- Ahead by 6 commits, behind by 0.
-- Exactly three changed paths:
+- Ahead by 10 commits, behind by 0 (at checkpoint refresh).
+- Exactly four changed paths (including this checkpoint):
   - `docs/calendar/c39-forward-sql-design-revision-6.md` (added)
   - `docs/calendar/c49-c39-revision-6-remediation-record-v1.md` (added)
   - `docs/calendar/c49-independent-review-prompt-v1.md` (added)
