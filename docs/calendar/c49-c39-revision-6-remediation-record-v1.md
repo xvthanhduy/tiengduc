@@ -43,7 +43,7 @@ These are textual design remediations only. Neither finding is CLOSED. RH-12 is 
 C39 Revision 6 adds `CB17` to D-17-DB. It is one row per catalog object × callback slot, including explicit NULL/zero slots. Rows use name-stable identities; no OIDs are serialized.
 
 The PostgreSQL 17 catalog allowlist covers:
-- `pg_type`: `typinput`, `typoutput`, `typreceive`, `typsend`, `typmodin`, `typmodout`, `typanalyze`, `typsubscript`, plus domain-default expression raw/deparsed digests.
+- `pg_type`: `typinput`, `typoutput`, `typreceive`, `typsend`, `typmodin`, `typmodout`, `typanalyze`, `typsubscript`, plus `typdefaultbin` raw/deparsed digests; calls in domain-default expressions are separate M-IM edges through IM17/PIN17.
 - `pg_operator`: `oprcode`, `oprrest`, `oprjoin`, commutator and negator links, with operator and operand/result type identities.
 - `pg_cast`: `castfunc`, `castmethod`, `castcontext`; I/O conversion resolves via source-type output and target-type input callbacks.
 - `pg_am` and `pg_amproc`: access-method handler and support-function mappings.
@@ -76,7 +76,7 @@ C39 Revision 6 adds `PIN17`, but **not** from `pg_depend` marker rows. PostgreSQ
 - the `pg_namespace` object `public` (not pinned);
 - all `pg_database` objects (not pinned).
 
-`PIN17` records, for each resolved target referenced by a parsed body/default or `CB17` callback, the catalog class, name-stable object identity, `PINNED`/`NOT-PINNED` classification and reason code. The canonical header binds PostgreSQL major version 17, the threshold 12000 and the exception-policy identifier. OIDs are used only for the classification predicate and are not serialized. Unsupported object classes or unresolved exceptions are UNKNOWN. No `deptype = 'p'` query is used; an unavailable classification source is UNAVAILABLE, never inferred from a namespace name alone.
+`PIN17` records POLICY, EXCEPTION and TARGET rows. POLICY rows bind PostgreSQL major version 17 and `FirstUnpinnedObjectId = 12000`; EXCEPTION rows bind `pg_largeobject`, `pg_namespace.public` and `pg_database`; TARGET rows bind the resolved target's catalog class, name-stable identity, `PINNED`/`NOT-PINNED` classification and reason code. These rows make the threshold and exception policy part of the canonical digest. OIDs are used only for the classification predicate and are not serialized. Unsupported object classes or unresolved exceptions are UNKNOWN. No `deptype = 'p'` query is used; an unavailable classification source is UNAVAILABLE, never inferred from a namespace name alone.
 
 ### 4.2 Three-way reference reconciliation
 
@@ -89,7 +89,7 @@ A pinned target is still followed as a call edge. Pinning explains why an ordina
 
 ### 4.3 Digest and reachability changes
 
-`PIN17` is part of D-17-DB and E-17f. The exact PG17 pin classification, its target identity, reason code and component digest are retained in the reachability evidence. Any change to a relevant target classification or identity invalidates dependent rows. PC-17 is BLOCKED if PIN17 cannot be collected completely.
+`PIN17` is part of D-17-DB and E-17f. The exact PG17 pin classification, its target identity, reason code and component digest are retained in the reachability evidence. Domain-default calls from `pg_type.typdefaultbin` are also M-IM edges, with `pg_type` included in the relevant PD17/IM17 reference scopes. Any change to a relevant target classification or identity invalidates dependent rows. PC-17 is BLOCKED if PIN17 cannot be collected completely.
 
 ## 5. Negative tests added
 
@@ -113,7 +113,7 @@ RH-05 is extended by the design's component-level negative tests; RH-10 retains 
 | Callback catalog mappings missing from D-17 | §5.4.4, §5.4.6, §8.3.2, §8.3.4, §8.3.7 L-9/L-10 | E-17a, E-17f, D-17-DB, PC-17 | RH-12(a)…(c) | R-26 |
 | Pinned references not reconciled | §5.4.6, §8.3.2, §8.3.4, §8.3.7 | PIN17, PD17, E-17f, PC-17 | RH-12(d)…(g) | R-27 |
 
-PC-17 requires every D-17 component, including CB17 and PIN17, to be available. The reachability matrix cannot classify a path NOT-A-PATH or OUT-OF-BOUNDARY if its callback registry is unresolved, its pinned target lacks an exact OID-policy classification, or its ordinary dependency is missing.
+PC-17 requires every D-17 component, including CB17 and PIN17, to be available. PD17 includes function-to-type dependencies (`refclassid = pg_type`); IM17 includes function references from domain defaults (`classid = pg_type`). The reachability matrix cannot classify a path NOT-A-PATH or OUT-OF-BOUNDARY if its callback registry is unresolved, its pinned target lacks an exact OID-policy classification, or its ordinary dependency is missing.
 
 The M1 expected-delta statement adds CB17 and PIN17 to the unchanged component list for the proposed C41 migration, subject to independent review. The new guard function and trigger are not expected to change catalog callback registries or the global pin set.
 
