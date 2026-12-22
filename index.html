@@ -2916,6 +2916,24 @@ html, body {
 @media(max-width:600px){.ai-mini,.ai-mini.minimized,.ai-mini.maximized{right:10px!important;left:10px!important;bottom:10px!important;width:auto;height:min(78vh,650px);max-height:calc(100dvh - 20px)}.ai-mini.maximized{height:calc(100dvh - 20px)}.ai-head{min-height:70px;padding-left:12px}.ai-brand-copy small{font-size:9px}.ai-quick-actions{gap:6px;padding:0 10px 9px}.ai-quick-actions button{min-height:48px;font-size:10px}.ai-restore{right:12px!important;left:auto!important;bottom:12px!important}}
 @media(prefers-reduced-motion:reduce){.ai-restore.show,.ai-restore.show:after,.ai-mini,.ai-quick-actions button{animation:none!important;transition:none!important}}
 </style>
+<style id="sierra-assistive-button">
+#aiRestore.ai-restore{
+ position:fixed!important;display:none;left:auto;right:22px;top:50%;bottom:auto;
+ width:58px!important;height:58px!important;min-width:58px;min-height:58px;
+ padding:0!important;z-index:2147483646!important;box-sizing:border-box;
+ border:2px solid rgba(255,255,255,.96)!important;border-radius:50%!important;
+ color:#fff!important;background:linear-gradient(145deg,#8edfff,#7284ff 55%,#a48bff)!important;
+ box-shadow:0 7px 25px rgba(62,78,175,.28),0 0 0 5px rgba(192,187,255,.22),0 0 25px rgba(158,139,255,.28)!important;
+ cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+ transform:translateY(-50%);transition:box-shadow .2s ease,filter .2s ease;
+}
+#aiRestore.ai-restore.show{display:grid!important;place-items:center;animation:pearl-sierra-ready 3.2s ease-in-out infinite}
+#aiRestore.ai-restore:active{cursor:grabbing}
+#aiRestore .sierra-assistive-mark{display:grid;place-items:center;width:100%;height:100%;font:750 25px/1 "Segoe UI",Arial,sans-serif;letter-spacing:-1px;text-shadow:0 1px 3px rgba(32,43,111,.2)}
+#aiRestore.ai-restore:focus-visible{outline:3px solid #b6a8ff;outline-offset:5px}
+@media(max-width:600px){#aiRestore.ai-restore{width:54px!important;height:54px!important;min-width:54px;min-height:54px}}
+@media(prefers-reduced-motion:reduce){#aiRestore.ai-restore.show{animation:none!important}}
+</style>
 </head>
 
 <body>
@@ -3085,16 +3103,6 @@ html, body {
 <!-- FLOATING DOCK: AI + MUSIC -->
 <div class="floating-dock" id="floatingDock">
     <button
-        class="ai-restore"
-        id="aiRestore"
-        type="button"
-        onclick="aiShow(); closeFloatingDock();"
-        title="Mở Trợ lí AI - Sierra"
-        aria-label="Mở Trợ lí AI - Sierra">
-        <svg class="dock-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a7 7 0 0 0-4 12.75V19h8v-3.25A7 7 0 0 0 12 3Z"/><path d="M9 22h6M9 12l2 2 4-5M19 8l1-1M5 8 4 7"/></svg>
-    </button>
-
-    <button
         class="restore-button"
         id="restoreButton"
         onclick="restorePlayer(); closeFloatingDock();"
@@ -3151,6 +3159,11 @@ html, body {
         </span>
     </button>
 </div>
+<!-- Independent, draggable SIERRA Assistive Button -->
+<button class="ai-restore" id="aiRestore" type="button" onclick="aiShow()" title="Mở Trợ lí AI - Sierra" aria-label="Mở Trợ lí AI - Sierra" aria-haspopup="dialog" aria-controls="aiMini">
+  <span class="sierra-assistive-mark" aria-hidden="true">S</span>
+</button>
+
 
 <!-- PERSONAL STUDY CALENDAR -->
 <section class="personal-calendar-window" id="personalCalendarWindow" aria-label="Lịch cá nhân của tôi" hidden>
@@ -3733,13 +3746,16 @@ function restorePlayer() {
     updateAIRestorePosition();
 }
 
-// Khi trình phát đang mở, đặt nút khôi phục AI ở góc trái.
-// Khi trình phát bị tắt, xếp biểu tượng AI ngay phía trên biểu tượng nhạc.
+// SIERRA Assistive Button is independent from the Floating Dock.
 function updateAIRestorePosition() {
-    const playerIsHidden = musicPlayer.style.display === "none";
-    aiRestoreButton.style.left = playerIsHidden ? "auto" : "25px";
-    aiRestoreButton.style.right = playerIsHidden ? "25px" : "auto";
-    aiRestoreButton.style.bottom = playerIsHidden ? "88px" : "25px";
+    // Preserve a user-selected floating position; default is vertically centered.
+    if (!aiRestoreButton.dataset.positionReady) {
+        aiRestoreButton.style.left = "auto";
+        aiRestoreButton.style.right = "22px";
+        aiRestoreButton.style.top = "50%";
+        aiRestoreButton.style.bottom = "auto";
+        aiRestoreButton.dataset.positionReady = "true";
+    }
 }
 
 
@@ -4396,6 +4412,69 @@ function aiShow() {
   aiWindow.style.display = "flex";
   aiRestoreButton.classList.remove("show");
 }
+
+// Drag-and-snap behavior for the independent Sierra Assistive Button.
+(function enableSierraAssistiveDrag() {
+  const button = aiRestoreButton;
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("sierra_assistive_position_v1") || "null"); } catch (_) { return null; } })();
+  function place(x, y, save = false) {
+    const margin = 8, rect = button.getBoundingClientRect();
+    const left = Math.max(margin, Math.min(window.innerWidth - rect.width - margin, x));
+    const top = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, y));
+    button.style.left = left + "px";
+    button.style.top = top + "px";
+    button.style.right = "auto";
+    button.style.bottom = "auto";
+    button.style.transform = "none";
+    if (save) {
+      const snapLeft = left + rect.width / 2 < window.innerWidth / 2;
+      const edgeOffset = Math.max(margin, Math.min(window.innerHeight - rect.height - margin, top));
+      try { localStorage.setItem("sierra_assistive_position_v1", JSON.stringify({ edge: snapLeft ? "left" : "right", y: edgeOffset / Math.max(1, window.innerHeight - rect.height) })); } catch (_) {}
+    }
+  }
+  if (saved && (saved.edge === "left" || saved.edge === "right") && Number.isFinite(saved.y)) {
+    const rect = button.getBoundingClientRect();
+    const y = Math.max(8, Math.min(window.innerHeight - rect.height - 8, saved.y * Math.max(1, window.innerHeight - rect.height)));
+    place(saved.edge === "left" ? 8 : window.innerWidth - rect.width - 8, y);
+  }
+  let pointerId = null, startX = 0, startY = 0, originX = 0, originY = 0, moved = false;
+  button.addEventListener("pointerdown", event => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const rect = button.getBoundingClientRect();
+    pointerId = event.pointerId; startX = event.clientX; startY = event.clientY;
+    originX = rect.left; originY = rect.top; moved = false;
+    button.setPointerCapture(pointerId);
+  });
+  button.addEventListener("pointermove", event => {
+    if (pointerId !== event.pointerId) return;
+    const dx = event.clientX - startX, dy = event.clientY - startY;
+    if (!moved && Math.hypot(dx, dy) < 5) return;
+    moved = true;
+    place(originX + dx, originY + dy);
+  });
+  function finish(event) {
+    if (pointerId !== event.pointerId) return;
+    if (moved) {
+      const rect = button.getBoundingClientRect();
+      const toLeft = rect.left + rect.width / 2 < window.innerWidth / 2;
+      const x = toLeft ? 8 : window.innerWidth - rect.width - 8;
+      place(x, rect.top, true);
+      button.dataset.dragged = "true";
+      window.setTimeout(() => { delete button.dataset.dragged; }, 250);
+    }
+    pointerId = null;
+  }
+  button.addEventListener("pointerup", finish);
+  button.addEventListener("pointercancel", finish);
+  button.addEventListener("click", event => {
+    if (button.dataset.dragged === "true") { event.preventDefault(); event.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener("resize", () => {
+    const rect = button.getBoundingClientRect();
+    const toLeft = rect.left + rect.width / 2 < window.innerWidth / 2;
+    place(toLeft ? 8 : window.innerWidth - rect.width - 8, rect.top, true);
+  });
+})();
 
 // Kéo cửa sổ bằng thanh tiêu đề; không chặn thao tác nút.
 (function aiEnableDrag() {
