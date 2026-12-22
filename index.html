@@ -2702,6 +2702,199 @@ html, body {
 }
 
 </style>
+
+<style id="sierra-mini-floating-player">
+/* SIERRA Music Player — Style 04: Mini Floating */
+.music-player.mini-floating-player {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 9999;
+    width: min(410px, calc(100vw - 32px));
+    color: #f7f9ff;
+    background: linear-gradient(135deg, rgba(15, 37, 76, .96), rgba(13, 24, 49, .97));
+    border: 1px solid rgba(110, 181, 255, .72);
+    border-radius: 999px;
+    box-shadow: 0 14px 42px rgba(0, 0, 0, .38), 0 0 22px rgba(47, 139, 255, .18), inset 0 1px 0 rgba(255,255,255,.12);
+    backdrop-filter: blur(24px) saturate(145%);
+    -webkit-backdrop-filter: blur(24px) saturate(145%);
+    overflow: visible;
+    transition: width .24s ease, border-radius .24s ease, box-shadow .2s ease;
+}
+.music-player.mini-floating-player .player-content { padding: 9px 12px 9px 10px; }
+.music-player.mini-floating-player .mini-player-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.music-player.mini-floating-player .mini-track-artwork {
+    display: block;
+    flex: 0 0 58px;
+    width: 58px;
+    height: 58px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid rgba(123, 195, 255, .95);
+    box-shadow: 0 0 14px rgba(52, 153, 255, .24);
+}
+.music-player.mini-floating-player .mini-track-meta { flex: 1 1 auto; min-width: 0; }
+.music-player.mini-floating-player .track-name {
+    margin: 0;
+    color: #fff;
+    font-size: 13px;
+    font-weight: 650;
+    line-height: 1.35;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.music-player.mini-floating-player .mini-track-artist {
+    margin-top: 4px;
+    color: #c3d5f3;
+    font-size: 11px;
+    line-height: 1.2;
+}
+.music-player.mini-floating-player .mini-player-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+}
+.music-player.mini-floating-player .mini-player-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #f5f8ff;
+    font: inherit;
+    font-size: 17px;
+    cursor: pointer;
+    transition: background .16s ease, transform .16s ease;
+}
+.music-player.mini-floating-player .mini-player-actions button:hover {
+    background: rgba(255,255,255,.12);
+    transform: translateY(-1px);
+}
+.music-player.mini-floating-player .mini-player-actions .mini-play-button {
+    width: 42px;
+    height: 42px;
+    color: #09234a;
+    background: linear-gradient(145deg, #a9dcff, #5daeff);
+    box-shadow: 0 3px 13px rgba(66, 159, 255, .32);
+    font-size: 17px;
+}
+.music-player.mini-floating-player .mini-player-actions .mini-play-button:hover {
+    background: #c0e6ff;
+}
+.music-player.mini-floating-player .mini-expand-button { font-size: 20px; }
+.music-player.mini-floating-player .mini-player-details {
+    margin: 10px 4px 2px;
+    padding: 11px 5px 3px;
+    border-top: 1px solid rgba(190, 218, 255, .16);
+}
+.music-player.mini-floating-player .mini-player-details[hidden] { display: none; }
+.music-player.mini-floating-player .player-status {
+    margin: 0 0 10px;
+    color: #a9c9f5;
+    font-size: 11px;
+}
+.music-player.mini-floating-player .mini-extra-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+.music-player.mini-floating-player .mini-extra-controls > button,
+.music-player.mini-floating-player .player-footer button {
+    border: 0;
+    border-radius: 7px;
+    padding: 7px 8px;
+    background: transparent;
+    color: #e4edfc;
+    font-size: 11px;
+    cursor: pointer;
+}
+.music-player.mini-floating-player .mini-extra-controls > button:hover,
+.music-player.mini-floating-player .player-footer button:hover {
+    background: rgba(255,255,255,.10);
+    color: #fff;
+}
+.music-player.mini-floating-player .volume-row {
+    flex: 1 1 auto;
+    gap: 8px;
+    max-width: 170px;
+    color: #dceaff;
+}
+.music-player.mini-floating-player .volume-row input { width: 100%; accent-color: #75bdff; }
+.music-player.mini-floating-player .player-footer {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(190, 218, 255, .12);
+}
+.music-player.mini-floating-player .player-footer button { flex: 0 0 auto; }
+.music-player.mini-floating-player .player-footer .mini-close-button { margin-left: auto; }
+.music-player.mini-floating-player .playlist {
+    max-height: 125px;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(190, 218, 255, .12);
+}
+.music-player.mini-floating-player .playlist button {
+    border-radius: 7px;
+    color: #eaf2ff;
+    font-size: 11px;
+}
+.music-player.mini-floating-player .playlist button:hover,
+.music-player.mini-floating-player .playlist button.active {
+    background: rgba(80, 155, 255, .18);
+    border-color: rgba(110, 181, 255, .22);
+}
+.music-player.mini-floating-player #youtubePlayer {
+    position: fixed !important;
+    left: -10000px !important;
+    top: 0 !important;
+    width: 200px !important;
+    height: 200px !important;
+    min-width: 200px !important;
+    min-height: 200px !important;
+    opacity: .01;
+    pointer-events: none;
+    overflow: hidden;
+    border: 0;
+}
+.music-player.mini-floating-player.expanded {
+    width: min(410px, calc(100vw - 32px));
+    border-radius: 22px;
+    box-shadow: 0 18px 52px rgba(0,0,0,.44), 0 0 25px rgba(47,139,255,.22), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.music-player.mini-floating-player.expanded .mini-expand-button { transform: rotate(180deg); }
+.music-player.mini-floating-player .mini-expand-button:hover { transform: none; }
+.music-player.mini-floating-player.expanded .mini-expand-button:hover { transform: rotate(180deg); }
+.music-player.mini-floating-player .title-bar,
+.music-player.mini-floating-player .controls { display: none !important; }
+.music-player.mini-floating-player.minimized { width: min(410px, calc(100vw - 32px)); }
+@media (max-width: 600px) {
+    .music-player.mini-floating-player { right: 12px; bottom: 12px; width: calc(100vw - 24px); }
+    .music-player.mini-floating-player.expanded { width: calc(100vw - 24px); }
+    .music-player.mini-floating-player .mini-track-artwork { flex-basis: 50px; width: 50px; height: 50px; }
+    .music-player.mini-floating-player .mini-player-main { gap: 9px; }
+    .music-player.mini-floating-player .mini-player-actions { gap: 1px; }
+    .music-player.mini-floating-player .mini-player-actions button { width: 30px; }
+    .music-player.mini-floating-player .mini-player-actions .mini-play-button { width: 38px; height: 38px; }
+    .music-player.mini-floating-player .track-name { font-size: 12px; }
+    .music-player.mini-floating-player .mini-track-artist { font-size: 10px; }
+}
+</style>
+
 </head>
 
 <body>
@@ -2776,119 +2969,66 @@ html, body {
      MUSIC PLAYER WINDOW
 ===================================== -->
 
-<div class="music-player" id="musicPlayer">
-
-    <!-- TITLE BAR -->
-
-    <div class="title-bar">
-
-        <div class="title-left">
-            <span class="title-icon">♫</span>
-            <span>Deutsch-Lernen Music</span>
-        </div>
-
-        <div class="window-controls">
-            <button
-                class="close-button"
-                onclick="hidePlayer()"
-                title="Tắt trình phát"
-                aria-label="Tắt trình phát">
-                ×
-            </button>
-        </div>
-
-    </div>
-
-
-    <!-- PLAYER CONTENT -->
+<div class="music-player mini-floating-player" id="musicPlayer" aria-label="Trình phát nhạc SIERRA">
+    <div id="youtubePlayer" aria-hidden="true"></div>
 
     <div class="player-content">
+        <div class="mini-player-main">
+            <img
+                class="mini-track-artwork"
+                id="trackArtwork"
+                src="https://i.ytimg.com/vi/aAkMkVFwAoo/hqdefault.jpg"
+                alt="Ảnh bìa All I Want for Christmas Is You"
+                loading="eager">
 
-        <div id="youtubePlayer"></div>
+            <div class="mini-track-meta">
+                <div class="track-name" id="trackName">All I Want for Christmas Is You</div>
+                <div class="mini-track-artist" id="trackArtist">Mariah Carey</div>
+            </div>
 
-        <div class="track-name" id="trackName">
-            Đang tải danh sách nhạc...
+            <div class="mini-player-actions">
+                <button
+                    class="mini-play-button"
+                    id="playButton"
+                    onclick="togglePlay()"
+                    title="Phát / Tạm dừng"
+                    aria-label="Phát hoặc tạm dừng">▶</button>
+                <button
+                    class="mini-next-button"
+                    onclick="nextTrack()"
+                    title="Bài tiếp theo"
+                    aria-label="Bài tiếp theo">⏭</button>
+                <button
+                    class="mini-expand-button"
+                    id="playerExpandButton"
+                    onclick="togglePlayerDetails()"
+                    title="Mở rộng trình phát"
+                    aria-label="Mở rộng trình phát"
+                    aria-expanded="false">⌃</button>
+            </div>
         </div>
 
-        <div class="player-status" id="status">
-            Đang kết nối YouTube
+        <div class="mini-player-details" id="playerDetails" hidden>
+            <div class="player-status" id="status" role="status" aria-live="polite">Đang kết nối YouTube</div>
+
+            <div class="mini-extra-controls">
+                <button type="button" onclick="previousTrack()" title="Bài trước" aria-label="Bài trước">⏮ Bài trước</button>
+                <div class="volume-row">
+                    <span aria-hidden="true">🔊</span>
+                    <input id="volume" type="range" min="0" max="100" value="35" aria-label="Âm lượng">
+                </div>
+            </div>
+
+            <div class="player-footer">
+                <button id="playlistToggle" onclick="togglePlaylist()">☷ Danh sách nhạc</button>
+                <button id="repeatButton" onclick="toggleRepeat()">↻ Lặp: Bật</button>
+                <button class="mini-close-button" onclick="hidePlayer()" title="Ẩn trình phát">Ẩn</button>
+            </div>
+
+            <div class="playlist" id="playlist"></div>
         </div>
-
-
-        <!-- CONTROLS -->
-
-        <div class="controls">
-
-            <button
-                onclick="previousTrack()"
-                title="Bài trước"
-                aria-label="Bài trước">
-                ⏮
-            </button>
-
-            <button
-                class="play-button"
-                id="playButton"
-                onclick="togglePlay()"
-                title="Phát / Tạm dừng"
-                aria-label="Phát hoặc tạm dừng">
-                ▶
-            </button>
-
-            <button
-                onclick="nextTrack()"
-                title="Bài tiếp theo"
-                aria-label="Bài tiếp theo">
-                ⏭
-            </button>
-
-        </div>
-
-
-        <!-- VOLUME -->
-
-        <div class="volume-row">
-
-            <span>🔊</span>
-
-            <input
-                id="volume"
-                type="range"
-                min="0"
-                max="100"
-                value="35"
-                aria-label="Âm lượng">
-
-        </div>
-
-
-        <!-- FOOTER -->
-
-        <div class="player-footer">
-
-            <button
-                id="playlistToggle"
-                onclick="togglePlaylist()">
-                ☷ Danh sách nhạc
-            </button>
-
-            <button
-                id="repeatButton"
-                onclick="toggleRepeat()">
-                ↻ Lặp: Bật
-            </button>
-
-        </div>
-
-
-        <!-- PLAYLIST -->
-
-        <div class="playlist" id="playlist"></div>
-
     </div>
-
 </div>
-
 
 
 <!-- =====================================
@@ -3245,25 +3385,26 @@ function renderPlaylist() {
 // ======================================
 
 function updateTrackName() {
+    const track = tracks[currentTrack];
+    const parts = String(track.name || "").split(" – ");
+    const artist = parts.length > 1 ? parts.shift() : "SIERRA Music";
+    const title = parts.join(" – ") || track.name;
 
-    trackName.textContent =
-        tracks[currentTrack].name;
+    trackName.textContent = title;
+    const artistNode = document.getElementById("trackArtist");
+    const artworkNode = document.getElementById("trackArtwork");
+    if (artistNode) artistNode.textContent = artist;
+    if (artworkNode) {
+        artworkNode.src = "https://i.ytimg.com/vi/" + encodeURIComponent(track.id) + "/hqdefault.jpg";
+        artworkNode.alt = "Ảnh bìa " + title;
+    }
 
     if (playerReady) {
-
         const info = player.getVideoData();
-
-        if (info && info.title) {
-
-            trackName.textContent =
-                info.title;
-
-        }
-
+        if (info && info.title && !parts.length) trackName.textContent = info.title;
     }
 
     renderPlaylist();
-
 }
 
 
@@ -3592,6 +3733,16 @@ document.head.appendChild(youtubeScript);
 // ======================================
 
 renderPlaylist();
+
+function togglePlayerDetails() {
+    const details = document.getElementById("playerDetails");
+    const button = document.getElementById("playerExpandButton");
+    const expanded = musicPlayer.classList.toggle("expanded");
+    details.hidden = !expanded;
+    button.setAttribute("aria-expanded", String(expanded));
+    button.setAttribute("aria-label", expanded ? "Thu gọn trình phát" : "Mở rộng trình phát");
+    button.title = expanded ? "Thu gọn trình phát" : "Mở rộng trình phát";
+}
 
 
 // ======================================
