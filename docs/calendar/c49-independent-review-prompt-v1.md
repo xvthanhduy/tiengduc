@@ -8,8 +8,8 @@
 
 - C48 independent review report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`. Verdict on C39 Revision 5: **FAIL** (0 BLOCKER, 1 HIGH, 1 MEDIUM): C48-H-01 (catalog callback mappings not bound into D-17), C48-M-01 (pinned-object reconciliation not explicit).
 - C39 Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
-- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `6b0ba584d948df0d6a21ebec750204e74679a0c1`.
-- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `184366dd5ab21d6d0116f7e7966ba45618752ed9`.
+- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `9766368f7e7f160db19f4a39b7cbc8de8b8d2af6`.
+- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `2f709e6e19e2aed6a3987ec6bf60aaad8ddcca57`.
 - C48 review prompt (history): `docs/calendar/c48-claude-independent-review-prompt-v1.md`, blob `248d87174f8203470e2118d7c6a68456b9e3d2ad`.
 - Supporting design and governance references remain as recorded in C48's prompt and the Revision 6 baseline table.
 
@@ -62,6 +62,7 @@ Questions:
 11. Are domain-default calls from `pg_type.typdefaultbin` correctly modelled as M-IM under the statement's effective user? Does the design bound every statement path that can apply a domain default and other M-IM expression? Are those calls evaluated under the right effective-user frame, or should unresolved contexts remain UNKNOWN?
 12. Does PIN17's POLICY/EXCEPTION/TARGET row schema actually bind `FirstUnpinnedObjectId`, PostgreSQL major version and every exception in the canonical digest?
 13. Is IM17's two-row-kind design (`SOURCE` and `EDGE`) sufficiently canonical and complete? Can every source expression be deparsed and parsed deterministically under the pinned session settings? Are pinned function calls inside each source expression discoverable without relying on absent pg_depend rows?
+14. Are the exact deparser choices correct and complete for each source class (`pg_get_expr`, `pg_get_constraintdef`, `pg_get_ruledef`, `pg_get_indexdef`)? Are raw and deparsed digests stable with `search_path = ''` and `quote_all_identifiers = off`?
 
 ### B. C48-M-01 — pinned-object reconciliation
 
