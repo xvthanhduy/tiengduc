@@ -4,7 +4,7 @@
 **Date:** 22 December 2026  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
-**Branch HEAD before checkpoint refresh:** `2c6b1833d5be626ce3f8899428b77300251a450`  
+**Branch HEAD before checkpoint refresh:** `94c01bc4dc42cd8fee9901567e36526633fa57c8`  
 **Workstream:** C49 — C39 Revision 6 documentation remediation of C48 findings  
 **Status:** REMEDIATION SUBMITTED — PENDING INDEPENDENT REVIEW. No PASS is claimed.
 
@@ -18,7 +18,7 @@ C49 prepared a new, separate C39 Revision 6 document, preserving Revision 5 unch
 - Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
 - Revision 6: `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `87dd816325e2a1b6765f4cd96eda949c3eb09515`.
 - C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `6a8a5c3e2d5c728f802fad5a015a65979e7c58f1`.
-- C49 independent review prompt: `docs/calendar/c49-independent-review-prompt-v1.md`, blob `43b361ba6dd5883ffb6fc3f060aa4eccebacec00`.
+- C49 independent review prompt: `docs/calendar/c49-independent-review-prompt-v1.md`, blob `e77fe62345a11835d5e4c373fc443092c3a6ec36`.
 - C48 report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`.
 
 C49 proposed changes:
@@ -42,7 +42,11 @@ Comparison from C48 report commit `501983e7066626383719b39073af5f712abbc684` to 
 - No application-code path changed.
 - Revision 5 and the C48 report remain unchanged.
 
-## 3. Review statuses
+## 3. Provenance correction
+
+The C49 review prompt's Section 1 input list already contained the correct Revision 6 and remediation-record blob IDs, but its Section 2 binding table retained two stale IDs. The table has now been corrected to match the verified branch files. The prompt's resulting blob is `e77fe62345a11835d5e4c373fc443092c3a6ec36`. The checkpoint was refreshed after prompt update; branch HEAD immediately before this checkpoint refresh was `94c01bc4dc42cd8fee9901567e36526633fa57c8`.
+
+## 4. Review statuses
 
 | Item | Current status |
 |---|---|
@@ -62,7 +66,7 @@ Comparison from C48 report commit `501983e7066626383719b39073af5f712abbc684` to 
 
 C49 has not executed RH-05, RH-10 or RH-12. No M0-draft, M0-final, D-17, D-18, reachability matrix or PER has been produced.
 
-## 4. Governance and authorization
+## 5. Governance and authorization
 
 Unchanged:
 - Gate A: NOT PASSED.
@@ -78,7 +82,7 @@ Unchanged:
 
 No Supabase or database access occurred. No SQL was executed. No migration was created or applied. No role, grant, ACL, policy, trigger or function changed. No Production, Cloudflare, runtime, ISO, PR, merge, deployment or Codex work occurred.
 
-## 5. Next authorized action
+## 6. Next authorized action
 
 Obtain a fresh independent read-only review of C39 Revision 6 against C48 using `docs/calendar/c49-independent-review-prompt-v1.md`. Reviewer must not have authored C39, C41, C43, C45, C47 or C49. Verify all expected blobs and branch scope before content review.
 
