@@ -8,8 +8,8 @@
 
 - C48 independent review report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`. Verdict on C39 Revision 5: **FAIL** (0 BLOCKER, 1 HIGH, 1 MEDIUM): C48-H-01 (catalog callback mappings not bound into D-17), C48-M-01 (pinned-object reconciliation not explicit).
 - C39 Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
-- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `9766368f7e7f160db19f4a39b7cbc8de8b8d2af6`.
-- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `2f709e6e19e2aed6a3987ec6bf60aaad8ddcca57`.
+- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `0ca78089e2801913a21240cf691815df3033b942`.
+- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `6a8a5c3e2d5c728f802fad5a015a65979e7c58f1`.
 - C48 review prompt (history): `docs/calendar/c48-claude-independent-review-prompt-v1.md`, blob `248d87174f8203470e2118d7c6a68456b9e3d2ad`.
 - Supporting design and governance references remain as recorded in C48's prompt and the Revision 6 baseline table.
 
@@ -49,7 +49,7 @@ Review C39 Revision 6:
 - §14 R-26/TQ-10.
 
 Questions:
-1. Is the PostgreSQL 17 callback catalog allowlist technically correct and sufficiently complete for the asserted scope? Specifically assess `pg_type` callback slots, `pg_operator` (`oprcode`, `oprrest`, `oprjoin`, commutator/negator), `pg_cast`, `pg_am`, `pg_amproc`, `pg_aggregate`, `pg_language`, `pg_conversion`, `pg_foreign_data_wrapper`, `pg_ts_parser`, `pg_ts_template`, `pg_transform`, and `pg_proc.prosupport`.
+1. Is the PostgreSQL 17 callback catalog allowlist technically correct and sufficiently complete for the asserted scope? Specifically assess `pg_type` callback slots, `pg_operator` (`oprcode`, `oprrest`, `oprjoin`, commutator/negator), `pg_cast`, `pg_am`, `pg_amproc`, `pg_aggregate`, `pg_language`, `pg_conversion`, `pg_foreign_data_wrapper`, `pg_ts_config`, `pg_ts_config_map`, `pg_ts_dict`, `pg_ts_parser`, `pg_ts_template`, `pg_opclass`, `pg_opfamily`, `pg_amop`, `pg_index.indclass`, `pg_transform`, and `pg_proc.prosupport`.
 2. Are callback slot names and semantics correct for PostgreSQL 17? Are any callback-bearing catalogs or callable mapping fields omitted (including aggregate moving-final callbacks, type subscripting handlers, domain defaults, or extension-owned registries)?
 3. Does the canonical CB17 row bind enough stable identity and metadata to detect a mapping change without serializing OIDs? Are explicit NULL/zero slots and catalog row additions/removals unambiguous?
 4. Are callback invocations classified correctly (runtime, planner-time, DDL-time, or analysis-time)? Does the effective-user model follow each callback in the correct frame?
