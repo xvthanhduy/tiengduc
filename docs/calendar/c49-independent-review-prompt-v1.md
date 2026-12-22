@@ -8,8 +8,8 @@
 
 - C48 independent review report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`. Verdict on C39 Revision 5: **FAIL** (0 BLOCKER, 1 HIGH, 1 MEDIUM): C48-H-01 (catalog callback mappings not bound into D-17), C48-M-01 (pinned-object reconciliation not explicit).
 - C39 Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
-- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `512ec361d61cc7aad104320d13f679672645c792`.
-- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `4898be267f260754c8e635cb4729a3f839c2bef2`.
+- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `b4fbf28b8b27552d4403bc0aba551f4106aa3477`.
+- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `6451a7ff457a505d4d3050ecb92fa9094fa99dfe`.
 - C48 review prompt (history): `docs/calendar/c48-claude-independent-review-prompt-v1.md`, blob `248d87174f8203470e2118d7c6a68456b9e3d2ad`.
 - Supporting design and governance references remain as recorded in C48's prompt and the Revision 6 baseline table.
 
@@ -58,6 +58,9 @@ Questions:
 7. Does D-17-DB include CB17 in every required digest, snapshot, comparison, PC-17 and M-R path? Are the component order and dataset-version bump consistent?
 8. Does §9.3 correctly state CB17 and PIN17 as unchanged by the C41 migration while F17/X17/T17 take only the expected delta?
 9. Are RH-12(a)…(c) adequate to prove sensitivity to mapping-only changes? Do they avoid implying any Development test?
+10. Is adding `pg_type` to PD17's `refclassid` set correct for function-to-type dependencies? Does IM17 correctly include `classid = pg_type` for domain-default expression references?
+11. Are domain-default calls from `pg_type.typdefaultbin` correctly modelled as M-IM under the statement's effective user? Does the design bound every statement path that can apply a domain default, or should unresolved contexts remain UNKNOWN?
+12. Does PIN17's POLICY/EXCEPTION/TARGET row schema actually bind `FirstUnpinnedObjectId`, PostgreSQL major version and every exception in the canonical digest?
 
 ### B. C48-M-01 — pinned-object reconciliation
 
