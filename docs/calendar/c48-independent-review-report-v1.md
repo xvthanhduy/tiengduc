@@ -98,7 +98,7 @@ L-9 says E-17f maps casts to pg_type.typinput / typoutput and operators to oprco
 
 1. PD17 only admits refclassid values pg_proc, pg_operator, pg_class and pg_transform. It excludes pg_type, so the type dependency that represents an I/O-conversion cast is not in PD17.
 2. F17 binds function definitions, but does not bind the pg_type mapping from a type identity to typinput / typoutput.
-3. For pg_operator references, PD17 records the operator description and the implementing function oprcode. Its specified row does not record oprrest or oprjoin.
+3. For pg_operator references, PD17 records the operator description and the implementing function oprcode. Its specified row does not record oprrest or oprjoin. PostgreSQL 17 explicitly permits an operator owner to change those mappings using ALTER OPERATOR ... SET (RESTRICT = ..., JOIN = ...), without changing the operator's identity.
 4. E-17f is a derived extraction/reconciliation item, not a canonical D-17 component. No separate canonical component binds these type/operator callback mappings.
 5. fdef_sha256 binds the caller function definition, not the catalog mapping that selects the callback.
 
@@ -106,7 +106,7 @@ PostgreSQL 17 documents typinput and typoutput as function references in pg_type
 
 ### Consequence
 
-A change to typinput / typoutput or oprrest / oprjoin can change the effective call graph without changing the caller's F17 row, fdef_sha256, or the currently specified PD17 rows. A reachability/body-review result could consequently remain associated with an unchanged D-17 digest even though an implicit callback path changed.
+An ALTER OPERATOR ... SET (RESTRICT = ..., JOIN = ...) change can replace an operator's estimator callbacks while leaving the referenced operator identity, caller body, F17 and the currently specified PD17 row unchanged. Likewise, the type-to-I/O-function mapping is not represented in D-17. A reachability/body-review result could consequently remain associated with an unchanged D-17 digest even though an implicit callback path changed.
 
 This contradicts the completeness claim needed by §5.4.6 and the invalidation rule in §5.4.8. It leaves the C44-H-01 / C44-H-03 execution-boundary assurance incomplete.
 
@@ -237,6 +237,7 @@ The reviewer is SIERRA (ChatGPT), not Claude. The reviewer did not author C39, C
 Upstream references reviewed:
 - PostgreSQL 17, pg_depend: https://www.postgresql.org/docs/17/catalog-pg-depend.html — pinned objects are not represented by pg_depend entries.
 - PostgreSQL 17, pg_operator: https://www.postgresql.org/docs/17/catalog-pg-operator.html — documents oprcode, oprrest and oprjoin mappings to pg_proc.
+- PostgreSQL 17, ALTER OPERATOR: https://www.postgresql.org/docs/17/sql-alteroperator.html — confirms an operator owner can change RESTRICT and JOIN estimator mappings with ALTER OPERATOR SET.
 - PostgreSQL 17, pg_type: https://www.postgresql.org/docs/17/catalog-pg-type.html — documents typinput and typoutput as pg_proc references.
 - PostgreSQL 17, pg_proc: https://www.postgresql.org/docs/17/catalog-pg-proc.html — documents proargdefaults as expression trees.
 - PostgreSQL 17, dependency tracking: https://www.postgresql.org/docs/17/ddl-depend.html — distinguishes dependencies tracked for SQL-standard function bodies from string-literal function bodies.
