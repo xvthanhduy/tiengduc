@@ -8,8 +8,8 @@
 
 - C48 independent review report: `docs/calendar/c48-independent-review-report-v1.md`, blob `17ba377c988e0ccfaeb35e6b4f0c55b3ce739a0a`. Verdict on C39 Revision 5: **FAIL** (0 BLOCKER, 1 HIGH, 1 MEDIUM): C48-H-01 (catalog callback mappings not bound into D-17), C48-M-01 (pinned-object reconciliation not explicit).
 - C39 Revision 5: `docs/calendar/c39-forward-sql-design-draft-v1.md`, blob `9482e0ce85f7792f86b5bc3f42c050a20897d203`.
-- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `7f7b03943fc8140a2938cafc87c0c86793c1f146`.
-- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `6a5bfc4e3fc2c7fd5b1a3545924d1e1278a43a1d`.
+- C39 Revision 6 (C49 proposal): `docs/calendar/c39-forward-sql-design-revision-6.md`, blob `6b0ba584d948df0d6a21ebec750204e74679a0c1`.
+- C49 remediation record: `docs/calendar/c49-c39-revision-6-remediation-record-v1.md`, blob `184366dd5ab21d6d0116f7e7966ba45618752ed9`.
 - C48 review prompt (history): `docs/calendar/c48-claude-independent-review-prompt-v1.md`, blob `248d87174f8203470e2118d7c6a68456b9e3d2ad`.
 - Supporting design and governance references remain as recorded in C48's prompt and the Revision 6 baseline table.
 
