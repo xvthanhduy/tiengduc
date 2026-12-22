@@ -51,7 +51,7 @@ The PostgreSQL 17 catalog allowlist covers:
 - `pg_language`: call handler, inline handler and validator.
 - `pg_conversion`: conversion procedure.
 - `pg_foreign_data_wrapper`: handler and validator.
-- `pg_ts_parser` and `pg_ts_template`: parser/template callback slots.
+- `pg_ts_parser`: `prsstart`, `prstoken`, `prsend`, `prsheadline`, `prslextype`; `pg_ts_template`: `tmplinit`, `tmpllexize`.
 - `pg_transform` and `pg_proc.prosupport` remain part of the existing transform/planner-support path model and are reconciled with the new callback closure.
 
 The canonical row binds the catalog object, callback slot, invocation class, target function identity, and the metadata needed to resolve the invocation. Callback targets are followed as reachability edges. A callback mapping change changes `CB17` and invalidates dependent path reviews even if the caller's F17 row and PD17 operator reference remain unchanged.
