@@ -4,7 +4,7 @@
 **Date:** 22 December 2026  
 **Repository:** `xvthanhduy/tiengduc`  
 **Branch:** `feature/sierra-calendar-cloud-v1`  
-**Branch HEAD at checkpoint creation:** `6a355d29c06f6dcb7a466629d529870a8111c12e`  
+**Branch HEAD before checkpoint refresh:** `6a355d29c06f6dcb7a466629d529870a8111c12e`  
 **Workstream:** C49 — C39 Revision 6 documentation remediation of C48 findings  
 **Status:** REMEDIATION SUBMITTED — PENDING INDEPENDENT REVIEW. No PASS is claimed.
 
@@ -32,11 +32,11 @@ C49 proposed changes:
 ## 2. Git provenance and scope
 
 Comparison from C48 report commit `501983e7066626383719b39073af5f712abbc684` to current branch:
-- Ahead by 10 commits, behind by 0 (at checkpoint refresh).
-- Exactly four changed paths (including this checkpoint):
+- The current branch is a descendant of the C48 report commit; the comparison lists exactly four added documentation paths:
   - `docs/calendar/c39-forward-sql-design-revision-6.md` (added)
   - `docs/calendar/c49-c39-revision-6-remediation-record-v1.md` (added)
   - `docs/calendar/c49-independent-review-prompt-v1.md` (added)
+  - `docs/calendar/end-of-day-checkpoint-2026-12-22-c49.md` (added/refreshed checkpoint)
 - No `supabase/` path changed.
 - No application-code path changed.
 - Revision 5 and the C48 report remain unchanged.
