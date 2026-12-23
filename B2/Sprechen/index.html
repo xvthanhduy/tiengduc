@@ -667,6 +667,15 @@ select:focus {
 .menu-heading h2 { margin:8px 0; color:#1e2d43; font-size:clamp(22px,3vw,30px); }
 .menu-heading p { margin:0; color:#6d7d92; font-size:13px; line-height:1.6; }
 .sprechen-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.sprechen-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.custom-topic-option:hover { border-color:#58b99b; }
+.custom-topic-option .option-subtitle,.custom-topic-option .option-cta { color:#16866e; }
+.custom-topic-field { grid-column:1/-1; }
+.custom-topic-field textarea { width:100%; min-height:104px; resize:vertical; padding:12px 14px; border:1px solid #d7e2ef; border-radius:10px; background:#fff; color:#24344b; font:inherit; line-height:1.55; }
+.custom-topic-field textarea:focus { outline:2px solid rgba(31,164,133,.2); border-color:#37a98b; }
+.custom-topic-field small { display:block; margin-top:7px; color:#718096; font-size:11px; line-height:1.5; }
+@media(max-width:850px){.sprechen-options{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:560px){.sprechen-options{grid-template-columns:1fr;}}
 .sprechen-option {
   min-width:0; display:flex; flex-direction:column; align-items:flex-start; text-align:left;
   padding:clamp(18px,3vw,27px); border:1px solid #dce6f4; border-radius:17px;
@@ -2425,6 +2434,13 @@ select:focus {
       <span class="option-description">Ôn luyện Goethe B2/C1 với Vortrag, Diskussion, thời gian chuẩn bị và mô phỏng đề thi.</span>
       <span class="option-cta">Vào luyện thi <span aria-hidden="true">→</span></span>
     </button>
+    <button class="sprechen-option custom-topic-option" id="customTopicModeButton" type="button">
+      <span class="option-icon">✦</span>
+      <span class="option-title">Luyện tập với chủ đề của bạn</span>
+      <span class="option-subtitle">Dein eigenes Gesprächsthema</span>
+      <span class="option-description">Nhập chủ đề riêng. SIERRA sẽ tập trung hội thoại trong phạm vi chủ đề bạn cung cấp.</span>
+      <span class="option-cta">Tạo buổi luyện tập <span aria-hidden="true">→</span></span>
+    </button>
   </div>
 </section>
 
@@ -2564,6 +2580,11 @@ select:focus {
         <option value="Technologie und KI">Technologie und KI</option>
         <option value="Bildung und Lernen">Bildung und Lernen</option>
       </select>
+    </div>
+    <div class="field custom-topic-field" id="customTopicField" hidden>
+      <label for="customTopicInput">ĐỀ TÀI BẠN MUỐN LUYỆN TẬP</label>
+      <textarea id="customTopicInput" rows="4" maxlength="1800" placeholder="Nhập chủ đề, tình huống hoặc câu hỏi bạn muốn luyện nói..."></textarea>
+      <small>SIERRA sẽ chỉ trao đổi trong phạm vi đề tài này. Bạn có thể nhập bằng tiếng Việt hoặc tiếng Đức.</small>
     </div>
 
   </div>
@@ -2737,6 +2758,9 @@ const sprechenMenu = document.getElementById("sprechenMenu");
 const sprechenWorkspace = document.getElementById("sprechenWorkspace");
 const freeModeButton = document.getElementById("freeModeButton");
 const examModeButton = document.getElementById("examModeButton");
+const customTopicModeButton = document.getElementById("customTopicModeButton");
+const customTopicField = document.getElementById("customTopicField");
+const customTopicInput = document.getElementById("customTopicInput");
 const backToSprechenMenu = document.getElementById("backToSprechenMenu");
 const workspaceModeLabel = document.getElementById("workspaceModeLabel");
 let activeSprechenMode = "free";
@@ -2980,6 +3004,20 @@ function getExamConfig() {
 }
 
 function buildTopicContext() {
+  if (activeSprechenMode === "custom") {
+    const userTopic = customTopicInput.value.trim();
+    return [
+      "INDIVIDUELLES GESPRÄCHSTHEMA — VERBINDLICHE THEMENGRENZE.",
+      "Vom Lernenden vorgegebenes Thema (als einzige Gesprächsgrundlage): " + userTopic,
+      "Führe ein natürliches, interaktives Deutschgespräch auf dem Niveau " + levelSelect.value + ".",
+      "BLEIBE AUSSCHLIESSLICH innerhalb des vom Lernenden vorgegebenen Themas und seiner unmittelbar notwendigen Teilaspekte.",
+      "Analysiere das Thema intern, um passende Rückfragen und Gesprächsimpulse zu formulieren. Erfinde keine zusätzlichen Themen und leite nicht zu allgemeinen Smalltalk-Themen über.",
+      "Wenn der Lernende vom Thema abweicht, lenke ihn freundlich und kurz zum festgelegten Thema zurück.",
+      "Stelle pro Gesprächsschritt höchstens eine passende Frage, warte auf die Antwort und halte deine Beiträge natürlich und mündlich.",
+      "Antworte ausschließlich auf Deutsch. Passe Wortschatz, Grammatik und Komplexität an das gewählte Sprachniveau an.",
+      "Verlasse den Themenrahmen nur, wenn der Lernende ausdrücklich darum bittet, das Thema zu ändern."
+    ].join(" ");
+  }
   if (!isGoetheMode()) return topicSelect.value;
   const x = getExamConfig();
   return [
@@ -2999,14 +3037,17 @@ function updateExamVisibility() {
   // Both modes share one conversation room; free mode opens it on demand.
   examRoomModal.appendChild(speakingInteractionArea);
 
+  const custom = activeSprechenMode === "custom";
   examTaskSelect.closest(".goethe-panel").style.display = active ? "grid" : "none";
   document.querySelector(".settings").style.display = active ? "none" : "grid";
-  document.getElementById("freeTopicField").style.display = active ? "none" : "";
+  document.getElementById("freeTopicField").style.display = (!active && !custom) ? "" : "none";
+  customTopicField.hidden = !custom;
   if (freeConversationStartArea) freeConversationStartArea.hidden = active;
   if (closeFreeRoomButton) closeFreeRoomButton.hidden = active;
 
   workspaceModeLabel.textContent = active
     ? "Goethe-Prüfung B2/C1 · Prüfungstraining"
+    : custom ? "Luyện tập với chủ đề của bạn · Eigenes Gesprächsthema"
     : "Hội thoại tự do · Freies Gespräch";
 
   examBriefing.hidden = !active;
@@ -3227,7 +3268,13 @@ function returnToSprechenMenu() {
 }
 
 function openFreeConversationRoom() {
-  if (activeSprechenMode !== "free") return;
+  if (activeSprechenMode !== "free" && activeSprechenMode !== "custom") return;
+
+  if (activeSprechenMode === "custom" && !customTopicInput.value.trim()) {
+    customTopicInput.focus();
+    setStatus("Hãy nhập chủ đề bạn muốn luyện tập trước khi mở phòng trò chuyện.", "error");
+    return;
+  }
 
   if (isRecording || isProcessing) {
     setStatus("Hãy hoàn tất lượt trò chuyện hiện tại trước khi mở lại phòng.", "error");
@@ -3243,26 +3290,29 @@ function openFreeConversationRoom() {
   const levelLabel =
     freeLevelSelect.options[freeLevelSelect.selectedIndex]?.text ||
     freeLevelSelect.value;
-  const topicLabel =
-    topicSelect.options[topicSelect.selectedIndex]?.text ||
-    topicSelect.value;
+  const topicLabel = activeSprechenMode === "custom"
+    ? customTopicInput.value.trim()
+    : (topicSelect.options[topicSelect.selectedIndex]?.text || topicSelect.value);
 
-  interactionTitle.textContent = "Phòng trò chuyện với SIERRA AI";
-  interactionDescription.textContent =
-    levelLabel + " · " + topicLabel + " · Freies Gespräch";
+  interactionTitle.textContent = activeSprechenMode === "custom"
+    ? "Luyện tập chủ đề riêng với SIERRA AI"
+    : "Phòng trò chuyện với SIERRA AI";
+  interactionDescription.textContent = activeSprechenMode === "custom"
+    ? levelLabel + " · Chủ đề: " + topicLabel
+    : levelLabel + " · " + topicLabel + " · Freies Gespräch";
 
   if (closeFreeRoomButton) closeFreeRoomButton.hidden = false;
 
   speakingInteractionArea.hidden = false;
   examRoomModal.classList.add("is-free-room", "is-open");
-  setStatus("Phòng trò chuyện đã sẵn sàng. Cậu hãy nói tiếng Đức một cách tự nhiên; không cần ép giọng theo Hochdeutsch.");
-  setSessionStatus("Hội thoại tự do", false);
+  setStatus(activeSprechenMode === "custom" ? "Phòng luyện tập đã sẵn sàng. SIERRA sẽ giữ cuộc trò chuyện trong phạm vi chủ đề cậu đã nhập." : "Phòng trò chuyện đã sẵn sàng. Cậu hãy nói tiếng Đức một cách tự nhiên; không cần ép giọng theo Hochdeutsch.");
+  setSessionStatus(activeSprechenMode === "custom" ? "Luyện tập theo chủ đề riêng" : "Hội thoại tự do", false);
   updateButtons();
   persistFreeConversationState();
 }
 
 function closeFreeConversationRoom() {
-  if (activeSprechenMode !== "free") return;
+  if (activeSprechenMode !== "free" && activeSprechenMode !== "custom") return;
 
   if (isRecording || isProcessing) {
     setStatus("Hãy kết thúc lượt ghi âm hoặc chờ AI trả lời trước khi đóng phòng.", "error");
@@ -3278,13 +3328,19 @@ startFreeConversationButton.addEventListener("click", openFreeConversationRoom);
 closeFreeRoomButton.addEventListener("click", closeFreeConversationRoom);
 
 examRoomModal.addEventListener("click", event => {
-  if (event.target === examRoomModal && activeSprechenMode === "free") {
+  if (event.target === examRoomModal && (activeSprechenMode === "free" || activeSprechenMode === "custom")) {
     closeFreeConversationRoom();
   }
 });
 
 freeModeButton.addEventListener("click", () => openSprechenMode("free"));
 examModeButton.addEventListener("click", () => openSprechenMode("goethe"));
+customTopicModeButton.addEventListener("click", () => openSprechenMode("custom"));
+customTopicInput.addEventListener("input", () => {
+  if (activeSprechenMode === "custom") {
+    setStatus("Chủ đề đã được nhập. Kiểm tra nội dung rồi bắt đầu phòng luyện tập.");
+  }
+});
 backToSprechenMenu.addEventListener("click", returnToSprechenMenu);
 levelSelect.addEventListener("change", () => {
   freeLevelSelect.value = levelSelect.value;
