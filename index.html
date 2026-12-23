@@ -2944,6 +2944,21 @@ html, body {
 #aiRestore .sierra-greeting:after{content:"";position:absolute;right:-6px;top:calc(50% - 6px);width:11px;height:11px;background:rgba(255,255,255,.95);border-top:1px solid rgba(255,255,255,.88);border-right:1px solid rgba(255,255,255,.88);transform:rotate(45deg)}
 #aiRestore.greeting-dismissed .sierra-greeting{opacity:0;visibility:hidden}
 @media(max-width:600px){#aiRestore .sierra-greeting{max-width:min(260px,calc(100vw - 92px));font-size:12px}}
+
+
+/* SIERRA Control Center: child tools open in a centered panel, while the floating launcher stays in place. */
+.floating-dock.open{position:fixed!important;inset:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;z-index:2147483000!important;display:block!important;background:rgba(8,20,43,.30);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.floating-dock.open:before{content:"CÔNG CỤ SIERRA";position:absolute;left:50%;top:50%;width:min(440px,calc(100vw - 36px));height:230px;transform:translate(-50%,-50%);padding:24px 22px 18px;box-sizing:border-box;border:1px solid rgba(255,255,255,.78);border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.97),rgba(235,243,251,.96));box-shadow:0 24px 80px rgba(5,18,42,.28),inset 0 1px 0 #fff;color:#244d73;text-align:center;font:700 12px/1.2 "Segoe UI",Arial,sans-serif;letter-spacing:.16em;pointer-events:none}
+.floating-dock.open .floating-dock-main{position:fixed!important;right:25px!important;bottom:25px!important;left:auto!important;top:auto!important;z-index:5!important}
+.floating-dock.open .dock-tool{right:auto!important;bottom:auto!important;left:50%!important;top:50%!important;opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)!important;width:64px!important;height:64px!important;border-radius:17px!important;z-index:6!important}
+.floating-dock.open #myVocabularyToggle{margin-left:-132px!important;margin-top:-24px!important}
+.floating-dock.open #stickyNotesToggle{margin-left:0!important;margin-top:-24px!important}
+.floating-dock.open #personalCalendarToggle{margin-left:132px!important;margin-top:-24px!important}
+.floating-dock.open #focusTimerToggle{margin-left:-66px!important;margin-top:70px!important}
+.floating-dock.open #restoreButton.show{position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;margin-left:66px!important;margin-top:70px!important;opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%) scale(1)!important;z-index:6!important}
+.floating-dock.open .dock-tool::before{right:auto;left:50%;top:calc(100% + 8px);height:auto;min-width:0;padding:5px 8px;transform:translateX(-50%);font-size:11px}
+.floating-dock.open .floating-dock-main{transform:none!important}
+@media(max-width:600px){.floating-dock.open:before{height:270px;padding-top:22px}.floating-dock.open .floating-dock-main{right:12px!important;bottom:12px!important}.floating-dock.open .dock-tool{width:58px!important;height:58px!important}.floating-dock.open #myVocabularyToggle{margin-left:-88px!important;margin-top:-55px!important}.floating-dock.open #stickyNotesToggle{margin-left:0!important;margin-top:-55px!important}.floating-dock.open #personalCalendarToggle{margin-left:88px!important;margin-top:-55px!important}.floating-dock.open #focusTimerToggle{margin-left:-44px!important;margin-top:55px!important}.floating-dock.open #restoreButton.show{margin-left:44px!important;margin-top:55px!important}}
 </style>
 </head>
 
@@ -3829,26 +3844,16 @@ function scheduleFloatingDockClose() {
     if (!floatingDock.matches(":hover") && !floatingDock.contains(document.activeElement)) closeFloatingDock();
   }, 650);
 }
-// Chỉ rê chuột vào chính icon tổng mới bung menu, không phải vùng trống xung quanh.
-floatingDockToggle.addEventListener("pointerenter", () => {
-  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    cancelFloatingDockClose();
-    floatingDock.classList.add("open");
-    floatingDockToggle.setAttribute("aria-expanded", "true");
-  }
-});
-floatingDock.addEventListener("pointerleave", () => {
-  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) scheduleFloatingDockClose();
-});
-
+// Control Center: chỉ mở khi người dùng chủ động nhấn icon tổng.
 function closeFloatingDock() {
   cancelFloatingDockClose();
   floatingDock.classList.remove("open");
   floatingDockToggle.setAttribute("aria-expanded", "false");
 }
-
-floatingDockToggle.addEventListener("click", () => {
-  const isOpen = floatingDock.classList.toggle("open");
+floatingDockToggle.addEventListener("click", event => {
+  event.stopPropagation();
+  const isOpen = !floatingDock.classList.contains("open");
+  floatingDock.classList.toggle("open", isOpen);
   floatingDockToggle.setAttribute("aria-expanded", String(isOpen));
 });
 
