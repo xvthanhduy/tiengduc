@@ -4131,7 +4131,6 @@ for (const [toolId, label] of sierraToolDefinitions) {
     "z-index": "2"
   });
 
-  tool.classList.remove("show");
   if (toolId === "restoreButton" && !tool.classList.contains("show")) {
     // The music launcher is shown only when the player is minimized.
     tool.style.setProperty("display", "none", "important");
