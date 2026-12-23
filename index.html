@@ -2946,32 +2946,47 @@ html, body {
 @media(max-width:600px){#aiRestore .sierra-greeting{max-width:min(260px,calc(100vw - 92px));font-size:12px}}
 
 
-/* SIERRA Control Center — aligned 3+2 tool grid */
+/* SIERRA Control Center — centered modal panel */
+.floating-dock.open{
+ position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;margin:0!important;padding:0!important;
+ transform:none!important;overflow:visible!important;z-index:2147483000!important;
+ display:block!important;background:rgba(7,18,43,.42);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)
+}
 .floating-dock.open:before{
- content:"CÔNG CỤ SIERRA";position:absolute;left:50%;top:50%;
+ content:"CÔNG CỤ SIERRA";position:fixed;left:50%;top:50%;
  width:min(460px,calc(100vw - 32px));height:300px;
  transform:translate(-50%,-50%);box-sizing:border-box;
- padding:26px 22px 20px;border:1px solid rgba(255,255,255,.82);
+ padding:26px 22px 20px;border:1px solid rgba(255,255,255,.84);
  border-radius:24px;background:linear-gradient(145deg,rgba(255,255,255,.98),rgba(235,243,251,.97));
- box-shadow:0 24px 80px rgba(5,18,42,.28),inset 0 1px 0 #fff;
- color:#244d73;text-align:center;font:700 12px/1.2 "Segoe UI",Arial,sans-serif;letter-spacing:.16em;pointer-events:none
+ box-shadow:0 24px 80px rgba(5,18,42,.34),inset 0 1px 0 #fff;
+ color:#244d73;text-align:center;font:700 12px/1.2 "Segoe UI",Arial,sans-serif;letter-spacing:.16em;pointer-events:none;z-index:1
 }
-.floating-dock.open .floating-dock-main{position:fixed!important;right:25px!important;bottom:25px!important;left:auto!important;top:auto!important;z-index:5!important}
+.floating-dock.open .floating-dock-main{
+ position:fixed!important;right:25px!important;bottom:25px!important;left:auto!important;top:auto!important;
+ z-index:4!important;transform:none!important
+}
+.floating-dock-close{display:none}
+.floating-dock.open .floating-dock-close{
+ display:grid!important;place-items:center;position:fixed!important;left:calc(50% + min(230px,calc((100vw - 32px)/2)) - 43px)!important;
+ top:calc(50% - 128px)!important;width:34px!important;height:34px!important;padding:0!important;
+ border:0!important;border-radius:50%!important;background:#eaf0f8!important;color:#35516d!important;
+ font:400 25px/1 Arial,sans-serif!important;cursor:pointer;z-index:8!important;
+ box-shadow:0 3px 12px rgba(20,40,70,.12)
+}
 .floating-dock.open .dock-tool{
- position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+ position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
  display:flex!important;align-items:center;justify-content:center;
  width:58px!important;height:58px!important;min-width:58px;min-height:58px;
  margin:0!important;border-radius:15px!important;opacity:1;visibility:visible;pointer-events:auto;
  transform:translate(-50%,-50%)!important;z-index:6!important
 }
-/* Top row: Vocabulary, Sticky Notes, Calendar */
 .floating-dock.open #myVocabularyToggle{margin-left:-132px!important;margin-top:-28px!important}
 .floating-dock.open #stickyNotesToggle{margin-left:0!important;margin-top:-28px!important}
 .floating-dock.open #personalCalendarToggle{margin-left:132px!important;margin-top:-28px!important}
-/* Bottom row: Focus Timer and Music, centered as a pair */
 .floating-dock.open #focusTimerToggle{margin-left:-66px!important;margin-top:82px!important}
 .floating-dock.open #restoreButton.show{
- position:absolute!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
+ position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
  width:58px!important;height:58px!important;margin-left:66px!important;margin-top:82px!important;
  opacity:1;visibility:visible;pointer-events:auto;transform:translate(-50%,-50%)!important;z-index:6!important
 }
@@ -2981,7 +2996,6 @@ html, body {
  transform:translateX(-50%);border-radius:8px;font-size:10px;line-height:1.25;
  white-space:normal;text-align:center
 }
-.floating-dock.open .floating-dock-main{transform:none!important}
 @media(max-width:600px){
  .floating-dock.open:before{width:calc(100vw - 28px);height:300px;padding-top:24px}
  .floating-dock.open .floating-dock-main{right:12px!important;bottom:12px!important}
@@ -2992,6 +3006,7 @@ html, body {
  .floating-dock.open #focusTimerToggle{margin-left:-52px!important;margin-top:80px!important}
  .floating-dock.open #restoreButton.show{width:54px!important;height:54px!important;margin-left:52px!important;margin-top:80px!important}
  .floating-dock.open .dock-tool::before{max-width:100px;font-size:9px}
+ .floating-dock.open .floating-dock-close{top:calc(50% - 128px)!important;left:auto!important;right:calc(50% - min(150px,calc((100vw - 28px)/2)) + 12px)!important}
 }
 </style>
 </head>
@@ -3206,6 +3221,8 @@ html, body {
         aria-label="Mở Focus Timer">
         <svg class="dock-tool-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9l6 3"/><circle cx="12" cy="12" r="9"/></svg>
     </button>
+
+    <button class="floating-dock-close" id="floatingDockClose" type="button" aria-label="Đóng menu công cụ" title="Đóng">×</button>
 
     <button
         class="floating-dock-main"
@@ -3884,6 +3901,15 @@ function closeFloatingDock() {
   floatingDock.classList.remove("open");
   floatingDockToggle.setAttribute("aria-expanded", "false");
 }
+const floatingDockClose = document.getElementById("floatingDockClose");
+floatingDockClose.addEventListener("click", event => {
+  event.stopPropagation();
+  closeFloatingDock();
+});
+floatingDock.addEventListener("click", event => {
+  if (event.target === floatingDock) closeFloatingDock();
+});
+
 floatingDockToggle.addEventListener("click", event => {
   event.stopPropagation();
   const isOpen = !floatingDock.classList.contains("open");
