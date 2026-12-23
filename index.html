@@ -4083,13 +4083,76 @@ const sierraToolDefinitions = [
 for (const [toolId, label] of sierraToolDefinitions) {
   const tool = document.getElementById(toolId);
   if (!tool) continue;
+
   const row = document.createElement("div");
   row.className = "sierra-control-row";
-  row.appendChild(tool);
+
+  // Apply layout directly to the node with !important priority.
+  // This neutralizes legacy fixed/absolute coordinates and per-tool offsets.
+  const forceStyle = (node, values) => {
+    for (const [property, value] of Object.entries(values)) {
+      node.style.setProperty(property, value, "important");
+    }
+  };
+
+  forceStyle(row, {
+    display: "grid",
+    "grid-template-columns": "54px minmax(0, 1fr)",
+    "align-items": "center",
+    gap: "14px",
+    width: "100%",
+    "min-height": "54px",
+    margin: "0",
+    padding: "0",
+    position: "relative"
+  });
+
+  forceStyle(tool, {
+    position: "relative",
+    inset: "auto",
+    left: "auto",
+    top: "auto",
+    right: "auto",
+    bottom: "auto",
+    float: "none",
+    display: "grid",
+    "place-items": "center",
+    width: "54px",
+    height: "54px",
+    "min-width": "54px",
+    "min-height": "54px",
+    margin: "0",
+    transform: "none",
+    opacity: "1",
+    visibility: "visible",
+    "pointer-events": "auto",
+    "box-sizing": "border-box",
+    "justify-self": "start",
+    "z-index": "2"
+  });
+
+  tool.classList.remove("show");
+  if (toolId === "restoreButton" && !tool.classList.contains("show")) {
+    // The music launcher is shown only when the player is minimized.
+    tool.style.setProperty("display", "none", "important");
+  }
+
   const caption = document.createElement("span");
   caption.className = "sierra-control-caption";
   caption.textContent = label;
-  row.appendChild(caption);
+  forceStyle(caption, {
+    display: "flex",
+    "align-items": "center",
+    width: "100%",
+    height: "54px",
+    "min-height": "54px",
+    "box-sizing": "border-box",
+    "margin": "0",
+    "padding": "0 14px",
+    "position": "relative"
+  });
+
+  row.append(tool, caption);
   sierraControlList.appendChild(row);
 }
 const floatingDockClose = document.getElementById("floatingDockClose");
