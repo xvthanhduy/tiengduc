@@ -2763,6 +2763,48 @@ html, body {
   height:50px!important;padding:0 11px!important;font-size:11px!important
  }
 }
+
+/* Hard override: zero all legacy per-tool offsets so every row shares one column */
+.floating-dock.open #myVocabularyToggle,
+.floating-dock.open #stickyNotesToggle,
+.floating-dock.open #personalCalendarToggle,
+.floating-dock.open #focusTimerToggle,
+.floating-dock.open #restoreButton.show{
+ left:calc(50% - 142px)!important;
+ margin:0!important;
+ right:auto!important;
+}
+.floating-dock.open #myVocabularyToggle{top:calc(50% - 132px)!important}
+.floating-dock.open #stickyNotesToggle{top:calc(50% - 57px)!important}
+.floating-dock.open #personalCalendarToggle{top:calc(50% + 18px)!important}
+.floating-dock.open #focusTimerToggle{top:calc(50% + 93px)!important}
+.floating-dock.open #restoreButton.show{top:calc(50% + 168px)!important}
+.floating-dock.open #myVocabularyToggle::before,
+.floating-dock.open #stickyNotesToggle::before,
+.floating-dock.open #personalCalendarToggle::before,
+.floating-dock.open #focusTimerToggle::before,
+.floating-dock.open #restoreButton.show::before{
+ left:68px!important;right:auto!important;margin:0!important;
+}
+@media(max-width:600px){
+ .floating-dock.open #myVocabularyToggle,
+ .floating-dock.open #stickyNotesToggle,
+ .floating-dock.open #personalCalendarToggle,
+ .floating-dock.open #focusTimerToggle,
+ .floating-dock.open #restoreButton.show{
+  left:calc(50% - 126px)!important;margin:0!important
+ }
+ .floating-dock.open #myVocabularyToggle{top:calc(50% - 122px)!important}
+ .floating-dock.open #stickyNotesToggle{top:calc(50% - 52px)!important}
+ .floating-dock.open #personalCalendarToggle{top:calc(50% + 18px)!important}
+ .floating-dock.open #focusTimerToggle{top:calc(50% + 88px)!important}
+ .floating-dock.open #restoreButton.show{top:calc(50% + 158px)!important}
+ .floating-dock.open #myVocabularyToggle::before,
+ .floating-dock.open #stickyNotesToggle::before,
+ .floating-dock.open #personalCalendarToggle::before,
+ .floating-dock.open #focusTimerToggle::before,
+ .floating-dock.open #restoreButton.show::before{left:62px!important;margin:0!important}
+}
 </style>
 
 <style id="sierra-mini-floating-player">
