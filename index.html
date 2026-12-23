@@ -2933,6 +2933,11 @@ html, body {
 #aiRestore.ai-restore:focus-visible{outline:3px solid #b6a8ff;outline-offset:5px}
 @media(max-width:600px){#aiRestore.ai-restore{width:54px!important;height:54px!important;min-width:54px;min-height:54px}}
 @media(prefers-reduced-motion:reduce){#aiRestore.ai-restore.show{animation:none!important}}
+
+#aiRestore .sierra-greeting{position:absolute;right:calc(100% + 14px);top:50%;transform:translateY(-50%);width:max-content;max-width:min(310px,calc(100vw - 100px));padding:12px 16px;border:1px solid rgba(255,255,255,.88);border-radius:16px;background:rgba(255,255,255,.95);color:#34445f;box-shadow:0 10px 30px rgba(65,79,125,.16);font:500 13px/1.5 "Segoe UI",Arial,sans-serif;white-space:normal;pointer-events:none;opacity:1;visibility:visible;transition:opacity .22s ease,visibility .22s ease}
+#aiRestore .sierra-greeting:after{content:"";position:absolute;right:-6px;top:calc(50% - 6px);width:11px;height:11px;background:rgba(255,255,255,.95);border-top:1px solid rgba(255,255,255,.88);border-right:1px solid rgba(255,255,255,.88);transform:rotate(45deg)}
+#aiRestore.greeting-dismissed .sierra-greeting{opacity:0;visibility:hidden}
+@media(max-width:600px){#aiRestore .sierra-greeting{max-width:min(260px,calc(100vw - 92px));font-size:12px}}
 </style>
 </head>
 
@@ -3162,6 +3167,7 @@ html, body {
 <!-- Independent, draggable SIERRA Assistive Button -->
 <button class="ai-restore" id="aiRestore" type="button" onclick="aiShow()" title="Mở Trợ lí AI - Sierra" aria-label="Mở Trợ lí AI - Sierra" aria-haspopup="dialog" aria-controls="aiMini">
   <span class="sierra-assistive-mark" aria-hidden="true">S</span>
+  <span class="sierra-greeting" id="sierraGreeting" role="status">Xin chào, tôi là Sierra. Nếu cần hỗ trợ thì hãy hỏi tôi nhé</span>
 </button>
 
 
@@ -4409,6 +4415,8 @@ function aiHide() {
   closeFloatingDock();
 }
 function aiShow() {
+  // Dismiss until refresh; no persistent storage is used for this greeting.
+  aiRestoreButton.classList.add("greeting-dismissed");
   aiWindow.style.display = "flex";
   aiRestoreButton.classList.remove("show");
 }
