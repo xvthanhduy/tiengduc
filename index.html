@@ -3801,6 +3801,8 @@ function togglePlayerDetails() {
 const AI_WORKER_URL = "https://german-schreiben-ai.xv-thanhduy.workers.dev";
 const aiWindow = document.getElementById("aiMini");
 const aiRestoreButton = document.getElementById("aiRestore");
+// Show the independent Sierra launcher and its greeting on every fresh page load.
+aiRestoreButton.classList.add("show");
 const aiMessages = document.getElementById("aiMessages");
 const aiForm = document.getElementById("aiForm");
 const aiInput = document.getElementById("aiInput");
