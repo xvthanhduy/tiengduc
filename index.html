@@ -4078,10 +4078,27 @@ const sierraToolDefinitions = [
   ["stickyNotesToggle", "Sticky Notes"],
   ["personalCalendarToggle", "Lịch cá nhân của tôi"],
   ["focusTimerToggle", "Focus Timer"],
-  ["restoreButton", "Music Player"]
+  ["musicPlayerToolToggle", "Music Player"]
 ];
 for (const [toolId, label] of sierraToolDefinitions) {
-  const tool = document.getElementById(toolId);
+  let tool = document.getElementById(toolId);
+
+  // A dedicated, always-visible Music Player menu item.
+  // Do not reuse restoreButton: that button is intentionally hidden while
+  // the floating music player is already open.
+  if (toolId === "musicPlayerToolToggle" && !tool) {
+    tool = document.createElement("button");
+    tool.type = "button";
+    tool.id = "musicPlayerToolToggle";
+    tool.className = "dock-tool dock-music";
+    tool.title = "Mở trình phát nhạc";
+    tool.setAttribute("aria-label", "Mở trình phát nhạc");
+    tool.innerHTML = '<svg class="dock-tool-symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+    tool.addEventListener("click", () => {
+      restorePlayer();
+      closeFloatingDock();
+    });
+  }
   if (!tool) continue;
 
   const row = document.createElement("div");
