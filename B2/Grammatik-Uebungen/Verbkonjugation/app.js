@@ -186,6 +186,9 @@
     try {
       let raw = await requestAI(buildPrompt(mode,customVerb,levelForRequest),levelForRequest);
       let exercise = validateExercise(raw,levelForRequest,mode);
+      if (mode === "custom" && normalizeAnswer(exercise.infinitive) !== normalizeAnswer(customVerb)) {
+        throw new Error("AI đã đổi động từ cậu nhập. Tớ chưa hiển thị bài tập sai từ; cậu hãy thử tạo lại nhé.");
+      }
       if (mode === "random") {
         if (normalizeAnswer(exercise.infinitive) === normalizeAnswer(lastRandomInfinitive)) {
           setStatus("AI vừa chọn lại động từ trước đó. Tớ đang thử chọn một động từ khác…");
