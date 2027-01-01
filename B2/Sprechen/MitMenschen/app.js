@@ -939,16 +939,11 @@
         }
       }, HEARTBEAT_MS);
 
-      try {
-        await requestMicrophone();
-      } catch (error) {
-        micEnabled = false;
-        ui.micButton.textContent = "🎙 Bật micro";
-        ui.voiceStatus.textContent = error && error.name === "NotAllowedError"
-          ? "Micro chưa được cấp quyền. Cậu vẫn có thể sử dụng khung chat."
-          : (error.message || "Không thể bật micro. Cậu vẫn có thể chat.");
-        await trackPresence();
-      }
+      micEnabled = false;
+      ui.micButton.textContent = "🎙 Bật micro";
+      ui.voiceStatus.textContent = "Micro đang tắt. Nhấn “Bật micro” khi cậu sẵn sàng; Text Chat có thể dùng ngay.";
+      await trackPresence();
+      renderParticipants();
     } catch (error) {
       await leaveRoom({ notify: false, keepView: true });
       showView("lobby");
