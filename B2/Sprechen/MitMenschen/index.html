@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102b58">
+  <title>Mit echten Menschen sprechen · SIERRA Deutsch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="topbar">
+      <a class="back-link" href="../index.html">← Quay lại Sprechen</a>
+      <a class="brand" href="../../../index.html" aria-label="SIERRA Deutsch">
+        <span class="brand-mark">S</span>
+        <span><strong>SIERRA</strong><small>DEUTSCH · SPRECHEN</small></span>
+      </a>
+      <div class="member-pill" id="memberPill">Đang kiểm tra tài khoản…</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-kicker">SPRECHEN · GEMEINSAM LERNEN</div>
+        <h1>Mit echten Menschen <span>sprechen.</span></h1>
+        <p>Gặp gỡ người học tiếng Đức, trò chuyện bằng giọng nói và cùng nhau tiến bộ — tối đa 3 người trong một phòng.</p>
+        <div class="hero-points">
+          <span>🎙 Voice Room</span>
+          <span>💬 Text Chat</span>
+          <span>👥 Max. 3 Personen</span>
+          <span>🎥 Không cần camera</span>
+        </div>
+      </section>
+
+      <section class="notice-card" id="authGate" hidden>
+        <div class="notice-icon">🔐</div>
+        <div>
+          <h2>Cần đăng nhập SIERRA</h2>
+          <p>Chỉ thành viên đã đăng nhập mới có thể tạo hoặc tham gia phòng. Đăng nhập bằng tài khoản SIERRA hiện có, sau đó quay lại đây.</p>
+          <a class="primary-link" href="../../../index.html">Đến trang SIERRA để đăng nhập <span>→</span></a>
+        </div>
+      </section>
+
+      <section id="lobbyView" hidden>
+        <div class="section-heading">
+          <div>
+            <span class="section-kicker">GEMEINSCHAFT</span>
+            <h2>Phòng đang mở</h2>
+            <p>Chọn trình độ phù hợp hoặc tạo một cuộc trò chuyện mới.</p>
+          </div>
+          <button class="button button-quiet" id="refreshRoomsButton" type="button">↻ Làm mới</button>
+        </div>
+
+        <div class="lobby-grid">
+          <section class="panel create-panel">
+            <div class="panel-icon">＋</div>
+            <h3>Tạo phòng mới</h3>
+            <p class="panel-description">Đặt tên phòng và chọn trình độ để những người học khác có thể tìm thấy.</p>
+            <form id="createRoomForm">
+              <label for="displayNameInput">Tên hiển thị trong phòng</label>
+              <input id="displayNameInput" name="displayName" type="text" minlength="2" maxlength="24" autocomplete="nickname" placeholder="Ví dụ: Anna" required>
+              <small class="field-help">Tên này hiển thị với người cùng phòng, không hiển thị email.</small>
+
+              <label for="roomTitleInput">Tên phòng</label>
+              <input id="roomTitleInput" name="roomTitle" type="text" minlength="3" maxlength="64" placeholder="Hãy cùng nhau nói chuyện" required>
+
+              <label for="roomLevelSelect">Trình độ tiếng Đức</label>
+              <select id="roomLevelSelect" name="level">
+                <option value="A1">A1 · Anfänger</option>
+                <option value="A2">A2 · Grundlegende Kenntnisse</option>
+                <option value="B1" selected>B1 · Mittelstufe</option>
+                <option value="B2">B2 · Gute Mittelstufe</option>
+                <option value="C1">C1 · Fortgeschritten</option>
+              </select>
+
+              <button class="button button-primary button-full" id="createRoomButton" type="submit">Tạo phòng trò chuyện <span>→</span></button>
+            </form>
+            <div class="inline-status" id="lobbyStatus" role="status" aria-live="polite"></div>
+          </section>
+
+          <section class="rooms-panel">
+            <div class="rooms-toolbar">
+              <div>
+                <h3>Khám phá phòng</h3>
+                <span id="roomCountLabel">Đang tải danh sách…</span>
+              </div>
+              <label class="filter-label" for="levelFilter">Trình độ
+                <select id="levelFilter">
+                  <option value="all">Tất cả</option>
+                  <option value="A1">A1</option>
+                  <option value="A2">A2</option>
+                  <option value="B1">B1</option>
+                  <option value="B2">B2</option>
+                  <option value="C1">C1</option>
+                </select>
+              </label>
+            </div>
+            <div class="room-list" id="roomList">
+              <div class="empty-state"><span>◌</span><strong>Đang tìm phòng phù hợp…</strong></div>
+            </div>
+            <p class="rooms-footnote">Phòng tự hết hạn sau 6 giờ. Chỗ ngồi không hoạt động sẽ được giải phóng sau 3 phút.</p>
+          </section>
+        </div>
+      </section>
+
+      <section class="room-view" id="roomView" hidden>
+        <div class="room-topline">
+          <button class="button button-quiet" id="backToLobbyButton" type="button">← Danh sách phòng</button>
+          <span class="room-live-label"><i></i> PHÒNG ĐANG HOẠT ĐỘNG</span>
+        </div>
+
+        <div class="room-heading">
+          <div>
+            <div class="room-level-badge" id="roomLevelBadge">[B1]</div>
+            <h2 id="roomTitle">Hãy cùng nhau nói chuyện</h2>
+            <p id="roomSubtitle">Luyện nói cùng người học tiếng Đức khác.</p>
+          </div>
+          <div class="room-capacity"><strong id="participantCount">1/3</strong><span>người trong phòng</span></div>
+        </div>
+
+        <div class="room-grid">
+          <section class="panel participants-panel">
+            <div class="panel-heading">
+              <div><span class="section-kicker">DIE RUNDE</span><h3>Thành viên</h3></div>
+              <span class="capacity-chip">Tối đa 3 người</span>
+            </div>
+            <div class="participant-list" id="participantList" aria-live="polite"></div>
+            <div class="voice-status" id="voiceStatus" role="status" aria-live="polite">
+              Đang chuẩn bị kết nối âm thanh…
+            </div>
+            <div class="audio-actions">
+              <button class="button button-mic" id="micButton" type="button">🎙 Bật micro</button>
+              <button class="button button-danger" id="leaveRoomButton" type="button">Rời phòng</button>
+            </div>
+            <div class="privacy-note">🔒 Không có camera. SIERRA không ghi âm cuộc trò chuyện.</div>
+          </section>
+
+          <section class="panel chat-panel">
+            <div class="panel-heading">
+              <div><span class="section-kicker">NACHRICHTEN</span><h3>Trò chuyện bằng chữ</h3></div>
+              <span class="chat-live-dot">Live</span>
+            </div>
+            <div class="chat-messages" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+            <form class="chat-composer" id="chatForm">
+              <label class="correction-toggle">
+                <input type="checkbox" id="correctionMode">
+                <span>Đây là một câu sửa lỗi · Korrektur</span>
+              </label>
+              <div class="composer-row">
+                <input id="chatInput" type="text" maxlength="500" placeholder="Viết tin nhắn bằng tiếng Đức…" autocomplete="off" required>
+                <button class="button button-primary" id="sendChatButton" type="submit" aria-label="Gửi tin nhắn">Gửi ↑</button>
+              </div>
+              <small>Tin nhắn chỉ hiển thị trong phiên trò chuyện đang diễn ra, không tạo lịch sử chat.</small>
+            </form>
+          </section>
+        </div>
+        <div class="room-footer-status" id="roomStatus" role="status" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="page-footer">
+      <span>SIERRA DEUTSCH</span>
+      <span>Gemeinsam sprechen. Gemeinsam wachsen.</span>
+    </footer>
+  </div>
+
+  <div class="audio-sink" id="audioSink" aria-hidden="true"></div>
+
+  <dialog class="report-dialog" id="reportDialog">
+    <form id="reportForm" method="dialog">
+      <div class="dialog-kicker">SICHERHEIT · BÁO CÁO</div>
+      <h2>Báo cáo thành viên</h2>
+      <p id="reportTargetLabel">Chia sẻ lý do để quản trị viên xem xét.</p>
+      <label for="reportReason">Nội dung báo cáo</label>
+      <textarea id="reportReason" minlength="10" maxlength="500" rows="4" required placeholder="Mô tả ngắn gọn điều đã xảy ra…"></textarea>
+      <div class="dialog-actions">
+        <button class="button button-quiet" id="cancelReportButton" type="button">Huỷ</button>
+        <button class="button button-primary" id="submitReportButton" type="submit">Gửi báo cáo</button>
+      </div>
+      <div class="inline-status" id="reportStatus" role="status" aria-live="polite"></div>
+    </form>
+  </dialog>
+
+</body>
+</html>
