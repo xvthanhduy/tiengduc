@@ -147,16 +147,26 @@
     }
   }
 
+  function syncLobbyRefreshTimer() {
+    if (currentUser && !refreshTimer) {
+    } else if (!currentUser && refreshTimer) {
+      window.clearInterval(refreshTimer);
+      refreshTimer = null;
+    }
+  }
+
   function setSignedIn(user) {
     currentUser = user && user.email_confirmed_at ? user : null;
     if (!currentUser) {
       ui.memberPill.textContent = "Chưa đăng nhập";
       showView("auth");
+      syncLobbyRefreshTimer();
       return;
     }
     ui.memberPill.textContent = "Thành viên SIERRA";
     ui.displayNameInput.value = getSavedOrSuggestedName();
     showView("lobby");
+    syncLobbyRefreshTimer();
   }
 
   async function init() {
@@ -902,7 +912,7 @@
       heartbeatTimer = window.setInterval(async () => {
         if (!currentRoom) return;
         const { data: heartbeat, error } = await supabase.from(MEMBERS)
-          .update({ last_seen_at: new Date().toISOString() })
+          .update({ display_name: currentDisplayName })
           .eq("room_id", currentRoom.id)
           .eq("user_id", roomUserId)
           .select("room_id")
