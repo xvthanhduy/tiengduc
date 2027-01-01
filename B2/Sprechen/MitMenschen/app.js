@@ -66,6 +66,8 @@
   let micEnabled = false;
   let heartbeatTimer = null;
   let refreshTimer = null;
+  let lastStaleCleanupAt = 0;
+  let roomUserId = null;
   let isLeaving = false;
   let reportTarget = null;
   let presenceMembers = [];
@@ -110,10 +112,6 @@
     return value;
   }
 
-  function escapeText(value) {
-    return String(value == null ? "" : value);
-  }
-
   function showView(view) {
     ui.authGate.hidden = view !== "auth";
     ui.lobbyView.hidden = view !== "lobby";
@@ -140,17 +138,17 @@
     button.disabled = !!busy;
     if (label) {
       if (busy) {
-        button.dataset.originalLabel = button.textContent;
+        button.dataset.originalHtml = button.innerHTML;
         button.textContent = label;
-      } else if (button.dataset.originalLabel) {
-        button.textContent = button.dataset.originalLabel;
-        delete button.dataset.originalLabel;
+      } else if (button.dataset.originalHtml) {
+        button.innerHTML = button.dataset.originalHtml;
+        delete button.dataset.originalHtml;
       }
     }
   }
 
   function setSignedIn(user) {
-    currentUser = user || null;
+    currentUser = user && user.email_confirmed_at ? user : null;
     if (!currentUser) {
       ui.memberPill.textContent = "Chưa đăng nhập";
       showView("auth");
@@ -178,14 +176,27 @@
     setSignedIn(data && data.session ? data.session.user : null);
 
     supabase.auth.onAuthStateChange((_event, session) => {
-      const nextUser = session && session.user ? session.user : null;
-      if (currentRoom && (!nextUser || nextUser.id !== currentUser.id)) {
-        leaveRoom({ notify: false }).catch(() => {});
+      const nextUser = session && session.user && session.user.email_confirmed_at
+        ? session.user
+        : null;
+      const identityChanged = (!nextUser && !!currentUser) ||
+        (!!nextUser && (!currentUser || nextUser.id !== currentUser.id));
+
+      if (identityChanged && currentRoom) {
+        // Defer Supabase calls until after the auth callback has returned.
+        window.setTimeout(async () => {
+          await leaveRoom({ notify: false }).catch(() => {});
+          setSignedIn(nextUser);
+          if (currentUser) {
+            await cleanupStaleMembers().catch(() => {});
+            await refreshRooms().catch(showLobbyError);
+          }
+        }, 0);
+        return;
       }
-      if (!nextUser || !nextUser.email_confirmed_at) {
-        setSignedIn(null);
-      } else if (!currentUser || currentUser.id !== nextUser.id) {
-        setSignedIn(nextUser);
+
+      if (identityChanged || !nextUser) setSignedIn(nextUser);
+      if (currentUser && identityChanged) {
         refreshRooms().catch(showLobbyError);
       }
     });
@@ -205,6 +216,7 @@
     if (!supabase || !currentUser) return;
     const cutoff = new Date(Date.now() - STALE_AFTER_MS).toISOString();
     const { error } = await supabase.from(MEMBERS).delete().lt("last_seen_at", cutoff);
+    lastStaleCleanupAt = Date.now();
     if (error) {
       console.warn("Không thể dọn chỗ ngồi đã hết hạn:", error.message);
     }
@@ -238,6 +250,9 @@
 
   async function refreshRooms() {
     if (!supabase || !currentUser || currentRoom) return;
+    if (Date.now() - lastStaleCleanupAt >= 60 * 1000) {
+      await cleanupStaleMembers();
+    }
     ui.roomList.replaceChildren(makeEmptyState("Đang cập nhật danh sách phòng…"));
     const { data: rooms, error: roomError } = await supabase
       .from(ROOMS)
@@ -296,8 +311,8 @@
       tag.className = "level-tag";
       tag.textContent = room.level;
       const host = document.createElement("span");
-      const hostMember = occupants.find((item) => item.seat === 1);
-      host.textContent = hostMember ? "Người tạo: " + hostMember.display_name : "Phòng cộng đồng";
+      const hostMember = occupants.find((item) => item.user_id === room.host_user_id);
+      host.textContent = hostMember ? "Người tạo: " + hostMember.display_name : "Người tạo tạm ngoại tuyến";
       const occupancy = document.createElement("span");
       occupancy.className = "room-occupancy";
       occupancy.textContent = count + "/3 người";
@@ -476,9 +491,11 @@
   }
 
   async function sendBroadcast(event, payload) {
-    if (!roomChannel) return;
-    const { error } = await roomChannel.send({ type: "broadcast", event, payload });
-    if (error) throw error;
+    if (!roomChannel) throw new Error("Phòng chưa kết nối Realtime.");
+    const status = await roomChannel.send({ type: "broadcast", event, payload });
+    if (status !== "ok") {
+      throw new Error(status === "timed out" ? "Realtime phản hồi quá thời gian." : "Realtime không gửi được sự kiện.");
+    }
   }
 
   async function sendChat(event) {
@@ -575,13 +592,15 @@
 
   async function trackPresence() {
     if (!roomChannel || !currentUser) return;
-    const { error } = await roomChannel.track({
+    const status = await roomChannel.track({
       user_id: currentUser.id,
       display_name: currentDisplayName,
       mic_on: micEnabled,
       online_at: new Date().toISOString()
     });
-    if (error) console.warn("Presence tracking:", error.message);
+    if (status !== "ok") {
+      console.warn("Presence tracking không thành công:", status);
+    }
   }
 
   function togglePeerMute(peerId) {
@@ -819,7 +838,8 @@
         renderParticipants();
       })
       .on("broadcast", { event: "chat-message" }, ({ payload }) => {
-        if (payload && payload.sender_id !== currentUser.id) appendChatMessage(payload);
+        const knownMember = presenceMembers.some((member) => member.user_id === payload?.sender_id);
+        if (payload && payload.sender_id !== currentUser.id && knownMember) appendChatMessage(payload);
       })
       .on("broadcast", { event: "rtc-signal" }, ({ payload }) => {
         handleRtcSignal(payload).catch((error) => {
@@ -865,6 +885,7 @@
 
   async function enterRoom(room) {
     currentRoom = room;
+    roomUserId = currentUser.id;
     currentDisplayName = getDisplayName();
     ui.roomLevelBadge.textContent = "[" + room.level + "]";
     ui.roomTitle.textContent = room.title;
@@ -914,10 +935,10 @@
     const room = currentRoom;
 
     try {
-      if (settings.notify && roomChannel) {
-        if (room.host_user_id === currentUser.id) {
+      if (settings.notify && roomChannel && currentUser && currentUser.id === roomUserId) {
+        if (room.host_user_id === roomUserId) {
           await sendBroadcast("room-closed", { room_id: room.id }).catch(() => {});
-          await supabase.from(ROOMS).update({ is_open: false }).eq("id", room.id).eq("host_user_id", currentUser.id);
+          await supabase.from(ROOMS).update({ is_open: false }).eq("id", room.id).eq("host_user_id", roomUserId);
         } else {
           await sendBroadcast("member-left", { display_name: currentDisplayName }).catch(() => {});
         }
@@ -939,8 +960,13 @@
       micEnabled = false;
       roomChannel = null;
       presenceMembers = [];
-      await supabase.from(MEMBERS).delete().eq("room_id", room.id).eq("user_id", currentUser.id);
+      if (roomUserId) {
+        await supabase.from(MEMBERS).delete()
+          .eq("room_id", room.id)
+          .eq("user_id", roomUserId);
+      }
       currentRoom = null;
+      roomUserId = null;
       isLeaving = false;
       if (!settings.keepView) {
         showView("lobby");
