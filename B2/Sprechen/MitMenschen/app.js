@@ -365,7 +365,7 @@
         throw new Error("Cậu đang ở trong một phòng khác. Hãy rời phòng đó trước khi tham gia phòng mới.");
       }
       const { error } = await supabase.from(MEMBERS)
-        .update({ display_name: displayName, last_seen_at: new Date().toISOString() })
+        .update({ display_name: displayName })
         .eq("room_id", roomId)
         .eq("user_id", currentUser.id);
       if (error) throw error;
