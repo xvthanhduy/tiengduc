@@ -931,11 +931,14 @@
           .eq("user_id", roomUserId)
           .select("room_id")
           .maybeSingle();
-        if (error) {
-          console.warn("Room heartbeat:", error.message);
-        } else if (!heartbeat) {
+        if (error && error.code === "42501") {
+          setRoomStatus("Phòng đã đóng hoặc hết hạn. Cậu sẽ được đưa về danh sách phòng.");
+          await leaveRoom({ notify: false });
+        } else if (!error && !heartbeat) {
           setRoomStatus("Chỗ trong phòng đã hết hạn do mất kết nối quá lâu. Cậu vui lòng vào lại phòng.");
           await leaveRoom({ notify: false });
+        } else if (error) {
+          console.warn("Room heartbeat:", error.message);
         }
       }, HEARTBEAT_MS);
 
