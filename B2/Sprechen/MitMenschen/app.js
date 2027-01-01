@@ -533,11 +533,10 @@
     const state = roomChannel.presenceState();
     const result = [];
     Object.keys(state || {}).forEach((key) => {
-      (state[key] || []).forEach((entry) => {
-        if (entry && entry.user_id && !result.some((item) => item.user_id === entry.user_id)) {
-          result.push(entry);
-        }
-      });
+      const entries = state[key] || [];
+      if (!key || !entries.length || result.some((item) => item.user_id === key)) return;
+      const entry = entries[0] || {};
+      result.push({ ...entry, user_id: key });
     });
     return result.slice(0, MAX_ROOM_MEMBERS);
   }
@@ -825,21 +824,18 @@
           if (member.user_id !== currentUser.id) ensurePeerConnection(member.user_id);
         });
       })
-      .on("presence", { event: "join" }, ({ newPresences }) => {
-        (newPresences || []).forEach((member) => {
-          if (member.user_id && member.user_id !== currentUser.id) ensurePeerConnection(member.user_id);
-        });
+      .on("presence", { event: "join" }, ({ key }) => {
+        presenceMembers = readPresenceMembers();
+        renderParticipants();
+        if (key && key !== currentUser.id) ensurePeerConnection(key);
       })
-      .on("presence", { event: "leave" }, ({ leftPresences }) => {
-        (leftPresences || []).forEach((member) => {
-          if (member.user_id && member.user_id !== currentUser.id) closePeerConnection(member.user_id);
-        });
+      .on("presence", { event: "leave" }, ({ key }) => {
+        if (key && key !== currentUser.id) closePeerConnection(key);
         presenceMembers = readPresenceMembers();
         renderParticipants();
       })
       .on("broadcast", { event: "chat-message" }, ({ payload }) => {
-        const knownMember = presenceMembers.some((member) => member.user_id === payload?.sender_id);
-        if (payload && payload.sender_id !== currentUser.id && knownMember) appendChatMessage(payload);
+        if (payload && payload.sender_id !== currentUser.id) appendChatMessage(payload);
       })
       .on("broadcast", { event: "rtc-signal" }, ({ payload }) => {
         handleRtcSignal(payload).catch((error) => {
@@ -874,6 +870,8 @@
           settled = true;
           window.clearTimeout(timeout);
           reject(error || new Error("Realtime channel không thể kết nối."));
+        } else if (settled && (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED")) {
+          setRoomStatus("Kết nối thời gian thực đang gián đoạn. Cậu có thể thử lại hoặc tiếp tục sau khi kết nối phục hồi.");
         }
       });
     });
@@ -903,11 +901,18 @@
       await connectRoomChannel();
       heartbeatTimer = window.setInterval(async () => {
         if (!currentRoom) return;
-        const { error } = await supabase.from(MEMBERS)
+        const { data: heartbeat, error } = await supabase.from(MEMBERS)
           .update({ last_seen_at: new Date().toISOString() })
           .eq("room_id", currentRoom.id)
-          .eq("user_id", currentUser.id);
-        if (error) console.warn("Room heartbeat:", error.message);
+          .eq("user_id", roomUserId)
+          .select("room_id")
+          .maybeSingle();
+        if (error) {
+          console.warn("Room heartbeat:", error.message);
+        } else if (!heartbeat) {
+          setRoomStatus("Chỗ trong phòng đã hết hạn do mất kết nối quá lâu. Cậu vui lòng vào lại phòng.");
+          await leaveRoom({ notify: false });
+        }
       }, HEARTBEAT_MS);
 
       try {
