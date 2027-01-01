@@ -670,6 +670,28 @@ select:focus {
 .sprechen-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .custom-topic-option:hover { border-color:#58b99b; }
 .custom-topic-option .option-subtitle,.custom-topic-option .option-cta { color:#16866e; }
+.community-option {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) minmax(190px,auto);
+  align-items:center;
+  gap:16px;
+  border-color:#cbdcf4;
+  background:linear-gradient(110deg,rgba(239,246,255,.98),rgba(255,255,255,.96));
+  text-decoration:none;
+}
+.community-option:hover { border-color:#6f9fe0; }
+.community-option .option-icon { margin:0; }
+.community-copy { min-width:0; display:flex; flex-direction:column; align-items:flex-start; }
+.community-option .option-subtitle { color:#2f70c8; }
+.community-option .option-description { min-height:0; margin-top:7px; }
+.community-option .option-cta { width:auto; min-width:190px; margin:0; padding:0 0 0 12px; border:0; color:#2866ca; }
+@media(max-width:650px) {
+  .community-option { display:flex; align-items:flex-start; gap:12px; }
+  .community-option .option-icon { flex:0 0 auto; margin-top:2px; }
+  .community-copy { flex:1; }
+  .community-option .option-cta { width:100%; min-width:0; margin-top:12px; padding:10px 0 0; border-top:1px solid #e8eef6; }
+}
 .custom-topic-field { grid-column:1/-1; }
 .custom-topic-field textarea { width:100%; min-height:104px; resize:vertical; padding:12px 14px; border:1px solid #d7e2ef; border-radius:10px; background:#fff; color:#24344b; font:inherit; line-height:1.55; }
 .custom-topic-field textarea:focus { outline:2px solid rgba(31,164,133,.2); border-color:#37a98b; }
@@ -2441,6 +2463,15 @@ select:focus {
       <span class="option-description">Nhập chủ đề riêng. SIERRA sẽ tập trung hội thoại trong phạm vi chủ đề bạn cung cấp.</span>
       <span class="option-cta">Tạo buổi luyện tập <span aria-hidden="true">→</span></span>
     </button>
+    <a class="sprechen-option community-option" href="./MitMenschen/index.html">
+      <span class="option-icon" aria-hidden="true">🎙</span>
+      <span class="community-copy">
+        <span class="option-title">Trò chuyện cùng người thật</span>
+        <span class="option-subtitle">Mit echten Menschen sprechen</span>
+        <span class="option-description">Tạo hoặc tham gia phòng Voice + Text Chat, cùng luyện nói tiếng Đức với tối đa 2 người học khác.</span>
+      </span>
+      <span class="option-cta">Khám phá phòng trò chuyện <span aria-hidden="true">→</span></span>
+    </a>
   </div>
 </section>
 
