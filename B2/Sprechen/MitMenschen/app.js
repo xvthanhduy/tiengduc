@@ -377,8 +377,7 @@
         room_id: roomId,
         user_id: currentUser.id,
         seat,
-        display_name: displayName,
-        last_seen_at: new Date().toISOString()
+        display_name: displayName
       });
       if (!error) return;
       if (error.code !== "23505") throw error;
@@ -423,7 +422,12 @@
         title,
         level
       }).select("id,title,level,host_user_id,created_at,expires_at").single();
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23505") {
+          throw new Error("Cậu đã có một phòng đang mở. Hãy quay lại phòng hiện tại hoặc đóng phòng đó trước nhé.");
+        }
+        throw error;
+      }
 
       try {
         await insertMemberInFirstAvailableSeat(room.id, displayName);
