@@ -157,7 +157,11 @@
   }
 
   function setSignedIn(user) {
-    currentUser = user && user.email_confirmed_at ? user : null;
+    const nextUser = user && user.email_confirmed_at ? user : null;
+    if ((currentUser && currentUser.id) !== (nextUser && nextUser.id)) {
+      lastStaleCleanupAt = 0;
+    }
+    currentUser = nextUser;
     if (!currentUser) {
       ui.memberPill.textContent = "Chưa đăng nhập";
       showView("auth");
