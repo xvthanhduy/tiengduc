@@ -226,6 +226,12 @@
     if (!supabase || !currentUser) return;
     const cutoff = new Date(Date.now() - STALE_AFTER_MS).toISOString();
     const { error } = await supabase.from(MEMBERS).delete().lt("last_seen_at", cutoff);
+    const { error: expiredRoomsError } = await supabase.from(ROOMS)
+      .delete()
+      .lt("expires_at", new Date().toISOString());
+    if (expiredRoomsError) {
+      console.warn("Không thể dọn phòng đã hết hạn:", expiredRoomsError.message);
+    }
     lastStaleCleanupAt = Date.now();
     if (error) {
       console.warn("Không thể dọn chỗ ngồi đã hết hạn:", error.message);
