@@ -37,6 +37,27 @@ create index if not exists sierra_speaking_room_members_room_idx
 create index if not exists sierra_speaking_room_members_last_seen_idx
   on public.sierra_speaking_room_members (last_seen_at);
 
+-- Keep presence timestamps on the database clock, not the participant's device.
+create or replace function public.sierra_touch_speaking_room_member()
+returns trigger
+language plpgsql
+security invoker
+set search_path = pg_catalog
+as $
+begin
+  new.last_seen_at := clock_timestamp();
+  return new;
+end;
+$;
+
+revoke all on function public.sierra_touch_speaking_room_member() from public, anon, authenticated;
+
+drop trigger if exists sierra_touch_speaking_room_member on public.sierra_speaking_room_members;
+create trigger sierra_touch_speaking_room_member
+  before insert or update on public.sierra_speaking_room_members
+  for each row
+  execute function public.sierra_touch_speaking_room_member();
+
 create table if not exists public.sierra_speaking_room_reports (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.sierra_speaking_rooms (id) on delete cascade,
@@ -114,8 +135,6 @@ create policy "SIERRA members join open speaking rooms"
   to authenticated
   with check (
     user_id = (select auth.uid())
-    and last_seen_at <= now() + interval '10 seconds'
-    and last_seen_at >= now() - interval '1 minute'
     and exists (
       select 1
       from public.sierra_speaking_rooms r
@@ -133,8 +152,6 @@ create policy "SIERRA members update own speaking presence"
   using (user_id = (select auth.uid()))
   with check (
     user_id = (select auth.uid())
-    and last_seen_at <= now() + interval '10 seconds'
-    and last_seen_at >= now() - interval '1 minute'
     and exists (
       select 1
       from public.sierra_speaking_rooms r
@@ -186,7 +203,7 @@ grant select, insert, delete on public.sierra_speaking_rooms to authenticated;
 grant update (is_open) on public.sierra_speaking_rooms to authenticated;
 
 grant select, insert, delete on public.sierra_speaking_room_members to authenticated;
-grant update (display_name, last_seen_at) on public.sierra_speaking_room_members to authenticated;
+grant update (display_name) on public.sierra_speaking_room_members to authenticated;
 
 grant insert on public.sierra_speaking_room_reports to authenticated;
 
