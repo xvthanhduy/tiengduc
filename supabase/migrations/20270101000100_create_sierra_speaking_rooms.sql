@@ -133,6 +133,8 @@ create policy "SIERRA members update own speaking presence"
   using (user_id = (select auth.uid()))
   with check (
     user_id = (select auth.uid())
+    and last_seen_at <= now() + interval '10 seconds'
+    and last_seen_at >= now() - interval '1 minute'
     and exists (
       select 1
       from public.sierra_speaking_rooms r
