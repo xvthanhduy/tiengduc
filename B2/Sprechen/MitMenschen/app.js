@@ -149,6 +149,7 @@
 
   function syncLobbyRefreshTimer() {
     if (currentUser && !refreshTimer) {
+      refreshTimer = window.setInterval(() => refreshRooms().catch(showLobbyError), ROOM_REFRESH_MS);
     } else if (!currentUser && refreshTimer) {
       window.clearInterval(refreshTimer);
       refreshTimer = null;
@@ -214,7 +215,7 @@
     if (currentUser) {
       await cleanupStaleMembers();
       await refreshRooms();
-      refreshTimer = window.setInterval(() => refreshRooms().catch(showLobbyError), ROOM_REFRESH_MS);
+      syncLobbyRefreshTimer();
     }
   }
 
@@ -620,13 +621,12 @@
 
   function togglePeerMute(peerId) {
     const audio = remoteAudioElements.get(peerId);
-    if (!audio) return;
     if (mutedPeers.has(peerId)) {
       mutedPeers.delete(peerId);
-      audio.muted = false;
+      if (audio) audio.muted = false;
     } else {
       mutedPeers.add(peerId);
-      audio.muted = true;
+      if (audio) audio.muted = true;
     }
     renderParticipants();
   }
