@@ -238,6 +238,16 @@ create policy "SIERRA speaking room members send private events"
           or (
             realtime.messages.event = 'rtc-signal'
             and realtime.messages.payload ->> 'from' = (select auth.uid())::text
+            and exists (
+              select 1
+              from public.sierra_speaking_room_members sender
+              join public.sierra_speaking_room_members recipient
+                on recipient.room_id = sender.room_id
+              where sender.user_id = (select auth.uid())
+                and ('sierra-speaking-room:' || sender.room_id::text) = (select realtime.topic())
+                and recipient.user_id::text = realtime.messages.payload ->> 'to'
+                and recipient.user_id <> sender.user_id
+            )
           )
           or (
             realtime.messages.event = 'member-left'
