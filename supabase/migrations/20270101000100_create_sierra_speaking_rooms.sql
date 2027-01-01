@@ -82,7 +82,7 @@ create policy "SIERRA hosts update own speaking rooms"
   for update
   to authenticated
   using (host_user_id = (select auth.uid()))
-  with check (host_user_id = (select auth.uid()));
+  with check (host_user_id = (select auth.uid()) and is_open = false);
 
 drop policy if exists "SIERRA hosts delete own speaking rooms" on public.sierra_speaking_rooms;
 create policy "SIERRA hosts delete own speaking rooms"
@@ -129,7 +129,16 @@ create policy "SIERRA members update own speaking presence"
   for update
   to authenticated
   using (user_id = (select auth.uid()))
-  with check (user_id = (select auth.uid()));
+  with check (
+    user_id = (select auth.uid())
+    and exists (
+      select 1
+      from public.sierra_speaking_rooms r
+      where r.id = room_id
+        and r.is_open = true
+        and r.expires_at > now()
+    )
+  );
 
 drop policy if exists "SIERRA members leave or clean stale speaking seats" on public.sierra_speaking_room_members;
 create policy "SIERRA members leave or clean stale speaking seats"
@@ -163,14 +172,18 @@ create policy "SIERRA members submit speaking room reports"
       from public.sierra_speaking_room_members reporter
       join public.sierra_speaking_room_members reported
         on reported.room_id = reporter.room_id
-      where reporter.room_id = room_id
+      where reporter.room_id = sierra_speaking_room_reports.room_id
         and reporter.user_id = (select auth.uid())
-        and reported.user_id = reported_user_id
+        and reported.user_id = sierra_speaking_room_reports.reported_user_id
     )
   );
 
-grant select, insert, update, delete on public.sierra_speaking_rooms to authenticated;
-grant select, insert, update, delete on public.sierra_speaking_room_members to authenticated;
+grant select, insert, delete on public.sierra_speaking_rooms to authenticated;
+grant update (is_open) on public.sierra_speaking_rooms to authenticated;
+
+grant select, insert, delete on public.sierra_speaking_room_members to authenticated;
+grant update (display_name, last_seen_at) on public.sierra_speaking_room_members to authenticated;
+
 grant insert on public.sierra_speaking_room_reports to authenticated;
 
 revoke all on public.sierra_speaking_rooms from anon;
@@ -202,7 +215,48 @@ create policy "SIERRA speaking room members send private events"
   for insert
   to authenticated
   with check (
-    realtime.messages.extension in ('broadcast', 'presence')
+    (
+      realtime.messages.extension = 'presence'
+      or (
+        realtime.messages.extension = 'broadcast'
+        and (
+          (
+            realtime.messages.event = 'chat-message'
+            and realtime.messages.payload ->> 'sender_id' = (select auth.uid())::text
+            and exists (
+              select 1
+              from public.sierra_speaking_room_members m
+              where m.user_id = (select auth.uid())
+                and ('sierra-speaking-room:' || m.room_id::text) = (select realtime.topic())
+                and m.display_name = realtime.messages.payload ->> 'display_name'
+            )
+          )
+          or (
+            realtime.messages.event = 'rtc-signal'
+            and realtime.messages.payload ->> 'from' = (select auth.uid())::text
+          )
+          or (
+            realtime.messages.event = 'member-left'
+            and exists (
+              select 1
+              from public.sierra_speaking_room_members m
+              where m.user_id = (select auth.uid())
+                and ('sierra-speaking-room:' || m.room_id::text) = (select realtime.topic())
+                and m.display_name = realtime.messages.payload ->> 'display_name'
+            )
+          )
+          or (
+            realtime.messages.event = 'room-closed'
+            and exists (
+              select 1
+              from public.sierra_speaking_rooms r
+              where r.host_user_id = (select auth.uid())
+                and ('sierra-speaking-room:' || r.id::text) = (select realtime.topic())
+            )
+          )
+        )
+      )
+    )
     and exists (
       select 1
       from public.sierra_speaking_room_members m
