@@ -16,6 +16,11 @@ create index if not exists sierra_speaking_rooms_open_created_idx
   on public.sierra_speaking_rooms (is_open, created_at desc)
   where is_open = true;
 
+-- A host can publish only one open room at a time, even under concurrent requests.
+create unique index if not exists sierra_speaking_rooms_one_open_per_host_idx
+  on public.sierra_speaking_rooms (host_user_id)
+  where is_open = true;
+
 create table if not exists public.sierra_speaking_room_members (
   room_id uuid not null references public.sierra_speaking_rooms (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -200,13 +205,16 @@ create policy "SIERRA members submit speaking room reports"
     )
   );
 
-grant select, insert, delete on public.sierra_speaking_rooms to authenticated;
+grant select, delete on public.sierra_speaking_rooms to authenticated;
+grant insert (host_user_id, title, level) on public.sierra_speaking_rooms to authenticated;
 grant update (is_open) on public.sierra_speaking_rooms to authenticated;
 
-grant select, insert, delete on public.sierra_speaking_room_members to authenticated;
+grant select, delete on public.sierra_speaking_room_members to authenticated;
+grant insert (room_id, user_id, seat, display_name) on public.sierra_speaking_room_members to authenticated;
 grant update (display_name) on public.sierra_speaking_room_members to authenticated;
 
-grant insert on public.sierra_speaking_room_reports to authenticated;
+grant insert (room_id, reporter_user_id, reported_user_id, reason)
+  on public.sierra_speaking_room_reports to authenticated;
 
 revoke all on public.sierra_speaking_rooms from anon;
 revoke all on public.sierra_speaking_room_members from anon;
