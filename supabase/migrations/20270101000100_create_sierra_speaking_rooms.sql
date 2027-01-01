@@ -43,12 +43,12 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = pg_catalog
-as $
+as $sierra$
 begin
   new.last_seen_at := clock_timestamp();
   return new;
 end;
-$;
+$sierra$;
 
 revoke all on function public.sierra_touch_speaking_room_member() from public, anon, authenticated;
 
