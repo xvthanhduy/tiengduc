@@ -95,6 +95,13 @@ create policy "SIERRA members create own speaking rooms"
     host_user_id = (select auth.uid())
     and is_open = true
     and expires_at > now()
+    and not exists (
+      select 1
+      from public.sierra_speaking_rooms existing
+      where existing.host_user_id = (select auth.uid())
+        and existing.is_open = true
+        and existing.expires_at > now()
+    )
   );
 
 drop policy if exists "SIERRA hosts update own speaking rooms" on public.sierra_speaking_rooms;
@@ -110,7 +117,10 @@ create policy "SIERRA hosts delete own speaking rooms"
   on public.sierra_speaking_rooms
   for delete
   to authenticated
-  using (host_user_id = (select auth.uid()));
+  using (
+    host_user_id = (select auth.uid())
+    or expires_at <= now()
+  );
 
 drop policy if exists "SIERRA members read active room participants" on public.sierra_speaking_room_members;
 create policy "SIERRA members read active room participants"
@@ -168,16 +178,7 @@ create policy "SIERRA members leave or clean stale speaking seats"
   to authenticated
   using (
     user_id = (select auth.uid())
-    or (
-      last_seen_at < now() - interval '3 minutes'
-      and exists (
-        select 1
-        from public.sierra_speaking_rooms r
-        where r.id = room_id
-          and r.is_open = true
-          and r.expires_at > now()
-      )
-    )
+    or last_seen_at < now() - interval '3 minutes'
   );
 
 drop policy if exists "SIERRA members submit speaking room reports" on public.sierra_speaking_room_reports;
