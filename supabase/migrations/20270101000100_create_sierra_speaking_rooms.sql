@@ -77,6 +77,32 @@ create table if not exists public.sierra_speaking_room_reports (
 create index if not exists sierra_speaking_room_reports_created_idx
   on public.sierra_speaking_room_reports (created_at desc);
 
+-- Require a permanent account with a confirmed email at the database layer.
+-- Read current Auth state rather than trusting a potentially stale JWT claim.
+create schema if not exists private;
+
+create or replace function private.sierra_speaking_room_verified_member()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $sierra$
+  select exists (
+    select 1
+    from auth.users as u
+    where u.id = (select auth.uid())
+      and u.is_anonymous is false
+      and u.email_confirmed_at is not null
+  );
+$sierra$;
+
+revoke all privileges on function private.sierra_speaking_room_verified_member()
+  from public, anon, authenticated;
+grant usage on schema private to authenticated;
+grant execute on function private.sierra_speaking_room_verified_member()
+  to authenticated;
+
 alter table public.sierra_speaking_rooms enable row level security;
 alter table public.sierra_speaking_room_members enable row level security;
 alter table public.sierra_speaking_room_reports enable row level security;
@@ -205,6 +231,62 @@ create policy "SIERRA members submit speaking room reports"
     )
   );
 
+-- Restrictive policies add a verified-member gate without widening the
+-- existing per-operation policies. This applies to all three Community tables.
+drop policy if exists "SIERRA verified members only speaking rooms" on public.sierra_speaking_rooms;
+create policy "SIERRA verified members only speaking rooms"
+  on public.sierra_speaking_rooms
+  as restrictive
+  for all
+  to authenticated
+  using ((select private.sierra_speaking_room_verified_member()))
+  with check ((select private.sierra_speaking_room_verified_member()));
+
+drop policy if exists "SIERRA verified members only speaking room members" on public.sierra_speaking_room_members;
+create policy "SIERRA verified members only speaking room members"
+  on public.sierra_speaking_room_members
+  as restrictive
+  for all
+  to authenticated
+  using ((select private.sierra_speaking_room_verified_member()))
+  with check ((select private.sierra_speaking_room_verified_member()));
+
+drop policy if exists "SIERRA verified members only speaking room reports" on public.sierra_speaking_room_reports;
+create policy "SIERRA verified members only speaking room reports"
+  on public.sierra_speaking_room_reports
+  as restrictive
+  for all
+  to authenticated
+  using ((select private.sierra_speaking_room_verified_member()))
+  with check ((select private.sierra_speaking_room_verified_member()));
+
+-- Restrict only Community Speaking topics; unrelated Realtime channels remain
+-- governed by their existing policies.
+drop policy if exists "SIERRA verified members only community realtime" on realtime.messages;
+create policy "SIERRA verified members only community realtime"
+  on realtime.messages
+  as restrictive
+  for all
+  to authenticated
+  using (
+    (select realtime.topic()) not like 'sierra-speaking-room:%'
+    or (select private.sierra_speaking_room_verified_member())
+  )
+  with check (
+    (select realtime.topic()) not like 'sierra-speaking-room:%'
+    or (select private.sierra_speaking_room_verified_member())
+  );
+
+-- Supabase default table grants vary by project age and Data API settings.
+-- Revoke all inherited privileges (including TRUNCATE) before granting only
+-- the operations this client actually needs.
+revoke all privileges on table public.sierra_speaking_rooms
+  from anon, authenticated;
+revoke all privileges on table public.sierra_speaking_room_members
+  from anon, authenticated;
+revoke all privileges on table public.sierra_speaking_room_reports
+  from anon, authenticated;
+
 grant select, delete on public.sierra_speaking_rooms to authenticated;
 grant insert (host_user_id, title, level) on public.sierra_speaking_rooms to authenticated;
 grant update (is_open) on public.sierra_speaking_rooms to authenticated;
@@ -215,11 +297,6 @@ grant update (display_name) on public.sierra_speaking_room_members to authentica
 
 grant insert (room_id, reporter_user_id, reported_user_id, reason)
   on public.sierra_speaking_room_reports to authenticated;
-
-revoke all on public.sierra_speaking_rooms from anon;
-revoke all on public.sierra_speaking_room_members from anon;
-revoke all on public.sierra_speaking_room_reports from anon;
-revoke select, update, delete on public.sierra_speaking_room_reports from authenticated;
 
 -- Private Realtime channels: only members of the matching room may receive or
 -- send Broadcast (chat/signaling) and Presence events. The channel topic format
