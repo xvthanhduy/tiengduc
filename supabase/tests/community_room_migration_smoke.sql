@@ -24,8 +24,8 @@ begin
   end if;
 
   if not has_table_privilege('authenticated', 'public.sierra_speaking_rooms', 'select')
-     or not has_table_privilege('authenticated', 'public.sierra_speaking_room_members', 'insert')
-     or not has_table_privilege('authenticated', 'public.sierra_speaking_room_reports', 'insert') then
+     or not has_column_privilege('authenticated', 'public.sierra_speaking_room_members', 'room_id', 'insert')
+     or not has_column_privilege('authenticated', 'public.sierra_speaking_room_reports', 'reason', 'insert') then
     raise exception 'expected minimum application grants are missing';
   end if;
 
@@ -135,6 +135,8 @@ values (
 );
 commit;
 
+select set_config('sierra.test.room_id', :'room_id', false);
+
 do $verify$
 begin
   if (select count(*) from public.sierra_speaking_rooms) <> 1 then
@@ -160,7 +162,5 @@ begin
   end if;
 end
 $verify$;
-
-select set_config('sierra.test.room_id', :'room_id', false);
 
 \echo 'PASS: migration applied; least-privilege grants, verified-member helper, RLS, trigger, reports, and member Realtime actions behaved as expected.'
