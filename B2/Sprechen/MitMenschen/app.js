@@ -617,20 +617,29 @@
 
     ui.sendChatButton.disabled = true;
     setRoomStatus("Đang gửi tin nhắn tới Realtime…", "pending");
+    const localMessage = appendChatMessage(message);
+    const pendingReceipt = sentChatMessages.get(message.id);
+    if (pendingReceipt) pendingReceipt.receipt.textContent = "Đang gửi…";
     try {
       await sendBroadcast("chat-message", message);
       ui.chatInput.value = "";
       ui.correctionMode.checked = false;
-      appendChatMessage(message);
-      setRoomStatus("Realtime đã nhận sự kiện. Đang chờ thiết bị còn lại xác nhận đã nhận tin.", "pending");
-      window.setTimeout(() => {
-        const sent = sentChatMessages.get(message.id);
-        if (sent && sent.receipt.dataset.state === "pending") {
-          sent.receipt.textContent = "Chưa có xác nhận từ thiết bị nhận.";
-          setRoomStatus("Tin nhắn đã được gửi tới Realtime nhưng chưa nhận được xác nhận từ thành viên kia.", "warning");
-        }
-      }, 12000);
+      const sent = sentChatMessages.get(message.id);
+      if (sent && sent.receipt.dataset.state === "pending") {
+        sent.receipt.textContent = "Đã gửi · đang chờ thiết bị nhận xác nhận…";
+        setRoomStatus("Realtime đã nhận sự kiện. Đang chờ thiết bị còn lại xác nhận đã nhận tin.", "pending");
+        window.setTimeout(() => {
+          const latest = sentChatMessages.get(message.id);
+          if (latest && latest.receipt.dataset.state === "pending") {
+            latest.receipt.textContent = "Chưa có xác nhận từ thiết bị nhận.";
+            setRoomStatus("Tin nhắn đã được gửi tới Realtime nhưng chưa nhận được xác nhận từ thành viên kia.", "warning");
+          }
+        }, 12000);
+      }
     } catch (error) {
+      if (localMessage) localMessage.remove();
+      seenChatMessageIds.delete(message.id);
+      sentChatMessages.delete(message.id);
       setRoomStatus("Không gửi được tin nhắn: " + (error.message || "lỗi kết nối."), "error");
     } finally {
       ui.sendChatButton.disabled = false;
