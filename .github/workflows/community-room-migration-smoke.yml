@@ -10,7 +10,7 @@ on:
       - ".github/workflows/community-room-migration-smoke.yml"
   pull_request:
     paths:
-      - "supabase/migrations/20270101000100_create_sierra_speaking_rooms.sql"
+      - "supabase/migrations/20270102095805_create_sierra_speaking_rooms.sql"
       - "supabase/tests/**"
       - ".github/workflows/community-room-migration-smoke.yml"
 
@@ -49,10 +49,10 @@ jobs:
         run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/community_room_supabase_stub.sql
 
       - name: Apply Community Speaking migration
-        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270101000100_create_sierra_speaking_rooms.sql
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102095805_create_sierra_speaking_rooms.sql
 
       - name: Apply Community Speaking RLS forward fix
-        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102000100_fix_sierra_speaking_room_insert_rls_recursion.sql
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/20270102095811_fix_sierra_speaking_room_insert_rls_recursion.sql
 
       - name: Verify grants, member flows, trigger, reports, and Realtime
         run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/community_room_migration_smoke.sql
