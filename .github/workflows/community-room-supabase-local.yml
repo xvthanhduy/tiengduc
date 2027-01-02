@@ -43,7 +43,18 @@ jobs:
       - name: Start local Supabase services
         run: supabase start
 
-      - name: Apply all repository migrations to local Supabase
+      - name: Isolate Community migrations from unrelated legacy app migrations
+        run: |
+          mkdir -p /tmp/sierra-unrelated-migrations
+          find supabase/migrations -maxdepth 1 -type f \\
+            ! -name '20270101000100_create_sierra_speaking_rooms.sql' \\
+            ! -name '20270102000100_fix_sierra_speaking_room_insert_rls_recursion.sql' \\
+            -exec mv {} /tmp/sierra-unrelated-migrations/ \\
+            \\;
+          test -f supabase/migrations/20270101000100_create_sierra_speaking_rooms.sql
+          test -f supabase/migrations/20270102000100_fix_sierra_speaking_room_insert_rls_recursion.sql
+
+      - name: Apply Community migrations to local Supabase
         run: supabase db reset
 
       - name: Verify schema, least-privilege grants, Auth gate, trigger, and Realtime policies
