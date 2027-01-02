@@ -2412,6 +2412,121 @@ select:focus {
   }
 }
 
+
+/* =========================================================
+   MOBILE LAYOUT — keep every speaking mode reachable
+   The original fixed-height shell clipped the lower menu cards
+   on short phone screens. Allow natural page scrolling and
+   feature Community Speaking as the first mobile option.
+   ========================================================= */
+@media (max-width: 650px) {
+  html {
+    height: auto;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .page {
+    width: 100%;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 10px 12px max(20px, env(safe-area-inset-bottom));
+    overflow: visible;
+  }
+
+  .sprechen-menu {
+    flex: 0 0 auto;
+    width: 100%;
+    margin-bottom: 14px;
+    overflow: visible;
+  }
+
+  .sprechen-options {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .sprechen-option {
+    width: 100%;
+  }
+
+  /* Put the real-person conversation entry above the AI modes
+     so it is immediately discoverable without scrolling past them. */
+  .community-option {
+    order: -1;
+    grid-column: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid #9bbce9;
+    background: linear-gradient(135deg, #eaf3ff 0%, #ffffff 100%);
+    box-shadow: 0 8px 20px rgba(35, 91, 165, .10);
+  }
+
+  .community-option .option-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    margin: 1px 0 0;
+    border-radius: 12px;
+    background: #dceaff;
+    font-size: 22px;
+  }
+
+  .community-copy {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .community-option .option-title {
+    color: #173e78;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .community-option .option-subtitle {
+    color: #2868bd;
+  }
+
+  .community-option .option-description {
+    margin-top: 7px;
+    color: #5c718e;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+
+  .community-option .option-cta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-width: 0;
+    margin-top: 12px;
+    padding: 10px 0 0;
+    border: 0;
+    border-top: 1px solid #d8e6f8;
+    color: #245fb2;
+    font-size: 11px;
+  }
+
+  .community-option:focus-visible {
+    outline: 3px solid rgba(57, 120, 232, .35);
+    outline-offset: 3px;
+  }
+}
+
 </style>
 </head>
 
