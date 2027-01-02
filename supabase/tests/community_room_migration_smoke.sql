@@ -146,12 +146,12 @@ begin
   if (select count(*) from public.sierra_speaking_room_reports) <> 1 then
     raise exception 'expected one report';
   end if;
-  if (select count(*) from realtime.messages where topic = 'sierra-speaking-room:' || :'room_id') <> 2 then
+  if (select count(*) from realtime.messages where topic = 'sierra-speaking-room:' || pg_catalog.current_setting('sierra.test.room_id')) <> 2 then
     raise exception 'expected one Broadcast and one Presence message';
   end if;
   if not exists (
     select 1 from public.sierra_speaking_room_members
-    where room_id = :'room_id'
+    where room_id = pg_catalog.current_setting('sierra.test.room_id')::uuid
       and user_id = '00000000-0000-0000-0000-000000000001'
       and display_name = 'Anna S.'
       and last_seen_at > joined_at
@@ -160,5 +160,7 @@ begin
   end if;
 end
 $verify$;
+
+select set_config('sierra.test.room_id', :'room_id', false);
 
 \echo 'PASS: migration applied; least-privilege grants, verified-member helper, RLS, trigger, reports, and member Realtime actions behaved as expected.'
