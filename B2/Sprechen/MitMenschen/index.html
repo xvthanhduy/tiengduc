@@ -142,7 +142,7 @@
           <section class="panel chat-panel">
             <div class="panel-heading">
               <div><span class="section-kicker">NACHRICHTEN</span><h3>Trò chuyện bằng chữ</h3></div>
-              <span class="chat-live-dot">Live</span>
+              <span class="chat-live-dot" id="chatLiveStatus" data-state="connecting" role="status" aria-live="polite">Đang kết nối</span>
             </div>
             <div class="chat-messages" id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
             <form class="chat-composer" id="chatForm">
@@ -156,9 +156,9 @@
               </div>
               <small>Tin nhắn chỉ hiển thị trong phiên trò chuyện đang diễn ra, không tạo lịch sử chat.</small>
             </form>
+            <div class="room-footer-status chat-inline-status" id="roomStatus" data-state="info" role="status" aria-live="polite"></div>
           </section>
         </div>
-        <div class="room-footer-status" id="roomStatus" role="status" aria-live="polite"></div>
       </section>
     </main>
 
