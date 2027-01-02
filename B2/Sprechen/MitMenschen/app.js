@@ -42,6 +42,7 @@
     micButton: $("micButton"),
     leaveRoomButton: $("leaveRoomButton"),
     chatMessages: $("chatMessages"),
+    chatLiveStatus: $("chatLiveStatus"),
     chatForm: $("chatForm"),
     correctionMode: $("correctionMode"),
     chatInput: $("chatInput"),
@@ -75,14 +76,58 @@
   const remoteAudioElements = new Map();
   const mutedPeers = new Set();
   const pendingIceCandidates = new Map();
+  const seenChatMessageIds = new Set();
+  const sentChatMessages = new Map();
 
   function setInlineStatus(element, message, type) {
     element.textContent = message || "";
     element.className = "inline-status" + (type ? " " + type : "");
   }
 
-  function setRoomStatus(message) {
+  function setRoomStatus(message, state) {
     ui.roomStatus.textContent = message || "";
+    ui.roomStatus.dataset.state = state || "info";
+  }
+
+  function setChatConnectionStatus(state, message) {
+    const labels = {
+      connecting: "Đang kết nối",
+      connected: "Đang trực tuyến",
+      error: "Mất kết nối"
+    };
+    ui.chatLiveStatus.dataset.state = state;
+    ui.chatLiveStatus.textContent = labels[state] || "Không rõ trạng thái";
+    if (message) setRoomStatus(message, state === "connected" ? "success" : "warning");
+  }
+
+  function markChatMessageDelivered(payload) {
+    if (!payload || payload.to !== currentUser.id || !payload.message_id) return;
+    const sent = sentChatMessages.get(payload.message_id);
+    if (!sent) return;
+    const name = String(payload.display_name || "Thành viên khác");
+    sent.receipt.textContent = "Đã nhận bởi " + name;
+    sent.receipt.dataset.state = "delivered";
+    setRoomStatus("Tin nhắn đã được " + name + " nhận trên thiết bị của họ.", "success");
+  }
+
+  function createChatMessageId() {
+    return window.crypto && typeof window.crypto.randomUUID === "function"
+      ? window.crypto.randomUUID()
+      : String(Date.now()) + "-" + Math.random().toString(16).slice(2);
+  }
+
+  async function acknowledgeChatMessage(message) {
+    if (!message || !message.id || !message.sender_id || message.sender_id === currentUser.id) return;
+    await sendBroadcast("chat-message", {
+      id: createChatMessageId(),
+      sender_id: currentUser.id,
+      display_name: currentDisplayName,
+      text: "",
+      message_type: "delivery-ack",
+      message_id: message.id,
+      to: message.sender_id,
+      sent_at: new Date().toISOString()
+    });
   }
 
   function showLobbyStatus(message, type) {
@@ -486,11 +531,14 @@
   }
 
   function appendChatMessage(message) {
-    if (!message || typeof message.text !== "string") return;
+    if (!message || typeof message.text !== "string" || message.message_type === "delivery-ack") return null;
+    if (message.id && seenChatMessageIds.has(message.id)) return null;
+
     const wrapper = document.createElement("article");
     wrapper.className = "chat-message" +
       (message.sender_id === currentUser.id ? " mine" : "") +
       (message.message_type === "correction" ? " correction" : "");
+    if (message.id) wrapper.dataset.messageId = message.id;
 
     const head = document.createElement("div");
     head.className = "chat-message-head";
@@ -511,11 +559,33 @@
     body.className = "chat-message-body";
     body.textContent = message.text;
     wrapper.append(head, body);
+
+    if (message.sender_id === currentUser.id && message.id) {
+      const receipt = document.createElement("small");
+      receipt.className = "chat-delivery-receipt";
+      receipt.dataset.state = "pending";
+      receipt.textContent = "Gesendet · warte auf Empfangsbestätigung…";
+      wrapper.append(receipt);
+      sentChatMessages.set(message.id, { wrapper, receipt });
+      if (sentChatMessages.size > 200) {
+        const oldestId = sentChatMessages.keys().next().value;
+        sentChatMessages.delete(oldestId);
+      }
+    }
+
+    if (message.id) {
+      seenChatMessageIds.add(message.id);
+      if (seenChatMessageIds.size > 500) {
+        const oldestId = seenChatMessageIds.values().next().value;
+        seenChatMessageIds.delete(oldestId);
+      }
+    }
     ui.chatMessages.append(wrapper);
     ui.chatMessages.scrollTop = ui.chatMessages.scrollHeight;
+    return wrapper;
   }
 
-  async function sendBroadcast(event, payload) {
+    async function sendBroadcast(event, payload) {
     if (!roomChannel) throw new Error("Phòng chưa kết nối Realtime.");
     const status = await roomChannel.send({ type: "broadcast", event, payload });
     if (status !== "ok") {
@@ -525,16 +595,19 @@
 
   async function sendChat(event) {
     event.preventDefault();
-    if (!currentRoom || !roomChannel) return;
+    if (!currentRoom || !roomChannel) {
+      setRoomStatus("Phòng chưa kết nối. Hãy đợi Realtime trực tuyến rồi gửi lại.", "error");
+      return;
+    }
     const text = String(ui.chatInput.value || "").normalize("NFC").trim();
     if (!text) return;
     if (text.length > 500) {
-      setRoomStatus("Tin nhắn tối đa 500 ký tự.");
+      setRoomStatus("Tin nhắn tối đa 500 ký tự.", "error");
       return;
     }
 
     const message = {
-      id: (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random(),
+      id: createChatMessageId(),
       sender_id: currentUser.id,
       display_name: currentDisplayName,
       text,
@@ -542,18 +615,30 @@
       sent_at: new Date().toISOString()
     };
 
-    ui.chatInput.value = "";
-    ui.correctionMode.checked = false;
-    appendChatMessage(message);
+    ui.sendChatButton.disabled = true;
+    setRoomStatus("Đang gửi tin nhắn tới Realtime…", "pending");
     try {
       await sendBroadcast("chat-message", message);
-      setRoomStatus("Tin nhắn đã gửi.");
+      ui.chatInput.value = "";
+      ui.correctionMode.checked = false;
+      appendChatMessage(message);
+      setRoomStatus("Realtime đã nhận sự kiện. Đang chờ thiết bị còn lại xác nhận đã nhận tin.", "pending");
+      window.setTimeout(() => {
+        const sent = sentChatMessages.get(message.id);
+        if (sent && sent.receipt.dataset.state === "pending") {
+          sent.receipt.textContent = "Chưa có xác nhận từ thiết bị nhận.";
+          setRoomStatus("Tin nhắn đã được gửi tới Realtime nhưng chưa nhận được xác nhận từ thành viên kia.", "warning");
+        }
+      }, 12000);
     } catch (error) {
-      setRoomStatus("Chưa gửi được tin nhắn: " + (error.message || "lỗi kết nối."));
+      setRoomStatus("Không gửi được tin nhắn: " + (error.message || "lỗi kết nối."), "error");
+    } finally {
+      ui.sendChatButton.disabled = false;
+      ui.chatInput.focus();
     }
   }
 
-  function readPresenceMembers() {
+    function readPresenceMembers() {
     if (!roomChannel) return [];
     const state = roomChannel.presenceState();
     const result = [];
@@ -831,6 +916,7 @@
   }
 
   async function connectRoomChannel() {
+    setChatConnectionStatus("connecting", "Đang kết nối kênh chat riêng tư…");
     const topic = ROOM_TOPIC_PREFIX + currentRoom.id;
     roomChannel = supabase.channel(topic, {
       config: {
@@ -858,8 +944,20 @@
         presenceMembers = readPresenceMembers();
         renderParticipants();
       })
-      .on("broadcast", { event: "chat-message" }, ({ payload }) => {
-        if (payload && payload.sender_id !== currentUser.id) appendChatMessage(payload);
+      .on("broadcast", { event: "chat-message" }, async ({ payload }) => {
+        if (!payload || payload.sender_id === currentUser.id) return;
+        if (payload.message_type === "delivery-ack") {
+          markChatMessageDelivered(payload);
+          return;
+        }
+        if (typeof payload.text !== "string" || !payload.id) return;
+        appendChatMessage(payload);
+        try {
+          await acknowledgeChatMessage(payload);
+        } catch (error) {
+          console.warn("Chat delivery acknowledgement:", error);
+          setRoomStatus("Đã nhận tin nhắn nhưng chưa gửi được xác nhận về thiết bị người gửi.", "warning");
+        }
       })
       .on("broadcast", { event: "rtc-signal" }, ({ payload }) => {
         handleRtcSignal(payload).catch((error) => {
@@ -886,16 +984,22 @@
         }
       }, 12000);
       roomChannel.subscribe((status, error) => {
-        if (status === "SUBSCRIBED" && !settled) {
-          settled = true;
-          window.clearTimeout(timeout);
-          resolve();
-        } else if ((status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") && !settled) {
-          settled = true;
-          window.clearTimeout(timeout);
-          reject(error || new Error("Realtime channel không thể kết nối."));
-        } else if (settled && (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED")) {
-          setRoomStatus("Kết nối thời gian thực đang gián đoạn. Cậu có thể thử lại hoặc tiếp tục sau khi kết nối phục hồi.");
+        if (status === "SUBSCRIBED") {
+          if (!settled) {
+            settled = true;
+            window.clearTimeout(timeout);
+            setChatConnectionStatus("connected", "Kênh chat riêng tư đã kết nối. Cậu có thể gửi tin nhắn.");
+            resolve();
+          } else {
+            setChatConnectionStatus("connected", "Kết nối chat đã được khôi phục.");
+          }
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setChatConnectionStatus("error", "Kết nối chat bị gián đoạn" + (error && error.message ? ": " + error.message : "."));
+          if (!settled) {
+            settled = true;
+            window.clearTimeout(timeout);
+            reject(error || new Error("Realtime channel không thể kết nối."));
+          }
         }
       });
     });
