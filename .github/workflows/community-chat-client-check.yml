@@ -1,0 +1,47 @@
+name: Community Speaking client checks
+
+on:
+  pull_request:
+    paths:
+      - "B2/Sprechen/MitMenschen/**"
+      - ".github/workflows/community-chat-client-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "B2/Sprechen/MitMenschen/**"
+      - ".github/workflows/community-chat-client-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  client-static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check Community Speaking JavaScript syntax
+        run: node --check B2/Sprechen/MitMenschen/app.js
+      - name: Verify chat acknowledgement and visible state hooks
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import assert from 'node:assert/strict';
+
+          const html = readFileSync('B2/Sprechen/MitMenschen/index.html', 'utf8');
+          const js = readFileSync('B2/Sprechen/MitMenschen/app.js', 'utf8');
+          const css = readFileSync('B2/Sprechen/MitMenschen/style.css', 'utf8');
+
+          assert.match(html, /id="chatLiveStatus"/);
+          assert.match(html, /class="room-footer-status chat-inline-status" id="roomStatus"/);
+          assert.ok(html.indexOf('id="roomStatus"') < html.indexOf('</section>', html.indexOf('class="panel chat-panel"')));
+          assert.match(js, /message_type: "delivery-ack"/);
+          assert.match(js, /markChatMessageDelivered\(payload\)/);
+          assert.match(js, /setChatConnectionStatus\("connected"/);
+          assert.match(css, /\.chat-inline-status\[data-state="error"\]/);
+          console.log('PASS: visible connection state, in-panel errors, and two-way chat receipt hooks are present.');
+          NODE
