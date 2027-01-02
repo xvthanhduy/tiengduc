@@ -1,0 +1,64 @@
+name: Community Speaking full Supabase local-stack test
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/community_room_supabase_runtime_*"
+      - ".github/workflows/community-room-supabase-local.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/community_room_supabase_runtime_*"
+      - ".github/workflows/community-room-supabase-local.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  local-supabase-stack:
+    name: Real Supabase Auth, Postgres, and Realtime migration test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "54322"
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Initialize local-only Supabase configuration
+        run: supabase init --force
+
+      - name: Isolate Community migrations from unrelated legacy app migrations
+        run: |
+          mkdir -p /tmp/sierra-unrelated-migrations
+          find supabase/migrations -maxdepth 1 -type f ! -name '20270101000100_create_sierra_speaking_rooms.sql' ! -name '20270102000100_fix_sierra_speaking_room_insert_rls_recursion.sql' -exec mv {} /tmp/sierra-unrelated-migrations/ \;
+          test -f supabase/migrations/20270101000100_create_sierra_speaking_rooms.sql
+          test -f supabase/migrations/20270102000100_fix_sierra_speaking_room_insert_rls_recursion.sql
+
+      - name: Start local Supabase services
+        run: supabase start
+
+      - name: Apply Community migrations to local Supabase
+        run: supabase db reset
+
+      - name: Verify schema, least-privilege grants, Auth gate, trigger, and Realtime policies
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/community_room_supabase_runtime_smoke.sql
+
+      - name: Verify denied access paths
+        run: bash supabase/tests/community_room_supabase_runtime_negative_cases.sh
+
+      - name: Stop local Supabase services
+        if: always()
+        run: supabase stop --no-backup
