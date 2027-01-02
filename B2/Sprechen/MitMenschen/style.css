@@ -137,6 +137,9 @@ input:focus,select:focus,textarea:focus { border-color:#77a6ed; box-shadow:0 0 0
 .chat-message.mine { align-self:flex-end; }
 .chat-message-head { display:flex; align-items:center; gap:7px; margin:0 4px 4px; color:#8292a7; font-size:8px; }
 .chat-message.mine .chat-message-head { justify-content:flex-end; }
+.chat-delivery-receipt { display:block; margin:4px 5px 0; color:#8a99ac; font-size:8px; line-height:1.4; text-align:right; }
+.chat-delivery-receipt[data-state="delivered"] { color:#16866e; }
+.chat-delivery-receipt[data-state="pending"] { color:#9a7a3c; }
 .chat-message-body { padding:10px 12px; border:1px solid #e6edf5; border-radius:12px 12px 12px 3px; background:#f8fafd; color:#344b67; font-size:10px; line-height:1.7; overflow-wrap:anywhere; white-space:pre-wrap; }
 .chat-message.mine .chat-message-body { border-color:#d8e6fb; border-radius:12px 12px 3px 12px; background:#edf4ff; }
 .chat-message.correction .chat-message-body { border-color:#cce9de; background:#effaf5; }
